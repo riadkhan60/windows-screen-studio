@@ -434,4 +434,70 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     ])
       expect(maskPrivate(typed, forms)).toBe(masked)
   })
+
+  it('pairs said as the value of a code\'s word are a code past a filler, an ellipsis, the word for "number" in each language, a pronoun or a preposition before its "is", or an adverb after it, and so is every saying of a code found (found by a check: the pairs rule took none of these, and a code said again was heard in every export)', () => {
+    for (const [words, want] of [
+      // Fillers and an ellipsis: a hesitation after the code's word.
+      ['the code is, um, forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['the code is um forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['the code is, uh, 48 29', 'code: 48 29'],
+      ['the code is... forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['the code is… 48 29', 'code: 48 29'],
+      // The word for "number" in each language the rules read, and Spanish's label after "código".
+      ['my PIN number is forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['my PIN number is 48 29', 'code: 48 29'],
+      ['code number 48 29', 'code: 48 29'],
+      ['আমার পিন নম্বর হলো ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['আমার পিন নম্বর ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['আমার পিন নাম্বার হলো ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['मेरा पिन नंबर 48 29 है', 'code: 48 29'],
+      ['mi número de PIN es 48 29', 'code: 48 29'],
+      ['el código de verificación es 48 29', 'code: 48 29'],
+      ['el código es el 48 29', 'code: 48 29'],
+      // A pronoun or a preposition after the code's word: it still heads what the value is of.
+      ['the code you need is 48 29', 'code: 48 29'],
+      ["the code you'll get is forty eight twenty nine", 'code: forty eight twenty nine'],
+      ['the PIN for this account is 48 29', 'code: 48 29'],
+      // An adverb between the "is" and the value.
+      ['the code is now 48 29', 'code: 48 29'],
+      ['the code is just 48 29', 'code: 48 29'],
+      ['my PIN is still forty eight twenty nine', 'code: forty eight twenty nine']
+    ])
+      expect(kinds(words), words).toEqual([want])
+    // Every saying of a code found is a code, its group the same: the second is bleeped and masked in the captions too.
+    for (const [words, want] of [
+      ['my PIN is 48 29. Again, 48 29.', ['code: 48 29.', 'code: 48 29.']],
+      ['my PIN is forty eight twenty nine. I repeat, forty eight twenty nine.', ['code: forty eight twenty nine.', 'code: forty eight twenty nine.']],
+      ['Type 48 29 when it asks. My PIN is 48 29.', ['code: 48 29', 'code: 48 29.']]
+    ] as [string, string[]][]) {
+      const hits = said(words)
+      expect(hits.map((h) => `${h.kind}: ${h.words}`), words).toEqual(want)
+      expect(new Set(hits.map((h) => h.hit.group)).size, words).toBe(1)
+      // Each saying is the code's digit form, never the two read as one doubled number, so its typed copies are masked.
+      const { project, forms } = formsOf(words)
+      expect(project.bleeps!.filter(isPrivateBleep), words).toHaveLength(2)
+      expect(forms!.digits, words).toContain('4829')
+      expect(forms!.digits, words).not.toContain('48294829')
+      expect(maskPrivate('PIN 48 29, typed 4829', forms), words).toBe('PIN •• ••, typed ••••')
+      const named: Project = { ...project, chapters: [{ id: 'c', t: 0, title: words }] }
+      expect(privateView(named).chapters![0].title, words).not.toMatch(/\d|[০-৯]/)
+    }
+    // Still none: a time, a price, a score or a ratio, a noun the code's word qualifies before the "is", a preposition
+    // after it, more than three words between the code's word and the "is" (its subject is another noun), and pairs a
+    // sentence end parts from the code's word.
+    for (const none of [
+      'The code review is at ten thirty.',
+      'The code review is ten thirty tomorrow.',
+      'The code freeze is twelve fifteen.',
+      'The code review starts at eleven fifteen tomorrow.',
+      'This code editor costs fifteen ninety nine a month.',
+      'We split the code review sixty forty.',
+      'The code passed with a score of twenty one fourteen.',
+      'Here is the code. The standup is at nine forty five and the demo at ten thirty.',
+      'Enter the code. Forty eight twenty nine people did.',
+      'The PIN you set expires at twelve fifteen.',
+      'Here is the code for the session that is twelve fifteen.'
+    ])
+      expect(kinds(none), none).toEqual([])
+  })
 })

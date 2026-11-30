@@ -20,7 +20,7 @@ import { detectFrame } from './detect'
 import { saidNames, type NameMatcher, NO_NAMES } from './names'
 import { validPhone } from './phones'
 import { digitRuns, RUN_PAUSE, saidWord, SENTENCE_STOP, type DigitRun } from './saidDigits'
-import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
+import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
 
 export { digitRuns, saidWord, type DigitRun }
 
@@ -48,21 +48,29 @@ const WIDEN = 0.05
 const WIDEN_ESTIMATED = 0.15
 /** Private bleeps of one said text closer than this are merged first when the bleeps are full. */
 const MERGE_GAP = 1.0
+/** A word that ends in an ellipsis: a pause (Whisper writes one for a hesitation), never a sentence's end. */
+const ELLIPSIS = /(?:\.\.\.|…)["'”’»)\]]*$/u
+
+/** Two or three pairs said in one go ("forty eight twenty nine", "25 48 91"), no year among them and no break parting them. */
+function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks'>): boolean {
+  const t = r.tokens
+  return t.length >= 2 && t.length <= 3 && !r.breaks.length && t.every((x) => x.length === 2) && !t.some((x, i) => YEAR.test(x) || (i > 0 && YEAR.test(t[i - 1] + x)))
+}
 
 /**
  * A run said as a code: one 4-8 digit number, single digits (4 or more), groups of 3-4, or two or
  * three pairs said in one go ("forty eight twenty nine", "25 48 91"); never a year or a version, nor
  * pairs that say a year ("twenty twenty-four") or that a sentence or clause end parts ("chapter
- * twelve. Thirty four tests", "lines 12, 34"). Pairs are a code only said right after the code's word
- * (`rightAfter`: "my PIN is forty eight twenty nine"): a time, a price, a score or a ratio is said as
- * two pairs too ("we meet at ten thirty", "fifteen ninety nine a month", "sixty forty"), and within
- * the 12 words of a code word ("the code review starts at eleven fifteen") each was taken for a code.
+ * twelve. Thirty four tests", "lines 12, 34"). Pairs are a code only said as the code's value
+ * (`asValue`: "my PIN is forty eight twenty nine", or a code found said again): a time, a price, a
+ * score or a ratio is said as two pairs too ("we meet at ten thirty", "fifteen ninety nine a month",
+ * "sixty forty"), and within the 12 words of a code word ("the code review starts at eleven fifteen")
+ * each was taken for a code.
  */
-function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks'>, rightAfter: boolean): boolean {
+function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks'>, asValue: boolean): boolean {
   const t = r.tokens
   if (t.some((x) => YEAR.test(x))) return false
-  const pairs = rightAfter && t.length >= 2 && t.length <= 3 && !r.breaks.length && t.every((x) => x.length === 2) && !t.some((x, i) => i > 0 && YEAR.test(t[i - 1] + x))
-  return (t.length === 1 && t[0].length >= 4) || (t.length >= 4 && t.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || pairs
+  return (t.length === 1 && t[0].length >= 4) || (t.length >= 4 && t.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || (asValue && saidInPairs(r))
 }
 
 /** Every caption word in time order (guessed times where the caption has none), and the indices of the words that start a caption. */
@@ -130,14 +138,28 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     for (let k = i - 1; k >= 0 && k >= i - CONTEXT_WORDS && words[k].start >= t0; k--) out.unshift(words[k].text.normalize('NFC'))
     return out.join(' ')
   }
-  /** Whether a code's word is said right before word `first`, at most "is", "was" or "number" between, in one sentence ("my PIN is …", "code: …"). */
+  /**
+   * Whether what is said from word `first` is said as a code's value: right after a code's word, in one sentence (an
+   * ellipsis is a pause, not its end), past fillers and the word for "number" ("my PIN is …", "code: …", "the code is,
+   * um, …", "আমার পিন নম্বর হলো …"); with an `is` between, an adverb or article may follow it ("the code is now …", "el
+   * código es el …") and a phrase of at most three words may come before it that starts with a pronoun or a preposition
+   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …").
+   */
   const codeRightBefore = (first: number): boolean => {
-    for (let k = first - 1; k >= 0 && k >= first - 3; k--) {
+    let afterIs = false
+    let phrase = 0
+    let lead = ''
+    for (let k = first - 1; k >= 0 && k >= first - 8; k--) {
       const text = words[k].text.normalize('NFC').trim()
-      if (SENTENCE_STOP.test(text)) return false
-      if (SAID_LABELS.code.test(text)) return true
+      if (SENTENCE_STOP.test(text) && !ELLIPSIS.test(text)) return false
+      if (SAID_LABELS.code.test(text)) return !phrase || SAID_CODE_PHRASE.has(lead)
       const w = saidWord(text)
-      if (!SAID_IS.has(w) && w !== 'number') return false
+      if (SAID_IS.has(w)) afterIs = true
+      else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || (!afterIs && SAID_BEFORE_VALUE.has(w))) continue
+      else if (afterIs && phrase < 3) {
+        phrase++
+        lead = w
+      } else return false
     }
     return false
   }
@@ -156,6 +178,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     }
     return false
   }
+  /** The digit strings of the codes found: every saying of one in pairs is a code, however far from a code's word. */
+  let known: ReadonlySet<string> = new Set()
   /** The rule a run said passes (§7.2's table, the first that holds), or null. */
   const ruleOf = (r: DigitRun): { kind: PrivateKind; score: number } | null => {
     const d = r.digits
@@ -163,7 +187,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     const said = (k: keyof typeof SAID_LABELS): boolean => SAID_LABELS[k].test(context)
     if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d)) return { kind: 'card', score: 0.96 }
     if (d.length >= 13 && d.length <= 19 && said('card')) return { kind: 'card', score: 0.85 }
-    if (d.length >= 4 && d.length <= 8 && said('code') && codeShaped(r, codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
+    const again = known.has(d) && saidInPairs(r)
+    if (d.length >= 4 && d.length <= 8 && (again || said('code')) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
     if (d.length >= 7 && d.length <= 15 && (said('phone') || BD_MOBILE.test(d))) {
@@ -173,74 +198,89 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     }
     return null
   }
-  for (const r of digitRuns(words, starts)) {
-    const whole = ruleOf(r)
-    if (!r.breaks.length) {
-      if (whole) found.push(hitOf(words, whole.kind, whole.score, r.first, r.last, 'd:' + r.digits))
-      continue
-    }
-    // A run across a sentence or clause end or a new caption may say more than one number ("… 8904. One
-    // second", "Step two: 482913", "4829, then two factor"): the whole run and each stretch between its
-    // breaks are tried, and the best are kept, never two over one token: the higher score first, then
-    // the one across fewer strong breaks, then the longer (a code said in two groups with a comma).
-    // A strong break parts a number written in digits from one said in words ("4 8 2 9 1 3, two more
-    // steps", "482913. Two more steps"), or is the last sentence end written in the captions of a run that
-    // goes on in words after it ("four eight two nine. Two more steps"), unless that end is one of the
-    // stops between its digits said one by one. Any other break is a pause inside one number, whatever is
-    // said after it: a new caption alone, cut by its 12 words or a 0.7 s pause ("four eight two || nine",
-    // "four eight two nine one || three and then I press enter", "pay with 4917 6123 4567 eight nine zero
-    // || four"), full stops or ellipses between digits said one by one ("four. eight. two. nine. one. three
-    // and then press enter"), a full stop before the number's last digits with nothing said after them
-    // ("4829. 1234.", "four eight two nine. || One three."). A number word alone beyond a strong break, beside a
-    // number written in digits, is the next sentence's or clause's word, or the last one's, never a
-    // digit of the number ("482913. Two more steps", "…890. Four"); beside numbers said in words it is
-    // one of their digits like any other. A clause end between numbers said in words is a pause inside one
-    // ("চার আট দুই নয়, এক তিন"). One between numbers written in digits is a grouping pause ("4829,
-    // 1234") or parts a list ("rgb 100, 200, 15"): a stretch that holds one is never cut out of the run
-    // there, as no part of a list is a number of its own. Finding 10's card split by a full stop is only
-    // valid whole, so it stays whole.
-    const lastBreak = r.breaks[r.breaks.length - 1]
-    /** A sentence end written in the captions at break k (on the word that ends the token before it, or a filler after). */
-    const written = (k: number): boolean => {
-      for (let w = r.spans[k - 1][1]; w < r.spans[k][0]; w++) if (SENTENCE_STOP.test(words[w].text.trim())) return true
-      return false
-    }
-    /** A written sentence end between digits said one by one. */
-    const oneByOne = (k: number): boolean => written(k) && r.tokens[k - 1].length === 1 && r.tokens[k].length === 1
-    const dictated = oneByOne(lastBreak) && r.breaks.filter(oneByOne).length >= 2
-    const prose = written(lastBreak) && !dictated && goesOnInWords(r)
-    const strong = r.breaks.filter((k) => r.spelled[k - 1] !== r.spelled[k] || (prose && k === lastBreak))
-    const listed = r.breaks.filter((k) => !strong.includes(k) && !r.spelled[k - 1] && !r.spelled[k])
-    const strongIn = (a: number, b: number): number[] => strong.filter((k) => k > a && k <= b)
-    /** Tokens a..b may be one number: no lone number word beyond a strong break beside digits, and not cut out of a list. */
-    const may = (a: number, b: number): boolean => {
-      const inside = strongIn(a, b)
-      if (inside.length && ((inside[0] === a + 1 && r.spelled[a] && !r.spelled[a + 1]) || (inside[inside.length - 1] === b && r.spelled[b] && !r.spelled[b - 1]))) return false
-      return !(listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1)))
-    }
-    const n = r.tokens.length
-    const tried: { a: number; b: number; run: DigitRun; kind: PrivateKind; score: number; strong: number }[] = whole && may(0, n - 1) ? [{ a: 0, b: n - 1, run: r, ...whole, strong: strong.length }] : []
-    const edges = [0, ...r.breaks, n]
-    for (let i = 0; i + 1 < edges.length; i++) {
-      for (let j = i + 1; j < edges.length; j++) {
-        if (i === 0 && j === edges.length - 1) continue
-        const a = edges[i]
-        const b = edges[j] - 1
-        const part = partOf(r, a, b)
-        if (part.digits.length > MAX_RULE_DIGITS) break
-        if (!may(a, b)) continue
-        const rule = ruleOf(part)
-        if (rule) tried.push({ a, b, run: part, ...rule, strong: strongIn(a, b).length })
+  /** The numbers said: each run that passes a rule, or the best stretches of one across its breaks. */
+  const numbers = (): SaidHit[] => {
+    const out: SaidHit[] = []
+    for (const r of digitRuns(words, starts)) {
+      const whole = ruleOf(r)
+      if (!r.breaks.length) {
+        if (whole) out.push(hitOf(words, whole.kind, whole.score, r.first, r.last, 'd:' + r.digits))
+        continue
+      }
+      // A run across a sentence or clause end or a new caption may say more than one number ("… 8904. One
+      // second", "Step two: 482913", "4829, then two factor"): the whole run and each stretch between its
+      // breaks are tried, and the best are kept, never two over one token: the higher score first, then
+      // the one across fewer strong breaks, then the longer (a code said in two groups with a comma).
+      // A strong break parts a number written in digits from one said in words ("4 8 2 9 1 3, two more
+      // steps", "482913. Two more steps"), or is the last sentence end written in the captions of a run that
+      // goes on in words after it ("four eight two nine. Two more steps"), unless that end is one of the
+      // stops between its digits said one by one. Any other break is a pause inside one number, whatever is
+      // said after it: a new caption alone, cut by its 12 words or a 0.7 s pause ("four eight two || nine",
+      // "four eight two nine one || three and then I press enter", "pay with 4917 6123 4567 eight nine zero
+      // || four"), full stops or ellipses between digits said one by one ("four. eight. two. nine. one. three
+      // and then press enter"), a full stop before the number's last digits with nothing said after them
+      // ("4829. 1234.", "four eight two nine. || One three."). A number word alone beyond a strong break, beside a
+      // number written in digits, is the next sentence's or clause's word, or the last one's, never a
+      // digit of the number ("482913. Two more steps", "…890. Four"); beside numbers said in words it is
+      // one of their digits like any other. A clause end between numbers said in words is a pause inside one
+      // ("চার আট দুই নয়, এক তিন"). One between numbers written in digits is a grouping pause ("4829,
+      // 1234") or parts a list ("rgb 100, 200, 15"): a stretch that holds one is never cut out of the run
+      // there, as no part of a list is a number of its own. Finding 10's card split by a full stop is only
+      // valid whole, so it stays whole.
+      const lastBreak = r.breaks[r.breaks.length - 1]
+      /** A sentence end written in the captions at break k (on the word that ends the token before it, or a filler after). */
+      const written = (k: number): boolean => {
+        for (let w = r.spans[k - 1][1]; w < r.spans[k][0]; w++) if (SENTENCE_STOP.test(words[w].text.trim())) return true
+        return false
+      }
+      /** A written sentence end between digits said one by one. */
+      const oneByOne = (k: number): boolean => written(k) && r.tokens[k - 1].length === 1 && r.tokens[k].length === 1
+      const dictated = oneByOne(lastBreak) && r.breaks.filter(oneByOne).length >= 2
+      const prose = written(lastBreak) && !dictated && goesOnInWords(r)
+      const strong = r.breaks.filter((k) => r.spelled[k - 1] !== r.spelled[k] || (prose && k === lastBreak))
+      const listed = r.breaks.filter((k) => !strong.includes(k) && !r.spelled[k - 1] && !r.spelled[k])
+      const strongIn = (a: number, b: number): number[] => strong.filter((k) => k > a && k <= b)
+      /** Tokens a..b may be one number: no lone number word beyond a strong break beside digits, and not cut out of a list. */
+      const may = (a: number, b: number): boolean => {
+        const inside = strongIn(a, b)
+        if (inside.length && ((inside[0] === a + 1 && r.spelled[a] && !r.spelled[a + 1]) || (inside[inside.length - 1] === b && r.spelled[b] && !r.spelled[b - 1]))) return false
+        return !(listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1)))
+      }
+      const n = r.tokens.length
+      const tried: { a: number; b: number; run: DigitRun; kind: PrivateKind; score: number; strong: number }[] = whole && may(0, n - 1) ? [{ a: 0, b: n - 1, run: r, ...whole, strong: strong.length }] : []
+      const edges = [0, ...r.breaks, n]
+      for (let i = 0; i + 1 < edges.length; i++) {
+        for (let j = i + 1; j < edges.length; j++) {
+          if (i === 0 && j === edges.length - 1) continue
+          const a = edges[i]
+          const b = edges[j] - 1
+          const part = partOf(r, a, b)
+          if (part.digits.length > MAX_RULE_DIGITS) break
+          if (!may(a, b)) continue
+          const rule = ruleOf(part)
+          if (rule) tried.push({ a, b, run: part, ...rule, strong: strongIn(a, b).length })
+        }
+      }
+      tried.sort((x, y) => y.score - x.score || x.strong - y.strong || y.run.digits.length - x.run.digits.length || x.a - y.a)
+      const taken: boolean[] = []
+      for (const t of tried) {
+        if (taken.slice(t.a, t.b + 1).some(Boolean)) continue
+        for (let k = t.a; k <= t.b; k++) taken[k] = true
+        out.push(hitOf(words, t.kind, t.score, t.run.first, t.run.last, 'd:' + t.run.digits))
       }
     }
-    tried.sort((x, y) => y.score - x.score || x.strong - y.strong || y.run.digits.length - x.run.digits.length || x.a - y.a)
-    const taken: boolean[] = []
-    for (const t of tried) {
-      if (taken.slice(t.a, t.b + 1).some(Boolean)) continue
-      for (let k = t.a; k <= t.b; k++) taken[k] = true
-      found.push(hitOf(words, t.kind, t.score, t.run.first, t.run.last, 'd:' + t.run.digits))
-    }
+    return out
   }
+  // A code said again in pairs is a code wherever it is said ("my PIN is 48 29. Again, 48 29."), never right after its
+  // word: the numbers are read once more knowing the codes found, so every saying of one is bleeped and masked in the
+  // captions (§7.4). Said otherwise, a code needs only its word within the label context, as before.
+  let numbersSaid = numbers()
+  const codes = new Set(numbersSaid.filter((h) => h.kind === 'code').map((h) => h.group.slice(2)))
+  if (codes.size) {
+    known = codes
+    numbersSaid = numbers()
+  }
+  found.push(...numbersSaid)
   // Emails said aloud: <1-4 words> at | at the rate <domain word> dot <tld word> [dot <tld word>].
   const bare = words.map((w) => saidWord(w.text))
   for (let i = 0; i < bare.length; i++) {

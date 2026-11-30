@@ -91,9 +91,11 @@ const formsCache = new WeakMap<readonly Bleep[], { segments: readonly CaptionSeg
 
 /**
  * The spoken forms of the project's private bleeps (§7.3), once per transcript and bleeps arrays, or
- * null without private bleeps. Each group's own words (in time order) give one form: a number run
- * its digit string and groupings (never its number words), an address said aloud as written, any
- * other hit the whole phrase as written and folded.
+ * null without private bleeps. Each saying of a group gives one form: its own words that follow one
+ * another in the captions, across its bleeps (a number said across two captions is one saying), and
+ * parted by any word between them ("my PIN is 48 29. Again, 48 29." is two). A number run gives its
+ * digit string and groupings (never its number words), an address said aloud as written, any other
+ * hit the whole phrase as written and folded.
  */
 export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): SpokenForms | null {
   const bleeps = project.bleeps
@@ -108,32 +110,48 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
     const key = privateGroupOf(b) ?? `#${lone++}`
     groups.set(key, [...(groups.get(key) ?? []), b])
   }
+  /** Each caption word's place in the captions' words in time order. */
+  const place = new Map<CaptionWord, number>()
+  segments
+    .flatMap((seg) => seg.words ?? [])
+    .map((w, i) => ({ w, i }))
+    .sort((a, b) => a.w.start - b.w.start || a.i - b.i)
+    .forEach(({ w }, k) => place.set(w, k))
   const phrases = new Set<string>()
   const digits = new Set<string>()
   for (const list of groups.values()) {
-    const words = list
+    const own = list
       .flatMap((b) => ownWords(b, segments))
       .sort((a, b) => a.start - b.start)
       .filter((w, i, all) => i === 0 || w !== all[i - 1])
-      .map((w) => w.text)
-      .filter((w) => bare(w))
-    if (!words.length) continue
+    // A code said again is its digits each time, never one number of both sayings: read as one, "my PIN is 48 29.
+    // Again, 48 29." gave 48294829, and "4829" typed went unmasked once both sayings were bleeped.
+    const sayings: CaptionWord[][] = []
+    for (const w of own) {
+      const last = sayings[sayings.length - 1]
+      if (last && (place.get(w) ?? 0) - (place.get(last[last.length - 1]) ?? 0) <= 1) last.push(w)
+      else sayings.push([w])
+    }
     const kind = privateKindOf(list[0])
-    // Read as the spoken rules read a run (fillers, "oh", "double", every language's number words), so a run they find has its digits.
-    const number = kind === 'email' || kind === 'name' || kind === 'password' ? null : runDigitsOf(words)
-    if (number) {
-      for (const g of groupings(number)) digits.add(g)
-      continue
-    }
-    const address = kind === 'email' || words.length === 1 ? saidAddress(words) : null
-    if (address) phrases.add(address)
-    if (address && kind === 'email' && words.length > 1) {
+    for (const saying of sayings) {
+      const words = saying.map((w) => w.text).filter((w) => bare(w))
+      if (!words.length) continue
+      // Read as the spoken rules read a run (fillers, "oh", "double", every language's number words), so a run they find has its digits.
+      const number = kind === 'email' || kind === 'name' || kind === 'password' ? null : runDigitsOf(words)
+      if (number) {
+        for (const g of groupings(number)) digits.add(g)
+        continue
+      }
+      const address = kind === 'email' || words.length === 1 ? saidAddress(words) : null
+      if (address) phrases.add(address)
+      if (address && kind === 'email' && words.length > 1) {
+        phrases.add(words.join(' '))
+        continue
+      }
       phrases.add(words.join(' '))
-      continue
+      const folded = words.map((w) => bare(w)).join(' ')
+      if (folded) phrases.add(folded)
     }
-    phrases.add(words.join(' '))
-    const folded = words.map((w) => bare(w)).join(' ')
-    if (folded) phrases.add(folded)
   }
   const forms: SpokenForms = phrases.size || digits.size ? Object.freeze({ phrases: Object.freeze([...phrases]), digits: Object.freeze([...digits]) }) : NO_FORMS
   formsCache.set(bleeps, { segments, forms })
