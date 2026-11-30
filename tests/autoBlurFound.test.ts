@@ -181,6 +181,59 @@ describe('auto-blur P4: notices and found covers', () => {
     }
   })
 
+  it('A pushed stack of toasts ends with its last toast however busy the page behind it is: changes of the page, or of a panel behind the corner, keep it neither alive nor growing (found by a check: after a push, a stack stayed covered to the end of a 300 s recording when the page behind the corner changed every 10 s)', () => {
+    // The toasts of the push test (Windows' at 1080p60): A from 10 s, pushed up a slot when B arrives at 12 s; A goes at 16 s, B at 18 s.
+    const W = 364
+    const H = 104
+    const X = 1920 - 12 - W
+    const LOW = 1080 - 48 - 12 - H
+    const HIGH = LOW - 8 - H
+    const ease = (u: number): number => Math.max(0, Math.min(1, u))
+    const toast = (from: number, to: number, y0: number, push: number | null = null, y1 = y0, move = 0.25) => (t: number): Box | null => {
+      if (t < from - 1e-6 || t >= to + 0.3 - 1e-6) return null
+      const x = Math.max(X + (1 - ease((t - from) / 0.3)) * (W + 12), t >= to ? X + ease((t - to) / 0.3) * (W + 12) : X)
+      if (x >= 1920) return null
+      const y = push !== null && t >= push - 1e-6 ? y0 + (y1 - y0) * (move > 0 ? ease((t - push) / move) : 1) : y0
+      return [x, y, Math.min(W, 1920 - x), H]
+    }
+    const toasts = [toast(10, 16, LOW, 12, HIGH), toast(12, 18, LOW)]
+    // The page behind: the browser window above the taskbar, its right half, or a panel in the corner as wide as the
+    // toasts' column and twice the stack's height, each changing for 0.2 s every 10 s from 20 s (a scroll, a new message).
+    const pages: [string, Box][] = [
+      ['page above the taskbar', [0, 0, 1920, 1032]],
+      ['right half', [960, 80, 960, 900]],
+      ['panel in the corner', [1560, 500, 360, 532]]
+    ]
+    for (const [name, page] of pages) {
+      const seconds = 300
+      const look = lookOf(HD, 60, seconds, (_i, t) => {
+        const changed: Box[] = []
+        for (const at of toasts) {
+          const now = at(t)
+          const before = at(t - 2 / 60)
+          if (now && before && now.every((v, k) => Math.abs(v - before[k]) < 0.5)) continue
+          if (now) changed.push(now)
+          if (before) changed.push(before)
+        }
+        if (t >= 20 && (t - 20) % 10 < 0.2) changed.push(page)
+        return { changed }
+      })
+      const found = findNotices(look, { capture: { ...screen.capture, fps: 60 } })
+      const bad: string[] = []
+      for (let k = 0; k < 25 * 60; k++) {
+        const t = Math.round((k / 60) * 1e6) / 1e6
+        toasts.forEach((at, i) => {
+          const b = at(t)
+          if (b && !found.some((n) => t >= n.start - 1e-9 && t < n.end && inside({ x: b[0], y: b[1], w: b[2], h: b[3] }, { x: n.box[0] - 0.5, y: n.box[1] - 0.5, w: n.box[2] + 1, h: n.box[3] + 1 }))) bad.push(`${'AB'[i]} ${t.toFixed(3)}`)
+        })
+      }
+      expect(bad, name).toEqual([])
+      // The stack ends within B's slide-out (gone by 18.3 s), and covers no more than its two slots.
+      expect(Math.max(...found.map((n) => n.end)), name).toBeLessThan(18.3 + 0.6)
+      for (const n of found) expect(n.box[1], name).toBeGreaterThanOrEqual(HIGH - 32)
+    }
+  })
+
   it('150. foundCovers: groups by group key, scores to tiers, colours from rings', () => {
     const a = key(1, 0.1, 0.1, 0.2, 0.05)
     const covers = foundCovers(

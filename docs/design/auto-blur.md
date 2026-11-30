@@ -2783,10 +2783,16 @@ ones showing up a slot (and closes the stack up when one goes). A notice's going
 own change reaches beyond its box, along its column (within two tiles of it), within 0.17 s of its
 going, by half its height or more within the slide's 0.5 s: the toast moved and the next one took its
 slot, and neither went. The notice then ends at the push, and its **stack** is covered from the push
-over every slot it reaches (a change along its column grows it, up to 60% of the frame's height) until
-its last change, the last toast going: every change over the stack keeps it, and none is an
-appearance of its own. A toast lives 30 s at most, so a stack with no change for longer went with its
-last change; one the recording ends within 30 s of its last change is covered to the end. Found by
+over every slot it reaches until its last change of its own, the last toast going. Its own changes
+are those along its column (within two tiles of it, the stack staying within 60% of the frame's
+height) reaching at most a slot past it (one toast's height): they keep it, a push grows it a slot,
+and none is an appearance of its own. The page behind it never keeps it: found by a check, every
+change touching the stack kept it, so after a push a page behind the corner that changed at least
+every 30 s (a scroll, a page change, the browser window above the taskbar or its right half) kept a
+stack covered to the end of the recording, a Check cover drawn on every output, long after both
+toasts went; a panel in the corner as wide as the stack's column and taller than a slot beyond it did
+the same. A toast lives 30 s at most, so a stack with no change of its own for longer went with its
+last one; one the recording ends within 30 s of its last change is covered to the end. Found by
 review: the push was taken for the first toast's going and its regions were never tried as an
 appearance, so the first toast at its new slot and the new one were never covered (582 of 754 toast
 frames at 1080p60), and each toast's going became a notice to the recording's end. A notice now

@@ -185,10 +185,15 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (stack) {
         // Pushed: the toast moved to the slot beside and the next one took its slot; neither went. The stack
         // is covered over every slot it reaches, from the push until its last change, the last toast going:
-        // a change over it keeps it, as toasts arrive, go and close up (a push along its column grows it).
-        // Its changes are never appearances. A toast lives 30 s at most, so a stack with no change for
-        // longer has gone with its last change; one the recording ends within 30 s of its last change is
+        // a change of its own keeps it, as toasts arrive, go and close up, and a push grows it a slot. Its
+        // own changes are those along its column reaching at most a slot (a toast's height) past it; never
+        // the page behind it (the browser window, its right half, a panel in the corner taller than that),
+        // which changed every few seconds and kept a stack covered to the end of the recording. Its own
+        // changes are never appearances. A toast lives 30 s at most, so a stack with no change of its own
+        // for longer has gone with its last one; one the recording ends within 30 s of its last change is
         // covered to the end.
+        const slot = box.r1 - box.r0 + 1
+        const own = (g: TileBox, s: TileBox): boolean => alongStack(g, s) && s.r0 - g.r0 <= slot && g.r1 - s.r1 <= slot
         let box2 = stack
         let lastEvent = gone
         let k = gone
@@ -198,12 +203,12 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
             quiet = true
             break
           }
-          const over = touching(k, box2)
+          const over = touching(k, box2).filter((g) => own(g, box2))
           if (!over.length) continue
           lastEvent = k
           for (const g of over) {
             used.add(`${k}:${g.c0}:${g.r0}`)
-            if (alongStack(g, box2)) box2 = joined(box2, g)
+            box2 = joined(box2, g)
           }
         }
         const until = quiet && lastEvent + 1 < n ? frames[lastEvent + 1].t : end
