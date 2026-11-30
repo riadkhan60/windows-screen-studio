@@ -2885,18 +2885,31 @@ just made (decision 11).
   482913. Oh wait" a code and a word, "That was step two. 4917 6123 4567 8904" a word and a card,
   "4829, then two factor" a code and a word. The whole run and every stretch of it between breaks (up
   to 20 digits) are tried with the rules below, and the best are kept, never two over one number: the
-  higher score first, then the one across fewer strong breaks, then the longer. A strong break is a
-  sentence end, a new caption, or a clause end between a number written in digits and one said in
-  words ("4 8 2 9 1 3, two more steps"). A number word alone beyond a strong break is the next
-  sentence's or clause's word, or the last one's, never part of the number. A clause end between
-  numbers said in words is a pause inside one number ("চার আট দুই নয়, এক তিন", test 131). One between
-  numbers written in digits is a grouping pause ("4829, 1234" is one code) or parts a list: a stretch
-  holding one is never cut out of the run there, so no part of "the colour code is 255, 128, 0" is a
-  code. So finding 10's card split by a full stop, valid only whole, stays whole, and a number word
-  starting the next sentence or clause never joins, or hides, the number before it (second review,
-  finding [4]). Flown's docs read as speech give the same 10 hits as before; read the same way, the
-  README and changelog files of the installed packages (`node_modules`, 514 files, 437,298 words, 25
-  November 2026) give the same 97 hits as the rules before these breaks.
+  higher score first, then the one across fewer strong breaks, then the longer. A strong break parts a
+  number written in digits from one said in words, at a sentence or clause end or a new caption ("4 8
+  2 9 1 3, two more steps", "482913. Two more steps"), or is the last sentence end or new caption of a
+  run that goes on in words after it, in that sentence ("four eight two nine. Two more steps": the
+  word that ends the run, past fillers, comes in the same sentence and caption within 2 s and says no
+  number). Any other break is a pause inside one number: a caption that its 12-word limit or a 0.7 s
+  pause cut mid-number ("the code is four eight two || nine", "pay with 4917 6123 4567 eight nine zero
+  || four"), full stops or ellipses between digits said one by one ("four. eight. two. nine.", "four…
+  eight… two… nine"), a full stop before a number's last group with nothing said after it ("the code
+  is 4829. 1234." is one code, so "Code 4829 1234" typed is masked; "four eight two nine. || One
+  three."). A number word alone beyond a strong break, beside a number written in digits, is the next
+  sentence's or clause's word, or the last one's, never part of the number ("…890. Four" gives no
+  card); beside numbers said in words it is one of their digits like any other. Found by a check: a
+  lone number word beyond any break, and every sentence end and new caption as a strong break, missed
+  "the code is four eight two || nine" and "আমার পিন চার। আট। দুই। নয়।" whole and cut "three" off "my PIN
+  is four eight two nine one || three", the caption grouping Flown makes splitting such numbers often.
+  A clause end between numbers said in words is a pause inside one number ("চার আট দুই নয়, এক তিন",
+  test 131). One between numbers written in digits, or a break between them that is no strong one, is
+  a grouping pause ("4829, 1234" is one code) or parts a list: a stretch holding one is never cut out
+  of the run there, so no part of "the colour code is 255, 128, 0" is a code. So finding 10's card
+  split by a full stop or a new caption stays whole, and a number word starting the next sentence or
+  clause never joins, or hides, the number before it (second review, finding [4]). Flown's docs read
+  as speech give the same 10 hits as before; read the same way, the README and changelog files of the
+  installed packages (`node_modules`, 514 files, 437,298 words, 25 November 2026, measured again on
+  30 November) give the same 97 hits as the rules before these breaks.
 - **Rules on runs** (the label context is the 12 words or 10 s before the run):
 
   | Kind | Rule |

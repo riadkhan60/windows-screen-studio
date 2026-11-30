@@ -32,9 +32,9 @@ export interface DigitRun {
 }
 
 /** A pause that ends a run of digits (seconds). */
-const RUN_PAUSE = 2.0
+export const RUN_PAUSE = 2.0
 /** A word that ends a sentence, and one that ends a clause, before closing quotes or brackets. */
-const SENTENCE_STOP = /[.!?।…]["'”’»)\]]*$/u
+export const SENTENCE_STOP = /[.!?।…]["'”’»)\]]*$/u
 const CLAUSE_END = /[,;:]["'”’»)\]]*$/u
 
 /** A word as compared: NFC, lower case, punctuation and symbols off its ends, digits of every script as ASCII. */

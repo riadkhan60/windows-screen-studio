@@ -19,8 +19,8 @@ import { foldText } from './clean'
 import { detectFrame } from './detect'
 import { saidNames, type NameMatcher, NO_NAMES } from './names'
 import { validPhone } from './phones'
-import { digitRuns, saidWord, type DigitRun } from './saidDigits'
-import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_DOT, SAID_IS, SAID_LABELS, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
+import { digitRuns, RUN_PAUSE, saidWord, SENTENCE_STOP, type DigitRun } from './saidDigits'
+import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
 
 export { digitRuns, saidWord, type DigitRun }
 
@@ -127,6 +127,21 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     for (let k = i - 1; k >= 0 && k >= i - CONTEXT_WORDS && words[k].start >= t0; k--) out.unshift(words[k].text.normalize('NFC'))
     return out.join(' ')
   }
+  /**
+   * Whether run `r` goes on in words in the sentence of its last number: the word that ended it (past any
+   * fillers) is said in that sentence and caption, within the run's pause, and says no number ("… nine.
+   * Two more steps"). A number that ends its sentence, its caption or the captions does not.
+   */
+  const goesOnInWords = (r: DigitRun): boolean => {
+    for (let k = r.last; k < words.length; k++) {
+      if (k > r.last) {
+        if (starts.has(k) || words[k].start - words[k - 1].end > RUN_PAUSE) return false
+        if (!SAID_FILLERS.has(saidWord(words[k].text))) return true
+      }
+      if (SENTENCE_STOP.test(words[k].text.trim())) return false
+    }
+    return false
+  }
   /** The rule a run said passes (§7.2's table, the first that holds), or null. */
   const ruleOf = (r: DigitRun): { kind: PrivateKind; score: number } | null => {
     const d = r.digits
@@ -154,21 +169,29 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     // second", "Step two: 482913", "4829, then two factor"): the whole run and each stretch between its
     // breaks are tried, and the best are kept, never two over one token: the higher score first, then
     // the one across fewer strong breaks, then the longer (a code said in two groups with a comma).
-    // A strong break is a sentence end, a new caption, or a clause end between a number written in
-    // digits and one said in words ("4 8 2 9 1 3, two more steps"). A number word alone beyond a strong
-    // break is the next sentence's or clause's word, or the last one's, never a digit of the number
-    // ("482913. Two more steps"). A clause end between numbers said in words is a pause inside one
+    // A strong break parts a number written in digits from one said in words ("4 8 2 9 1 3, two more
+    // steps", "482913. Two more steps"), or is the last sentence end or new caption of a run that goes on
+    // in words after it ("four eight two nine. Two more steps"). Any other break is a pause inside one
+    // number: a caption cut by its length or a pause ("four eight two || nine", "pay with 4917 6123 4567
+    // eight nine zero || four"), full stops or ellipses between digits said one by one ("four. eight.
+    // two. nine."), a full stop before the number's last digits with nothing said after them ("4829.
+    // 1234.", "four eight two nine. || One three."). A number word alone beyond a strong break, beside a
+    // number written in digits, is the next sentence's or clause's word, or the last one's, never a
+    // digit of the number ("482913. Two more steps", "…890. Four"); beside numbers said in words it is
+    // one of their digits like any other. A clause end between numbers said in words is a pause inside one
     // ("চার আট দুই নয়, এক তিন"). One between numbers written in digits is a grouping pause ("4829,
     // 1234") or parts a list ("rgb 100, 200, 15"): a stretch that holds one is never cut out of the run
     // there, as no part of a list is a number of its own. Finding 10's card split by a full stop is only
     // valid whole, so it stays whole.
-    const strong = r.breaks.filter((k) => r.stops.includes(k) || r.spelled[k - 1] !== r.spelled[k])
+    const lastBreak = r.breaks[r.breaks.length - 1]
+    const prose = r.stops.includes(lastBreak) && goesOnInWords(r)
+    const strong = r.breaks.filter((k) => r.spelled[k - 1] !== r.spelled[k] || (prose && k === lastBreak))
     const listed = r.breaks.filter((k) => !strong.includes(k) && !r.spelled[k - 1] && !r.spelled[k])
     const strongIn = (a: number, b: number): number[] => strong.filter((k) => k > a && k <= b)
-    /** Tokens a..b may be one number: no lone number word beyond a strong break, and not cut out of a list. */
+    /** Tokens a..b may be one number: no lone number word beyond a strong break beside digits, and not cut out of a list. */
     const may = (a: number, b: number): boolean => {
       const inside = strongIn(a, b)
-      if (inside.length && ((inside[0] === a + 1 && r.spelled[a]) || (inside[inside.length - 1] === b && r.spelled[b]))) return false
+      if (inside.length && ((inside[0] === a + 1 && r.spelled[a] && !r.spelled[a + 1]) || (inside[inside.length - 1] === b && r.spelled[b] && !r.spelled[b - 1]))) return false
       return !(listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1)))
     }
     const n = r.tokens.length
