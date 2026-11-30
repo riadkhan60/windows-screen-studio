@@ -6,6 +6,7 @@ import { MAX_BLEEPS } from '../src/shared/captions/studioData'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from '../src/shared/privacy/coverData'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, digitRuns, saidBleeps, saidWord, transcriptWords, type SaidHit } from '../src/shared/privacy/detect/said'
+import { runReadingsOf } from '../src/shared/privacy/detect/saidDigits'
 import { SAID_KINDS } from '../src/shared/privacy/kinds'
 import { maskPrivate, privateView, spokenForms, type SpokenForms } from '../src/shared/privacy/spoken'
 import type { Bleep, Project, Transcript } from '../src/shared/types'
@@ -610,5 +611,29 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     const both = formsOf('Here is the code for step two... four eight two nine... Two more steps.').forms!
     expect(both.digits).toEqual(expect.arrayContaining(['248292', '24829', '48292', '4829']))
     expect(maskPrivate('Code 4829', both)).toBe('Code ••••')
+  })
+
+  it('a code said three or four times in a row is bleeped and masked in the captions at every saying, and the digits of each saying are a form, so its typed copies are masked (found by a check: only a number said twice split into two equal halves, so three sayings gave one 12-digit form and "PIN 4829" typed stayed unmasked; and said in words, two sayings were one code whose digits no single saying matched, so the third was neither bleeped nor masked)', () => {
+    for (const [words, digits, typed] of [
+      ['my PIN is 48 29, 48 29, 48 29', ['482948294829', '4829'], ['PIN 4829', 'PIN 48 29']],
+      ['my PIN is 48 29. 48 29. 48 29.', ['482948294829', '4829'], ['PIN 4829', 'PIN 48 29']],
+      ['the code is 4829, 4829, 4829 and press enter', ['482948294829', '4829'], ['Code 4829']],
+      ['my PIN is 4-8-2-9, 4-8-2-9, 4-8-2-9.', ['482948294829', '4829'], ['PIN 4829']],
+      ['my PIN is 48 29, 48 29, 48 29, 48 29', ['4829482948294829', '4829'], ['PIN 4829', 'PIN 48 29']],
+      ['my number is 01712 345678, 01712 345678, 01712 345678', ['017123456780171234567801712345678', '01712345678'], ['Call 01712 345678', 'Call 01712345678']],
+      ['my PIN is forty eight twenty nine, forty eight twenty nine, forty eight twenty nine', ['48294829', '4829'], ['PIN 4829']],
+      ['my PIN is forty eight twenty nine. Forty eight twenty nine. Forty eight twenty nine.', ['48294829', '4829'], ['PIN 4829']]
+    ] as const) {
+      const { project, forms } = formsOf(words)
+      expect(project.bleeps!.filter(isPrivateBleep).length, words).toBeGreaterThan(0)
+      // Every saying is bleeped: no number of it is shown in the captions.
+      expect(maskedSegments(project.transcript!.segments, project.bleeps).map((s) => s.text).join(' '), words).not.toMatch(/\d|forty|eight|twenty|nine/i)
+      expect(forms!.digits, words).toEqual(expect.arrayContaining([...digits]))
+      for (const t of typed) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/\d/g, '•'))
+      expect(privateView({ ...project, chapters: [{ id: 'c', t: 0, title: typed[0] }] }).chapters![0].title, words).toBe(typed[0].replace(/\d/g, '•'))
+    }
+    // Only whole copies of the first saying are sayings: "48 29, 48 29, 48" read as one run is no three sayings.
+    expect(runReadingsOf(['48', '29,', '48', '29,', '48'])).toEqual(['4829482948'])
+    expect(runReadingsOf(['48', '29,', '48', '29,', '48', '29'])).toEqual(expect.arrayContaining(['482948294829', '4829']))
   })
 })

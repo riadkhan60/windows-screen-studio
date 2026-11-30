@@ -290,9 +290,12 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   }
   // A code said again in pairs is a code wherever it is said ("my PIN is 48 29. Again, 48 29."), never right after its
   // word: the numbers are read once more knowing the codes found, so every saying of one is bleeped and masked in the
-  // captions (§7.4). Said otherwise, a code needs only its word within the label context, as before.
+  // captions (§7.4). Said otherwise, a code needs only its word within the label context, as before. A code found that
+  // is one saying said again and again (two sayings in a row read as one 8-digit code) gives that saying too, so a third
+  // saying is a code as well ("my PIN is forty eight twenty nine, forty eight twenty nine, forty eight twenty nine").
   let numbersSaid = numbers()
   const codes = new Set(numbersSaid.filter((h) => h.kind === 'code').map((h) => h.group.slice(2)))
+  for (const d of [...codes]) for (let n = 4; 2 * n <= d.length; n++) if (d.length % n === 0 && d === d.slice(0, n).repeat(d.length / n)) codes.add(d.slice(0, n))
   if (codes.size) {
     known = codes
     numbersSaid = numbers()

@@ -148,8 +148,8 @@ export function runDigitsOf(texts: readonly string[]): string | null {
  * the next sentence may start with a number word, which the rules then take for the number's last digit ("Four. Eight.
  * Two. Nine. Two more steps": 48292 and 4829). Its mirror, the stretch after its first one: the sentence before may end
  * with a number word, taken for the number's first digit ("the code for step two... four eight two nine": 24829 and
- * 4829); and the stretch between the two. And each saying of a number said twice in a row ("48 29, 48 29": 48294829
- * and 4829).
+ * 4829); and the stretch between the two. And each saying of a number said two or more times in a row, its tokens
+ * copies of the first saying's ("48 29, 48 29": 48294829 and 4829; "4829, 4829, 4829": 482948294829 and 4829).
  */
 export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<number> = new Set()): string[] | null {
   if (!texts.length) return null
@@ -163,9 +163,20 @@ export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<numb
   if (last) add(r.tokens.slice(0, last).join(''))
   if (first) add(r.tokens.slice(first).join(''))
   if (first && last > first) add(r.tokens.slice(first, last).join(''))
+  // A saying of the first k tokens, said again and again: the rest cut at token boundaries into copies of it.
   for (let k = 1; k < r.tokens.length; k++) {
-    const before = r.tokens.slice(0, k).join('')
-    if (before === r.tokens.slice(k).join('')) add(before)
+    const saying = r.tokens.slice(0, k).join('')
+    let copy = ''
+    let whole = true
+    for (const t of r.tokens.slice(k)) {
+      copy += t
+      if (copy === saying) copy = ''
+      else if (!saying.startsWith(copy)) {
+        whole = false
+        break
+      }
+    }
+    if (whole && !copy) add(saying)
   }
   return [...out]
 }
