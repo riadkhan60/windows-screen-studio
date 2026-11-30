@@ -500,4 +500,32 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     ])
       expect(kinds(none), none).toEqual([])
   })
+
+  it('a number one ellipsis splits is one number when the speech goes on after it, and its typed copies are masked; an ellipsis before a sentence starting with a capital parts it (found by a check: one ellipsis was read as a sentence end written in the captions, so the number lost its last digits, which were neither bleeped nor masked)', () => {
+    const vectors: { words: string; expect: string[] }[] = [
+      // Whisper writes an ellipsis for a hesitation: a pause inside the number, said in words or written in digits.
+      { words: 'my PIN is four eight two nine one... three and then I press enter', expect: ['code: four eight two nine one... three'] },
+      { words: 'my PIN is four eight two nine one… three and then I press enter', expect: ['code: four eight two nine one… three'] },
+      { words: 'my PIN is four eight two nine... one three and then I press enter', expect: ['code: four eight two nine... one three'] },
+      { words: 'my PIN is four eight two nine… one three and then I press enter', expect: ['code: four eight two nine… one three'] },
+      { words: 'the code is 4 8 2 9 1... 3 and then press enter', expect: ['code: 4 8 2 9 1... 3'] },
+      { words: 'the code is 4 8 2 9… 1 3 then tap verify', expect: ['code: 4 8 2 9… 1 3'] },
+      { words: 'the code is 4829... 1234 and press enter', expect: ['code: 4829... 1234'] },
+      { words: 'the code is 4829… 1234 then press enter', expect: ['code: 4829… 1234'] },
+      { words: 'আমার পিন চার আট দুই নয়… এক তিন তারপর এন্টার চাপুন', expect: ['code: চার আট দুই নয়… এক তিন'] },
+      { words: 'mi código es cuatro ocho dos nueve… uno tres y luego presiono enter', expect: ['code: cuatro ocho dos nueve… uno tres'] },
+      // An ellipsis before a word starting a sentence with a capital letter is that sentence's end.
+      { words: 'my PIN is four eight two nine… Two more steps.', expect: ['code: four eight two nine…'] },
+      { words: 'the code is four... eight... two... nine... Two more steps.', expect: ['code: four... eight... two... nine...'] }
+    ]
+    for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
+    for (const [words, typed] of [
+      ['my PIN is four eight two nine one... three and then I press enter', ['PIN 482913', 'My PIN is 4 8 2 9 1 3', 'Code 482-913']],
+      ['the code is 4 8 2 9… 1 3 then tap verify', ['Code 482913']],
+      ['the code is 4829... 1234 and press enter', ['Code 4829 1234', 'Code 4829-1234', 'Code 48291234']]
+    ] as const) {
+      const forms = formsOf(words).forms
+      for (const t of typed) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/\d/g, '•'))
+    }
+  })
 })

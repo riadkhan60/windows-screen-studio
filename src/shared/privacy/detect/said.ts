@@ -50,6 +50,8 @@ const WIDEN_ESTIMATED = 0.15
 const MERGE_GAP = 1.0
 /** A word that ends in an ellipsis: a pause (Whisper writes one for a hesitation), never a sentence's end. */
 const ELLIPSIS = /(?:\.\.\.|…)["'”’»)\]]*$/u
+/** A word that starts a sentence in a script with case: a capital letter, after any opening quote or bracket. */
+const CAPITAL = /^["'“‘«(\[¿¡]*\p{Lu}/u
 
 /** Two or three pairs said in one go ("forty eight twenty nine", "25 48 91"), no year among them and no break parting them. */
 function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks'>): boolean {
@@ -228,9 +230,16 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
       // there, as no part of a list is a number of its own. Finding 10's card split by a full stop is only
       // valid whole, so it stays whole.
       const lastBreak = r.breaks[r.breaks.length - 1]
-      /** A sentence end written in the captions at break k (on the word that ends the token before it, or a filler after). */
+      /**
+       * A sentence end written in the captions at break k (on the word that ends the token before it, or a filler after).
+       * An ellipsis is a pause (Whisper writes one for a hesitation, as codeRightBefore reads it), unless the word after
+       * it starts a sentence with a capital letter ("four eight two nine… Two more steps").
+       */
       const written = (k: number): boolean => {
-        for (let w = r.spans[k - 1][1]; w < r.spans[k][0]; w++) if (SENTENCE_STOP.test(words[w].text.trim())) return true
+        for (let w = r.spans[k - 1][1]; w < r.spans[k][0]; w++) {
+          const text = words[w].text.trim()
+          if (SENTENCE_STOP.test(text) && (!ELLIPSIS.test(text) || CAPITAL.test(words[w + 1].text.normalize('NFC').trim()))) return true
+        }
         return false
       }
       /** A written sentence end between digits said one by one. */

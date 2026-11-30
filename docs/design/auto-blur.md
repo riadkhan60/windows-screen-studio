@@ -2919,44 +2919,49 @@ just made (decision 11).
   1500, 800" into a Luhn-valid card. So "4917 6123 4567 eight nine zero four" across two captions is
   one run (finding 10). Runs are read in `saidDigits.ts`, which the spoken forms (§7.3) read too.
 - **Breaks inside a run**: where a sentence ends (`.`, `!`, `?`, `।`, `…` at a word's end), a clause
-  ends (`,`, `;`, `:`) or a new caption starts between two of its numbers, a run may say more than
-  one number: "4917 6123 4567 8904. One second" is a card and a word, "My verification code is
-  482913. Oh wait" a code and a word, "That was step two. 4917 6123 4567 8904" a word and a card,
-  "4829, then two factor" a code and a word. The whole run and every stretch of it between breaks (up
-  to 20 digits) are tried with the rules below, and the best are kept, never two over one number: the
-  higher score first, then the one across fewer strong breaks, then the longer. A strong break parts a
-  number written in digits from one said in words, at a sentence or clause end or a new caption ("4 8 2
-  9 1 3, two more steps", "482913. Two more steps"), or is the last sentence end written in the
-  captions (`.`, `!`, `?`, `।` or `…` on the word before it) of a run that goes on in words after it,
-  in that sentence ("four eight two nine. Two more steps": the word that ends the run, past fillers,
-  comes in the same sentence and caption within 2 s and says no number), unless it is one of two or
-  more such ends between digits said one by one. Any other break is a pause inside one number, whatever
-  is said after it: a new caption alone, which its 12-word limit or a 0.7 s pause cut mid-number ("the
-  code is four eight two || nine", "my PIN is four eight two nine one || three and then I press enter",
-  "pay with 4917 6123 4567 eight nine zero || four"), full stops or ellipses between digits said one by
-  one, as Whisper writes a slow dictation ("four. eight. two. nine. one. three and then press enter",
-  "four… eight… two… nine"), a full stop before a number's last group with nothing said after it ("the
-  code is 4829. 1234." is one code, so "Code 4829 1234" typed is masked; "four eight two nine. || One
-  three."). Whisper writes a sentence's end, so a new caption with none before a number word is a pause
-  too, the word bleeped with the number ("the code is four eight two nine || one more thing" bleeps
-  "one"). A number word alone beyond a strong break, beside a number written in digits, is the next
-  sentence's or clause's word, or the last one's, never part of the number ("…890. Four" gives no
-  card); beside numbers said in words it is one of their digits like any other. Found by checks: a lone
-  number word beyond any break, and every sentence end and new caption as a strong break, missed "the
-  code is four eight two || nine" and "আমার পিন চার। আট। দুই। নয়।" whole and cut "three" off "my PIN
-  is four eight two nine one || three", the caption grouping Flown makes splitting such numbers often;
-  then, with the last new caption or the last stop between digits said one by one still strong when
-  speech went on after the number, the usual case, its last digits were cut off, neither bleeped nor
-  masked ("my PIN is four eight two nine one || three and then I press enter" gave 48291).
-  A clause end between numbers said in words is a pause inside one number ("চার আট দুই নয়, এক তিন",
-  test 131). One between numbers written in digits, or a break between them that is no strong one, is
-  a grouping pause ("4829, 1234" is one code) or parts a list: a stretch holding one is never cut out
-  of the run there, so no part of "the colour code is 255, 128, 0" is a code. So finding 10's card
-  split by a full stop or a new caption stays whole, and a number word starting the next sentence or
-  clause never joins, or hides, the number before it (second review, finding [4]). Flown's docs read
-  as speech give the same 10 hits as before; read the same way, the README and changelog files of the
-  installed packages (`node_modules`, 514 files, 437,298 words, 25 November 2026, measured again on
-  30 November) give the same 97 hits as the rules before these breaks.
+  ends (`,`, `;`, `:`) or a new caption starts between two of its numbers, a run may say more than one
+  number: "4917 6123 4567 8904. One second" is a card and a word, "My verification code is 482913. Oh
+  wait" a code and a word, "That was step two. 4917 6123 4567 8904" a word and a card, "4829, then two
+  factor" a code and a word. The whole run and every stretch of it between breaks (up to 20 digits) are
+  tried with the rules below, and the best are kept, never two over one number: the higher score first,
+  then the one across fewer strong breaks, then the longer. A strong break parts a number written in
+  digits from one said in words, at a sentence or clause end or a new caption ("4 8 2 9 1 3, two more
+  steps", "482913. Two more steps"), or is the last sentence end written in the captions (`.`, `!`, `?`
+  or `।` on the word before it, or `…` before a word starting a sentence with a capital letter: Whisper
+  writes an ellipsis for a hesitation too) of a run that goes on in words after it, in that sentence
+  ("four eight two nine. Two more steps": the word that ends the run, past fillers, comes in the same
+  sentence and caption within 2 s and says no number), unless it is one of two or more such ends
+  between digits said one by one. Any other break is a pause inside one number, whatever is said after
+  it: an ellipsis before anything but a capital ("my PIN is four eight two nine… one three and then I
+  press enter", "the code is 4829... 1234 and press enter" is one code), a new caption alone, which its
+  12-word limit or a 0.7 s pause cut mid-number ("the code is four eight two || nine", "my PIN is four
+  eight two nine one || three and then I press enter", "pay with 4917 6123 4567 eight nine zero ||
+  four"), full stops or ellipses between digits said one by one, as Whisper writes a slow dictation
+  ("four. eight. two. nine. one. three and then press enter", "four… eight… two… nine"), a full stop
+  before a number's last group with nothing said after it ("the code is 4829. 1234." is one code, so
+  "Code 4829 1234" typed is masked; "four eight two nine. || One three."). Whisper writes a sentence's
+  end, so a new caption with none before a number word is a pause too, the word bleeped with the number
+  ("the code is four eight two nine || one more thing" bleeps "one"). A number word alone beyond a
+  strong break, beside a number written in digits, is the next sentence's or clause's word, or the last
+  one's, never part of the number ("…890. Four" gives no card); beside numbers said in words it is one
+  of their digits like any other. Found by checks: a lone number word beyond any break, and every
+  sentence end and new caption as a strong break, missed "the code is four eight two || nine" and "আমার
+  পিন চার। আট। দুই। নয়।" whole and cut "three" off "my PIN is four eight two nine one || three", the
+  caption grouping Flown makes splitting such numbers often; then, with the last new caption or the
+  last stop between digits said one by one still strong when speech went on after the number, the usual
+  case, its last digits were cut off, neither bleeped nor masked ("my PIN is four eight two nine one ||
+  three and then I press enter" gave 48291); then one ellipsis inside the number, read as such an end,
+  cut it too ("… nine… one three and then I press enter" gave 4829, "4829... 1234 and press enter" two
+  codes, and "Code 4829 1234" typed went unmasked). A clause end between numbers said in words is a
+  pause inside one number ("চার আট দুই নয়, এক তিন", test 131). One between numbers written in digits,
+  or a break between them that is no strong one, is a grouping pause ("4829, 1234" is one code) or
+  parts a list: a stretch holding one is never cut out of the run there, so no part of "the colour code
+  is 255, 128, 0" is a code. So finding 10's card split by a full stop or a new caption stays whole,
+  and a number word starting the next sentence or clause never joins, or hides, the number before it
+  (second review, finding [4]). Flown's docs read as speech give the same 10 hits as before; read the
+  same way, the README and changelog files of the installed packages (`node_modules`, 514 files,
+  437,298 words, 25 November 2026, measured again on 30 November) give the same 97 hits as the rules
+  before these breaks.
 - **Rules on runs** (the label context is the 12 words or 10 s before the run):
 
   | Kind | Rule |
