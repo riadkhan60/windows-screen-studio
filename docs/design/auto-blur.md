@@ -2960,15 +2960,21 @@ just made (decision 11).
   counting toward a dictation, one written with ellipses whose last stop was a full stop or an ellipsis
   before a capital lost its last digits again ("four... eight... two... nine... one... Three and then
   press enter" gave 48291, its "Three" heard in every export). A clause end between numbers said in
-  words is a pause inside one number ("চার আট দুই নয়, এক তিন", test 131). One between numbers written in digits,
-  or a break between them that is no strong one, is a grouping pause ("4829, 1234" is one code) or
-  parts a list: a stretch holding one is never cut out of the run there, so no part of "the colour code
-  is 255, 128, 0" is a code. So finding 10's card split by a full stop or a new caption stays whole,
-  and a number word starting the next sentence or clause never joins, or hides, the number before it
-  (second review, finding [4]). Flown's docs read as speech give the same 10 hits as before; read the
-  same way, the README and changelog files of the installed packages (`node_modules`, 514 files,
-  437,298 words, 25 November 2026, measured again on 30 November) give the same 97 hits as the rules
-  before these breaks.
+  words is a pause inside one number ("চার আট দুই নয়, এক তিন", test 131). One between numbers written
+  in digits, or a break between them that is no strong one, is a grouping pause ("4829, 1234" is one
+  code) or parts a list: a stretch holding one is never cut out of the run there, so no part of "the
+  colour code is 255, 128, 0" is a code. So finding 10's card split by a full stop or a new caption
+  stays whole, and a number word starting the next sentence or clause never hides the number before it
+  (second review, finding [4]). It may join it: after a strong break it is the next sentence's word
+  ("my PIN is four eight two nine. Two more steps."), but where the break is a pause (a dictation, a new
+  caption with no sentence end written, a full stop with nothing said after the word) it is bleeped
+  with the number ("the code is four. eight. two. nine. Two more steps." gives 48292, "the code is four
+  eight two nine || one more thing" 48291), and the number's own digits stay one of its forms, so its
+  typed copies are masked (§7.3); the same holds for a number word ending the sentence before it
+  ("the code for step two... four eight two nine"). Flown's docs read as speech give the same 10 hits
+  as before; read the same way, the README and changelog files of the installed packages
+  (`node_modules`, 514 files, 437,298 words, 25 November 2026, measured again on 30 November) give the
+  same 97 hits as the rules before these breaks.
 - **Rules on runs** (the label context is the 12 words or 10 s before the run):
 
   | Kind | Rule |
