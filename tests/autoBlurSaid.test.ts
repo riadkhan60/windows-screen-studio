@@ -322,14 +322,72 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       // Bangla.
       { words: 'আমার পিন চার আট দুই || নয়', expect: ['code: চার আট দুই নয়'] },
       { words: 'আমার পিন চার। আট। দুই। নয়।', expect: ['code: চার। আট। দুই। নয়।'] },
-      // A number word that starts a sentence going on in words is that sentence's, after a number said in words too.
+      // A number word that starts a sentence going on in words is that sentence's, after a number said in words too
+      // (Whisper writes the sentence's end: a new caption alone is a pause inside the number, below).
       { words: 'my PIN is four eight two nine. Two more steps.', expect: ['code: four eight two nine.'] },
-      { words: 'the code is four eight two nine || one more thing', expect: ['code: four eight two nine'] }
+      { words: 'the code is four eight two nine. || One more thing.', expect: ['code: four eight two nine.'] }
     ]
     for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
     // The whole number's digits are its spoken form.
     expect(formsOf('my PIN is four eight two nine one || three').forms!.digits).toContain('482913')
     expect(formsOf('pay with 4917 6123 4567 eight nine zero || four').forms!.digits).toContain('4917612345678904')
+  })
+
+  it('a number a new caption, full stops between its digits said one by one, or ellipses split is found whole when the speech goes on in words after it, as it usually does, and its typed copies are masked; only a sentence end written in the captions before a sentence going on in words parts it (found by a check: a new caption, or the last of those stops, then parted it, and its last digits were neither bleeped nor masked)', () => {
+    const vectors: { words: string; expect: string[] }[] = [
+      // A new caption cut the number (its 12 words, or a 0.7 s pause) and the speech goes on after it.
+      { words: 'my PIN is four eight two nine one || three and then I press enter', expect: ['code: four eight two nine one three'] },
+      { words: "my PIN is four eight two nine one || three OK let's continue", expect: ['code: four eight two nine one three'] },
+      { words: 'my PIN is four eight two nine one || three so type it in', expect: ['code: four eight two nine one three'] },
+      { words: 'Okay so to log in you need the one time code four eight two nine one || three and then press enter', expect: ['code: four eight two nine one three'] },
+      { words: 'So to log in enter the code that came by text four eight two nine || one three and press enter', expect: ['code: four eight two nine one three'] },
+      { words: 'the verification code is four eight two nine one || three then click verify', expect: ['code: four eight two nine one three'] },
+      { words: 'your OTP is four eight two nine one || three which expires soon', expect: ['code: four eight two nine one three'] },
+      { words: 'my PIN is four eight two nine || one three and then I press enter', expect: ['code: four eight two nine one three'] },
+      { words: 'আমার পিন চার আট দুই নয় এক || তিন তারপর এন্টার চাপুন', expect: ['code: চার আট দুই নয় এক তিন'] },
+      { words: 'mi código es cuatro ocho dos nueve uno || tres y luego presiono enter', expect: ['code: cuatro ocho dos nueve uno tres'] },
+      { words: 'मेरा पिन चार आठ दो नौ एक || तीन फिर एंटर दबाएं', expect: ['code: चार आठ दो नौ एक तीन'] },
+      { words: 'my PIN is 4 8 2 9 1 || 3 and then I press enter', expect: ['code: 4 8 2 9 1 3'] },
+      { words: 'Okay so to log in you need the one time code 4 8 2 9 1 || 3 and then press enter', expect: ['code: 4 8 2 9 1 3'] },
+      { words: 'your verification code is 4 8 2 9 || 1 3 then tap verify', expect: ['code: 4 8 2 9 1 3'] },
+      { words: 'the code is four eight two nine || one two three four and press enter', expect: ['code: four eight two nine one two three four'] },
+      { words: 'the code is 4829 || 1234 and press enter', expect: ['code: 4829 1234'] },
+      // With no sentence end written, a number word after the caption is a digit of the number too.
+      { words: 'the code is four eight two nine || one more thing', expect: ['code: four eight two nine one'] },
+      // Full stops or ellipses between digits said one by one, as Whisper writes a slow dictation.
+      { words: 'the code is four. eight. two. nine. one. three and then press enter', expect: ['code: four. eight. two. nine. one. three'] },
+      { words: 'my PIN is four... eight... two... nine... one... three and then I press enter', expect: ['code: four... eight... two... nine... one... three'] },
+      { words: 'the code is 4... 8... 2... 9... 1... 3 and then press enter', expect: ['code: 4... 8... 2... 9... 1... 3'] },
+      { words: 'my PIN is four… eight… two… nine… one… three, okay?', expect: ['code: four… eight… two… nine… one… three,'] },
+      // A sentence end written before a number word whose sentence goes on in words parts it, in that sentence and caption
+      // and within 2 s, past fillers; a number word ending its sentence, its caption or a 2 s pause is the number's.
+      { words: 'my PIN is four eight two nine. Two more steps.', expect: ['code: four eight two nine.'] },
+      { words: 'my PIN is four eight two nine. Two um more steps.', expect: ['code: four eight two nine.'] },
+      { words: 'my PIN is four eight two nine. Two || more steps.', expect: ['code: four eight two nine. Two'] },
+      { words: 'my PIN is four eight two nine. Two <pause 2.5> more steps.', expect: ['code: four eight two nine. Two'] },
+      { words: 'my PIN is four eight two nine. Two um. Right.', expect: ['code: four eight two nine. Two'] }
+    ]
+    for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
+    // The whole number's digits are its spoken form, so every typed copy of it is masked where it leaves Flown.
+    const pin = formsOf('my PIN is four eight two nine one || three and then I press enter')
+    expect(pin.forms!.digits).toContain('482913')
+    for (const [typed, masked] of [
+      ['PIN 482913', 'PIN ••••••'],
+      ['My PIN is 4 8 2 9 1 3', 'My PIN is • • • • • •'],
+      ['Code 482-913', 'Code •••-•••']
+    ])
+      expect(maskPrivate(typed, pin.forms), typed).toBe(masked)
+    const groups = formsOf('the code is 4829 || 1234 and press enter').forms
+    for (const [typed, masked] of [
+      ['Code 4829 1234', 'Code •••• ••••'],
+      ['Code 4829-1234', 'Code ••••-••••'],
+      ['Code 48291234', 'Code ••••••••']
+    ])
+      expect(maskPrivate(typed, groups), typed).toBe(masked)
+    // A chapter named from the speech before Find leaves Flown masked.
+    const said = formsOf('your verification code is 4 8 2 9 || 1 3 then tap verify')
+    const named: Project = { ...said.project, chapters: [{ id: 'c', t: 0, title: 'your verification code is 4 8 2 9 1 3 then tap verify' }] }
+    expect(privateView(named).chapters![0].title).toBe('your verification code is • • • • • • then tap verify')
   })
 
   it('pairs are a code only right after its word ("my PIN is forty eight twenty nine"): a time, a price, a score or a ratio said as two pairs near a code word is none (found by a check: each of these was bleeped as a code)', () => {

@@ -184,12 +184,14 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     // breaks are tried, and the best are kept, never two over one token: the higher score first, then
     // the one across fewer strong breaks, then the longer (a code said in two groups with a comma).
     // A strong break parts a number written in digits from one said in words ("4 8 2 9 1 3, two more
-    // steps", "482913. Two more steps"), or is the last sentence end or new caption of a run that goes on
-    // in words after it ("four eight two nine. Two more steps"). Any other break is a pause inside one
-    // number: a caption cut by its length or a pause ("four eight two || nine", "pay with 4917 6123 4567
-    // eight nine zero || four"), full stops or ellipses between digits said one by one ("four. eight.
-    // two. nine."), a full stop before the number's last digits with nothing said after them ("4829.
-    // 1234.", "four eight two nine. || One three."). A number word alone beyond a strong break, beside a
+    // steps", "482913. Two more steps"), or is the last sentence end written in the captions of a run that
+    // goes on in words after it ("four eight two nine. Two more steps"), unless that end is one of the
+    // stops between its digits said one by one. Any other break is a pause inside one number, whatever is
+    // said after it: a new caption alone, cut by its 12 words or a 0.7 s pause ("four eight two || nine",
+    // "four eight two nine one || three and then I press enter", "pay with 4917 6123 4567 eight nine zero
+    // || four"), full stops or ellipses between digits said one by one ("four. eight. two. nine. one. three
+    // and then press enter"), a full stop before the number's last digits with nothing said after them
+    // ("4829. 1234.", "four eight two nine. || One three."). A number word alone beyond a strong break, beside a
     // number written in digits, is the next sentence's or clause's word, or the last one's, never a
     // digit of the number ("482913. Two more steps", "…890. Four"); beside numbers said in words it is
     // one of their digits like any other. A clause end between numbers said in words is a pause inside one
@@ -198,7 +200,15 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     // there, as no part of a list is a number of its own. Finding 10's card split by a full stop is only
     // valid whole, so it stays whole.
     const lastBreak = r.breaks[r.breaks.length - 1]
-    const prose = r.stops.includes(lastBreak) && goesOnInWords(r)
+    /** A sentence end written in the captions at break k (on the word that ends the token before it, or a filler after). */
+    const written = (k: number): boolean => {
+      for (let w = r.spans[k - 1][1]; w < r.spans[k][0]; w++) if (SENTENCE_STOP.test(words[w].text.trim())) return true
+      return false
+    }
+    /** A written sentence end between digits said one by one. */
+    const oneByOne = (k: number): boolean => written(k) && r.tokens[k - 1].length === 1 && r.tokens[k].length === 1
+    const dictated = oneByOne(lastBreak) && r.breaks.filter(oneByOne).length >= 2
+    const prose = written(lastBreak) && !dictated && goesOnInWords(r)
     const strong = r.breaks.filter((k) => r.spelled[k - 1] !== r.spelled[k] || (prose && k === lastBreak))
     const listed = r.breaks.filter((k) => !strong.includes(k) && !r.spelled[k - 1] && !r.spelled[k])
     const strongIn = (a: number, b: number): number[] => strong.filter((k) => k > a && k <= b)

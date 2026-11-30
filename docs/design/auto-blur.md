@@ -2899,21 +2899,29 @@ just made (decision 11).
   "4829, then two factor" a code and a word. The whole run and every stretch of it between breaks (up
   to 20 digits) are tried with the rules below, and the best are kept, never two over one number: the
   higher score first, then the one across fewer strong breaks, then the longer. A strong break parts a
-  number written in digits from one said in words, at a sentence or clause end or a new caption ("4 8
-  2 9 1 3, two more steps", "482913. Two more steps"), or is the last sentence end or new caption of a
-  run that goes on in words after it, in that sentence ("four eight two nine. Two more steps": the
-  word that ends the run, past fillers, comes in the same sentence and caption within 2 s and says no
-  number). Any other break is a pause inside one number: a caption that its 12-word limit or a 0.7 s
-  pause cut mid-number ("the code is four eight two || nine", "pay with 4917 6123 4567 eight nine zero
-  || four"), full stops or ellipses between digits said one by one ("four. eight. two. nine.", "four…
-  eight… two… nine"), a full stop before a number's last group with nothing said after it ("the code
-  is 4829. 1234." is one code, so "Code 4829 1234" typed is masked; "four eight two nine. || One
-  three."). A number word alone beyond a strong break, beside a number written in digits, is the next
+  number written in digits from one said in words, at a sentence or clause end or a new caption ("4 8 2
+  9 1 3, two more steps", "482913. Two more steps"), or is the last sentence end written in the
+  captions (`.`, `!`, `?`, `।` or `…` on the word before it) of a run that goes on in words after it,
+  in that sentence ("four eight two nine. Two more steps": the word that ends the run, past fillers,
+  comes in the same sentence and caption within 2 s and says no number), unless it is one of two or
+  more such ends between digits said one by one. Any other break is a pause inside one number, whatever
+  is said after it: a new caption alone, which its 12-word limit or a 0.7 s pause cut mid-number ("the
+  code is four eight two || nine", "my PIN is four eight two nine one || three and then I press enter",
+  "pay with 4917 6123 4567 eight nine zero || four"), full stops or ellipses between digits said one by
+  one, as Whisper writes a slow dictation ("four. eight. two. nine. one. three and then press enter",
+  "four… eight… two… nine"), a full stop before a number's last group with nothing said after it ("the
+  code is 4829. 1234." is one code, so "Code 4829 1234" typed is masked; "four eight two nine. || One
+  three."). Whisper writes a sentence's end, so a new caption with none before a number word is a pause
+  too, the word bleeped with the number ("the code is four eight two nine || one more thing" bleeps
+  "one"). A number word alone beyond a strong break, beside a number written in digits, is the next
   sentence's or clause's word, or the last one's, never part of the number ("…890. Four" gives no
-  card); beside numbers said in words it is one of their digits like any other. Found by a check: a
-  lone number word beyond any break, and every sentence end and new caption as a strong break, missed
-  "the code is four eight two || nine" and "আমার পিন চার। আট। দুই। নয়।" whole and cut "three" off "my PIN
-  is four eight two nine one || three", the caption grouping Flown makes splitting such numbers often.
+  card); beside numbers said in words it is one of their digits like any other. Found by checks: a lone
+  number word beyond any break, and every sentence end and new caption as a strong break, missed "the
+  code is four eight two || nine" and "আমার পিন চার। আট। দুই। নয়।" whole and cut "three" off "my PIN
+  is four eight two nine one || three", the caption grouping Flown makes splitting such numbers often;
+  then, with the last new caption or the last stop between digits said one by one still strong when
+  speech went on after the number, the usual case, its last digits were cut off, neither bleeped nor
+  masked ("my PIN is four eight two nine one || three and then I press enter" gave 48291).
   A clause end between numbers said in words is a pause inside one number ("চার আট দুই নয়, এক তিন",
   test 131). One between numbers written in digits, or a break between them that is no strong one, is
   a grouping pause ("4829, 1234" is one code) or parts a list: a stretch holding one is never cut out
