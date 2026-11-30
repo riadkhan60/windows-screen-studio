@@ -7,9 +7,9 @@ import { exportBaseName } from '../src/shared/import/imported'
 import { NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, saidBleeps } from '../src/shared/privacy/detect/said'
 import { SAID_KINDS } from '../src/shared/privacy/kinds'
-import { privateView } from '../src/shared/privacy/spoken'
 import { outputChapters, youtubeChapters } from '../src/shared/render/chapters'
 import { chapterParts, partFileNames } from '../src/shared/render/exportBundle'
+import { exportNames } from '../src/shared/render/exportNames'
 import { batchFileNames, safeFileName } from '../src/shared/render/exportPresets'
 import type { Project } from '../src/shared/types'
 import { base, words } from './autoBlurFixtures'
@@ -55,41 +55,46 @@ function found(p: Project): Project {
 }
 
 describe('auto-blur §7.5: output names and Copy chapters from the private view', () => {
-  it('Copy chapters, the files of one file per chapter, the batch files and the save dialog name hold no digit of a code said aloud; the parts keep their ranges', () => {
+  it('Copy chapters, the files of one file per chapter, the batch files and the save dialog name hold no digit of a code said aloud; the parts keep their ranges (exportNames, which the export dialog takes them from; found by a check: the test built the names itself from the private view, so it held without the dialog\'s fix)', () => {
     const before = project()
     expect(before.chapters!.map((c) => c.title).join(' ')).toMatch(/629153/)
     const after = { ...found(before), name: 'Login code 629153 setup' }
     expect(after.bleeps!.length).toBeGreaterThan(0)
-    const view = privateView(after)
-    const plan = planOf(view)
+    const names = exportNames(after, 'mp4')
     // Copy chapters: the YouTube timestamps the dialog copies.
-    const copied = youtubeChapters(outputChapters(view.chapters ?? [], view.clips, plan), videoDuration(view.clips, plan)).text
+    const plan = planOf(after)
+    const copied = youtubeChapters(names.chapters, videoDuration(after.clips, plan)).text
     expect(copied).toContain('0:20 Your login code is •••••• so type it in')
     expect(copied).not.toMatch(CODE)
     // One file per chapter: the parts' names, and the same ranges as the stored chapters give.
-    const parts = chapterParts(view)
-    expect(parts.map((p) => [p.start, p.end, p.editStart])).toEqual(chapterParts(after).map((p) => [p.start, p.end, p.editStart]))
-    const names = partFileNames(parts, 'mp4')
-    expect(names).toHaveLength(2)
-    for (const n of names) expect(n).not.toMatch(CODE)
+    expect(names.parts.map((p) => [p.start, p.end, p.editStart])).toEqual(chapterParts(after).map((p) => [p.start, p.end, p.editStart]))
+    expect(names.partNames).toHaveLength(2)
+    expect(names.partNames[0]).toMatch(/^01 .+\.mp4$/)
+    for (const n of names.partNames) expect(n).not.toMatch(CODE)
     // The batch's file names and the name the save dialog suggests.
-    expect(batchFileNames(view.name, [{ fileLabel: '1080p', options: { format: 'mp4' } as never }])[0]).toBe('Login code •••••• setup - 1080p.mp4')
-    expect(safeFileName(exportBaseName(view))).toBe('Login code •••••• setup')
+    expect(batchFileNames(names.name, [{ fileLabel: '1080p', options: { format: 'mp4' } as never }])[0]).toBe('Login code •••••• setup - 1080p.mp4')
+    expect(names.baseName).toBe('Login code •••••• setup')
+    // Without private bleeps the names are the stored ones, as before.
+    const plain = { ...before, name: 'Login code 629153 setup' }
+    const kept = exportNames(plain, 'mp4')
+    expect(kept.name).toBe('Login code 629153 setup')
+    expect(kept.baseName).toBe(safeFileName(exportBaseName(plain)))
+    expect(kept.partNames).toEqual(partFileNames(chapterParts(plain), 'mp4'))
+    expect(kept.chapters).toEqual(outputChapters(plain.chapters ?? [], plain.clips, planOf(plain)))
     // The stored texts stay as they were.
     expect(after.name).toBe('Login code 629153 setup')
     expect(after.chapters!.map((c) => c.title).join(' ')).toMatch(/629153/)
   })
 
-  it('the export dialog takes Copy chapters, the parts, the batch names and the save name from the private view', () => {
+  it('the export dialog takes Copy chapters, the parts, the batch names and the save name from exportNames', () => {
     const dialog = fs.readFileSync(path.join(__dirname, '../src/renderer/src/editor/ExportDialog.tsx'), 'utf8')
-    expect(dialog).toContain('const view = privateView(project)')
-    expect(dialog).toContain('const chapters = useMemo(() => outputChapters(view.chapters ?? [], clips, plan), [view.chapters, clips, plan])')
-    expect(dialog).toContain('const parts = useMemo(() => chapterParts(view), [view])')
-    expect(dialog).toContain('const baseName = safeFileName(exportBaseName(view))')
-    expect(dialog).toContain('const shownName = view.name')
+    expect(dialog).toContain('const names = useMemo(() => exportNames(project, FORMAT_EXTENSIONS[options.format]), [project, options.format])')
+    expect(dialog).toContain('const { chapters, parts, partNames } = names')
+    expect(dialog).toContain('const baseName = names.baseName')
+    expect(dialog).toContain('const shownName = names.name')
     expect(dialog.match(/batchFileNames\(shownName, items\)/g)).toHaveLength(2)
     // Nothing named or copied from the stored texts.
-    for (const stored of ['outputChapters(project.chapters', 'chapterParts(project)', 'exportBaseName(project)', 'batchFileNames(project.name']) expect(dialog).not.toContain(stored)
+    for (const stored of ['outputChapters(', 'chapterParts(', 'partFileNames(', 'exportBaseName(', 'batchFileNames(project.name']) expect(dialog).not.toContain(stored)
   })
 
   it("the guide is saved under the name of the private view: its title holding a code said aloud is masked, the stored title is not", async () => {

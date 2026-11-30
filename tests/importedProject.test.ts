@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { createProject, migrateProject } from '../src/shared/engine/project'
 import { exportBaseName, importedSource, isImported, IMPORTED_COPY } from '../src/shared/import/imported'
 import { importName } from '../src/shared/import/plan'
+import { exportNames } from '../src/shared/render/exportNames'
 import { safeFileName } from '../src/shared/render/exportPresets'
 import type { ImportedSource, Project } from '../src/shared/types'
 
@@ -73,9 +74,10 @@ describe('importedSource', () => {
     expect(imported.name).toBe('demo')
     expect(`${safeFileName(exportBaseName(imported))}.mp4`).toBe('demo (edited).mp4')
     // The Export dialog offers its file under this name, from the project as it leaves Flown (the project itself without private bleeps, auto-blur §7.5).
+    expect(exportNames(imported, 'mp4').baseName).toBe('demo (edited)')
     const dialog = readFileSync(path.join(__dirname, '../src/renderer/src/editor/ExportDialog.tsx'), 'utf8')
-    expect(dialog).toContain('const view = privateView(project)')
-    expect(dialog).toContain('safeFileName(exportBaseName(view))')
+    expect(dialog).toContain('exportNames(project, FORMAT_EXTENSIONS[options.format])')
+    expect(dialog).toContain('const baseName = names.baseName')
   })
 
   it('has plain explanations for the editor', () => {

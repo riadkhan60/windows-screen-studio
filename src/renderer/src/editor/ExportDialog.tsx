@@ -8,8 +8,7 @@ import { followApplies } from '../../../shared/engine/reframeData'
 import { outputDuration, outputToSource } from '../../../shared/engine/timeline'
 import type { ExportCapabilities, ExportFinish, FfmpegVideoEncoder, TimelineEditor } from '../../../shared/api/export'
 import { audioLook, hasSoundtrack } from '../../../shared/audio/settings'
-import { exportBaseName } from '../../../shared/import/imported'
-import { outputChapters, youtubeChapters, type OutputChapter } from '../../../shared/render/chapters'
+import { youtubeChapters, type OutputChapter } from '../../../shared/render/chapters'
 import { clickSoundJob } from '../../../shared/render/clickSound'
 import { exportProject, exportSize, isAudioOnly, LOW_BPP, MAX_EXPORT_SIDE, MB, sizeError, targetBitrates, type ExportSize } from '../../../shared/render/exportPlan'
 import {
@@ -25,7 +24,6 @@ import {
   shownPresets,
   type BatchChoice,
   RESOLUTION_LABELS,
-  safeFileName,
   TARGET_MB_RANGE,
   tweakOptions,
   type ExportOptions,
@@ -61,9 +59,9 @@ import { progressShare, useLongJob, type ExportJobLink } from './exportJobs'
 import { ExportBundleOptions } from './ExportBundleOptions'
 import { STREAM_FORMATS, SubtitlesField } from './panels/SubtitlesField'
 import { tickedExportLanguages } from '../../../shared/captions/captionTracks'
-import { privateView } from '../../../shared/privacy/spoken'
 import { partSource, partThumbnailFrame, writeBundle, type BundleRequest } from './exportBundleRun'
-import { bundleKinds, chapterParts, normalizeBundle, partFileNames, perChapterBlocked, stillAcrossChapters, type BundleOptions } from '../../../shared/render/exportBundle'
+import { bundleKinds, normalizeBundle, perChapterBlocked, stillAcrossChapters, type BundleOptions } from '../../../shared/render/exportBundle'
+import { exportNames } from '../../../shared/render/exportNames'
 import { FORMAT_EXTENSIONS } from '../../../shared/render/exportPresets'
 import { ShareAfterExport } from '../share/ShareAfterExport'
 import { ShareDone } from '../share/ShareDone'
@@ -408,11 +406,10 @@ export function ExportDialog(props: Props): JSX.Element {
   // Share without a server (F-22): copy to a cloud folder and post to a chat after export, per preset.
   const share = useAfterExport(options.preset)
   const { project } = props
-  // What leaves Flown from this dialog is named and copied from the private view (auto-blur §7.5):
-  // Copy chapters' text, each part's file name (its thumbnail and sidecars take its stem), the batch's
-  // file names and the names the save dialog suggests. The view changes texts only, so the parts'
-  // ranges are the stored chapters' own.
-  const view = privateView(project)
+  // What leaves Flown from this dialog is named and copied from the private view (exportNames, auto-blur
+  // §7.5): Copy chapters' text, each part's file name (its thumbnail and sidecars take its stem), the
+  // batch's file names, the names the save dialog suggests and a share's title.
+  const names = useMemo(() => exportNames(project, FORMAT_EXTENSIONS[options.format]), [project, options.format])
   const clips = project.clips
   // Fonts text uses that cannot be loaded (their text is drawn with the default font) and images
   // that cannot be shown (left out): said below, so another PC's missing files are no surprise.
@@ -485,11 +482,9 @@ export function ExportDialog(props: Props): JSX.Element {
   const hasSound = hasSoundtrack(project, hasClickSounds)
   const preset = presetById(options.preset)
   const userPreset = (options.userPreset && store?.presets.find((p) => p.id === options.userPreset)) || null
-  const chapters = useMemo(() => outputChapters(view.chapters ?? [], clips, plan), [view.chapters, clips, plan])
-  const parts = useMemo(() => chapterParts(view), [view])
+  const { chapters, parts, partNames } = names
   const bundleHas = { captions: !!project.transcript?.segments.some((seg) => seg.text.trim()), chapters: chapters.length > 0, stillAcross: stillAcrossChapters(project, parts) }
   const perChapter = bundle.perChapter && !perChapterBlocked(bundleHas, mode) && parts.length > 0
-  const partNames = useMemo(() => partFileNames(parts, FORMAT_EXTENSIONS[options.format]), [parts, options.format])
   // The rows of the Settings section (§2.1), for the settings as this PC exports them.
   const transparentShows = !effective.alpha || seeThrough(drawn, effective.alpha, dims.width, dims.height)
   const rows = settingsRows(options, uiCaps, { seeThrough: transparentShows, size: dims, seconds: length })
@@ -688,9 +683,9 @@ export function ExportDialog(props: Props): JSX.Element {
     else if (Number.isFinite(mb) && mb >= TARGET_MB_RANGE.min && mb <= TARGET_MB_RANGE.max) set({ targetSizeMB: Math.round(mb * 10) / 10 })
   }
 
-  const baseName = safeFileName(exportBaseName(view))
+  const baseName = names.baseName
   // The name a share posts (auto-blur §9 rows 20 and 21): from the private view, secrets said aloud masked.
-  const shownName = view.name
+  const shownName = names.name
   // The subtitle languages ticked (Captions Studio §2.13, §11.10): one SRT or VTT file each, and
   // with Also inside the video one stream each (read by the exporter as subtitleLanguages and by
   // the bundle as languages, part P2's plumbing).
