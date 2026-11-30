@@ -146,8 +146,10 @@ export function runDigitsOf(texts: readonly string[]): string | null {
  * (null when they are not, §7.3): its digits first, and where it reads two ways, each reading of 4 digits or more too.
  * The stretch before its last sentence end or new caption (`starts`: the indices of the words that start a caption):
  * the next sentence may start with a number word, which the rules then take for the number's last digit ("Four. Eight.
- * Two. Nine. Two more steps": 48292 and 4829). And each saying of a number said twice in a row ("48 29, 48 29":
- * 48294829 and 4829).
+ * Two. Nine. Two more steps": 48292 and 4829). Its mirror, the stretch after its first one: the sentence before may end
+ * with a number word, taken for the number's first digit ("the code for step two... four eight two nine": 24829 and
+ * 4829); and the stretch between the two. And each saying of a number said twice in a row ("48 29, 48 29": 48294829
+ * and 4829).
  */
 export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<number> = new Set()): string[] | null {
   if (!texts.length) return null
@@ -156,8 +158,11 @@ export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<numb
   const r = runs[0]
   const out = new Set([r.digits])
   const add = (d: string): void => void (d.length >= 4 && out.add(d))
-  const stop = r.stops[r.stops.length - 1]
-  if (stop) add(r.tokens.slice(0, stop).join(''))
+  const first = r.stops[0]
+  const last = r.stops[r.stops.length - 1]
+  if (last) add(r.tokens.slice(0, last).join(''))
+  if (first) add(r.tokens.slice(first).join(''))
+  if (first && last > first) add(r.tokens.slice(first, last).join(''))
   for (let k = 1; k < r.tokens.length; k++) {
     const before = r.tokens.slice(0, k).join('')
     if (before === r.tokens.slice(k).join('')) add(before)

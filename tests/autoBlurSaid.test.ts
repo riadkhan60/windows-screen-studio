@@ -582,7 +582,33 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     // A chapter named from the speech before Find leaves Flown masked.
     const dictated = formsOf('the code is four. eight. two. nine. Two more steps.')
     expect(privateView({ ...dictated.project, chapters: [{ id: 'c', t: 0, title: 'Code 4829' }] }).chapters![0].title).toBe('Code ••••')
-    // A reading of fewer than 4 digits is no form of its own (it would mask a page number).
+    // A reading of fewer than 4 digits is no form of its own (it would mask a page number), before the stop or after it.
     expect(formsOf('my PIN is four eight two || nine one three').forms!.digits).not.toContain('482')
+    expect(formsOf('my PIN is four eight two || nine one three').forms!.digits).not.toContain('913')
+  })
+
+  it('a number word said just before a code, past a sentence end, an ellipsis or a new caption, joins it at its start, and the code alone is a digit form too, so its typed copies are masked (found by a check: only the stretch before the last stop was a reading, so "the code for step two... four eight two nine" had only 24829 and "Code 4829" typed went unmasked)', () => {
+    for (const [words, whole, code, typed] of [
+      ['Here is the code for step two... four eight two nine and press enter', '24829', '4829', ['Code 4829', 'Code 48 29']],
+      ['Here is the code for step two… four eight two nine one three, then tap verify', '2482913', '482913', ['Code 482913', 'Code 482-913']],
+      ['use backup code number two... four eight two nine one three and keep it safe', '2482913', '482913', ['Backup code 482913']],
+      ['the PIN for card one... four eight two nine and then enter', '14829', '4829', ['PIN 4829']],
+      ['আমার পিন নম্বর দুই… চার আট দুই নয় তারপর এন্টার চাপুন', '24829', '4829', ['PIN 4829', 'পিন ৪৮২৯']],
+      ['use backup code number two || four eight two nine one three and keep it safe', '2482913', '482913', ['Backup code 482913']],
+      ['Now enter the code. Step two. Four eight two nine.', '24829', '4829', ['Code 4829']],
+      ['Okay so the code, at step three. Four eight two nine one three.', '3482913', '482913', ['Code 482913']]
+    ] as const) {
+      const { project, forms } = formsOf(words)
+      // The whole run is bleeped, the word before the code with it (the words cannot tell it from the code's first digit).
+      const hits = said(words)
+      expect(hits.map((h) => h.hit.group), words).toEqual([`d:${whole}`])
+      expect(forms!.digits, words).toEqual(expect.arrayContaining([whole, code]))
+      for (const t of typed) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/[0-9০-৯]/g, '•'))
+      expect(privateView({ ...project, chapters: [{ id: 'c', t: 0, title: typed[0] }] }).chapters![0].title, words).toBe(typed[0].replace(/[0-9০-৯]/g, '•'))
+    }
+    // A word before the code and one after it: the code between them is a form too.
+    const both = formsOf('Here is the code for step two... four eight two nine... Two more steps.').forms!
+    expect(both.digits).toEqual(expect.arrayContaining(['248292', '24829', '48292', '4829']))
+    expect(maskPrivate('Code 4829', both)).toBe('Code ••••')
   })
 })

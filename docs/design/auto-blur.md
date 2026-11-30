@@ -3029,10 +3029,16 @@ for each group of private bleeps, **from the hit's own words, never from the pad
   more: the stretch before its last sentence end or new caption, as the next sentence may start with a
   number word that the rules take for the number's last digit and bleep with it ("Four. Eight. Two. Nine.
   Two more steps" gives `48292` and `4829`, "four eight two nine one three || ten minutes later" gives
-  `48291310` and `482913`), and each saying of a number said twice in a row, which the rules read as one
-  ("48 29, 48 29" gives `48294829` and `4829`). So a typed copy is masked however the number reads. Found
-  by a check: only the whole run's digits were its form, and "Code 4829" or "PIN 48 29" typed stayed
-  unmasked.
+  `48291310` and `482913`); its mirror, the stretch after its first sentence end, ellipsis or new
+  caption, as the sentence before may end with a number word that the rules take for the number's first
+  digit and bleep with it ("the code for step two... four eight two nine and press enter" gives `24829`
+  and `4829`, "Now enter the code. Step two. Four eight two nine." too), and the stretch between the
+  two; and each saying of a number said twice in a row, which the rules read as one ("48 29, 48 29"
+  gives `48294829` and `4829`). So a typed copy is masked however the number reads. Found by checks:
+  only the whole run's digits were its form, and "Code 4829" or "PIN 48 29" typed stayed unmasked; then
+  only the stretch before the last stop was a reading, and "Code 4829" stayed unmasked after "the code
+  for step two... four eight two nine", the step's number joining the code since an ellipsis before a
+  word in lower case is a pause (§7.2).
 - For emails said aloud, the address as written (`name@domain.tld`).
 
 `maskPrivate(text, forms): string` replaces every occurrence of a form in `text` with `•` for each of

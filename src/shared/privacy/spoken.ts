@@ -95,8 +95,9 @@ const formsCache = new WeakMap<readonly Bleep[], { segments: readonly CaptionSeg
  * another in the captions, across its bleeps (a number said across two captions is one saying), and
  * parted by any word between them ("my PIN is 48 29. Again, 48 29." is two). A number run gives its
  * digit string and groupings (never its number words), and those of each other way it reads (the
- * stretch before its last sentence end or new caption; each saying of a number said twice in a row);
- * an address said aloud as written, any other hit the whole phrase as written and folded.
+ * stretch before its last sentence end or new caption, after its first one, and between the two; each
+ * saying of a number said twice in a row); an address said aloud as written, any other hit the whole
+ * phrase as written and folded.
  */
 export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): SpokenForms | null {
   const bleeps = project.bleeps
