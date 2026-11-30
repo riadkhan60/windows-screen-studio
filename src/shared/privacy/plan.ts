@@ -150,19 +150,36 @@ export function readUnits(areas: readonly Box[]): number {
 
 /* ---------- the plan (§5.4) ---------- */
 
+/**
+ * A value line's reach that the 960×544 bucket's width stopped short (§5.4 point 2): the read's area starts
+ * at `from`, the stretch from there to the reach's end is read beside it as an area of its own, and when the
+ * reader returns a line on the value's line that runs past `from` (cut there, or standing in that stretch),
+ * Find reads `full` again, whole, so the line and its label are read together.
+ */
+export interface Reach {
+  /** The whole reach: the value's padded area reaching LABEL_REACH × scale to its left. */
+  full: Box
+  /** Where the read's area of the value starts. */
+  from: number
+  /** The top and bottom of the value's changed tiles: its line. */
+  line: [number, number]
+}
+
 export interface PlannedRead {
   t: number
   areas: Box[]
   packed: { bucket: number; areas: Box[] }[]
-  why: 'first' | 'settle' | 'inPlace' | 'reveal' | 'typing' | 'periodic' | 'check' | 'partial'
+  why: 'first' | 'settle' | 'inPlace' | 'reveal' | 'typing' | 'periodic' | 'check' | 'partial' | 'reach'
   units: number
   /** Made by thinning (reads further apart than usual): covers from it are marked thin. */
   thin: boolean
+  /** The value lines whose reach this read's areas stop short of (§5.4 point 2). */
+  reach: Reach[]
 }
 
 export interface ReadPlan {
   reads: PlannedRead[]
-  /** The units of every read, check and partial reads included once they are added. */
+  /** The units of every read, check, partial and reach reads included once they are added. */
   units: number
   /** How many reads thinning took out (merged into others or spaced further apart). */
   thinned: number
@@ -302,23 +319,40 @@ const LABEL_REACH = 480
 const VALUE_COLS = 3
 
 /**
- * `a` (a padded area) reaching LABEL_REACH × `scale` further to the left, where a label stands, but never
- * wider than the 960×544 bucket's width in screen pixels (960 × `scale` video pixels) when its own area fits
- * that bucket: a line with its label is read whole within 960 screen pixels, and at 100% the reach then costs
- * at most 0.1 unit a read (reaching the whole 480 px, a line 544 px wide appearing at x 544 runs the 1920×1088
- * bucket, and on a 20 s recording two such lines took the budget, so thinning merged away the read of a text
- * shown 4 s). Counted in video pixels at any scale, the stop cut "AWS Secret Access Key [None]: " before its
- * 40-character key at 150% (it reached 280 px of the label's 432).
+ * `a` (a padded area of the changed tiles `own`) reaching LABEL_REACH × `scale` further to the left, where a
+ * label stands. The area itself reaches no wider than the 960×544 bucket's width in screen pixels (960 ×
+ * `scale` video pixels) when its own area fits that bucket, so the reach never takes a read into the
+ * 1920×1088 bucket it does not need (reaching the whole 480 px, a line 544 px wide appearing at x 544 ran
+ * that bucket, and on a 20 s recording two such lines took the budget, so thinning merged away the read of a
+ * text shown 4 s). Counted in video pixels at any scale, that stop cut "AWS Secret Access Key [None]: " before
+ * its 40-character key at 150%.
+ *
+ * A label and its value can be wider than 960 screen pixels together (64 characters after "Enter your API
+ * key: " at 12.6 px a character are 1,058 px), and there the stop cut the label ("[ key:") and the key was
+ * never found. So the stretch the stop leaves out is read too, beside the area as an area of its own (it
+ * packs into the same bucket), and the reach is kept (`Reach`): where the reader returns a line on the
+ * value's line that runs past the area's start, Find reads the whole reach again, in the larger bucket.
  */
-const reachLeft = (a: Box, scale: number): Box => {
+function reachOf(a: Box, own: Box, scale: number): { areas: Box[]; reach: Reach | null } {
   const mid = BUCKETS[1].w
   const room = a[2] > mid ? Infinity : Math.max(0, mid * scale - a[2])
   const x0 = Math.max(0, a[0] - Math.min(LABEL_REACH * scale, room))
-  return [x0, a[1], right(a) - x0, a[3]]
+  const area: Box = [x0, a[1], right(a) - x0, a[3]]
+  const far = Math.max(0, a[0] - LABEL_REACH * scale)
+  if (far >= x0) return { areas: [area], reach: null }
+  return { areas: [area, [far, a[1], x0 - far, a[3]]], reach: { full: [far, a[1], right(a) - far, a[3]], from: x0, line: [own[1], bottom(own)] } }
 }
 
 /** Whether a box of changed tiles is a line of text a value may stand on after its label: at most LINE_ROWS rows of tiles, at least VALUE_COLS columns. */
 const valueLine = (b: Box, tile: number): boolean => b[3] <= LINE_ROWS * tile + 1e-6 && b[2] >= VALUE_COLS * tile - 1e-6
+
+/** `a` (a padded area of the changed tiles `own`) as it is read: reaching to its left when `own` is a value line, else alone. */
+function areasOf(a: Box, own: Box, line: boolean, tile: number, scale: number): { areas: Box[]; reach: Reach | null } {
+  return line && valueLine(own, tile) ? reachOf(a, own, scale) : { areas: [a], reach: null }
+}
+
+/** The reaches a read's areas stop short of. */
+const reachesOf = (read1: readonly { reach: Reach | null }[]): Reach[] => read1.flatMap((r) => (r.reach ? [r.reach] : []))
 
 /**
  * Settle reads (§5.4 point 2): one after each burst of changes in a region. A burst the recording ends
@@ -353,7 +387,8 @@ function settleReads(data: LookData, scale: number, end?: number): { settle: Pla
     // A burst on one line (a value typed or pasted, or printed after its label): its area reaches to the
     // left, where the label already on screen stands; a caret blinking is too narrow to be a value.
     const line = !b.moved && rowsOf(b.tiles) <= LINE_ROWS
-    out.push(read(ending ? end : at, joinAreas(areas.map((a, k) => (line && valueLine(boxes[k], tile) ? reachLeft(a, scale) : a))), 'settle'))
+    const read1 = areas.map((a, k) => areasOf(a, boxes[k], line, tile, scale))
+    out.push(read(ending ? end : at, joinAreas(read1.flatMap((r) => r.areas)), 'settle', reachesOf(read1)))
     if (b.moved || b.peak === null || b.last - frames[b.peak].t < SETTLE_S - 1e-9 || rowsOf(b.tiles) > LINE_ROWS) return
     inPlace.push(read(frames[b.peak].t, joinAreas(areas.map((a): Box => [0, a[1], right(a), a[3]])), 'inPlace'))
   }
@@ -498,6 +533,7 @@ function typingReads(data: LookData, hints: ReadHints): PlannedRead[] {
     const i = frameAtOrAfter(data, e.at)
     if (i >= data.frames.length) continue
     let areas: Box[] = []
+    let reach: Reach[] = []
     const click = hints.valid ? [...hints.clicks].reverse().find((c) => c.t <= e.from && e.from - c.t <= CLICK_BEFORE_S) : undefined
     if (click) {
       const w = TYPING_BOX.w * hints.scale
@@ -509,14 +545,11 @@ function typingReads(data: LookData, hints: ReadHints): PlannedRead[] {
       const tiles = new Uint8Array(cols * rows)
       for (let j = frameAtOrAfter(data, e.from); j <= i; j++) markChanged(tiles, data, j, null)
       // What changed on one line reaches to its left, where the label of the value typed or pasted stands (settleReads).
-      areas = joinAreas(
-        tileBoxes(tiles, data).map((a) => {
-          const p = pad(a, SETTLE_PAD * hints.scale, data.size)
-          return valueLine(a, tile) ? reachLeft(p, hints.scale) : p
-        })
-      )
+      const read1 = tileBoxes(tiles, data).map((a) => areasOf(pad(a, SETTLE_PAD * hints.scale, data.size), a, true, tile, hints.scale))
+      areas = joinAreas(read1.flatMap((r) => r.areas))
+      reach = reachesOf(read1)
     }
-    if (areas.length) out.push(read(data.frames[i].t, areas, 'typing'))
+    if (areas.length) out.push(read(data.frames[i].t, areas, 'typing', reach))
   }
   return out
 }
@@ -565,6 +598,9 @@ function periodicReads(data: LookData, reads: readonly PlannedRead[], every: num
   return out
 }
 
+/** Whether two reaches are the same one (a paste's typing read and its burst's settle read both reach for its value). */
+const sameReach = (a: Reach, b: Reach): boolean => a.from === b.from && a.line[0] === b.line[0] && a.line[1] === b.line[1] && a.full.every((v, i) => v === b.full[i])
+
 /** Settle and typing reads less than `gap` seconds apart whose areas overlap, read once at the later one's frame over the union of their areas (§5.4 point 6). */
 function mergeReads(reads: readonly PlannedRead[], gap: number): { reads: PlannedRead[]; spans: [number, number][] } {
   // Merges further apart than the usual 1 s are thinning: their spans are recorded.
@@ -580,7 +616,7 @@ function mergeReads(reads: readonly PlannedRead[], gap: number): { reads: Planne
       if (cur.t - o.t >= gap) break
       if (cur.t - (earliest.get(o) ?? o.t) >= gap) continue
       if (!o.areas.some((a) => cur.areas.some((b) => overlaps(a, b)))) continue
-      cur = { ...cur, areas: joinAreas([...o.areas, ...cur.areas]), why: cur.why === 'typing' || o.why === 'typing' ? 'typing' : cur.why, thin: cur.thin || o.thin }
+      cur = { ...cur, areas: joinAreas([...o.areas, ...cur.areas]), why: cur.why === 'typing' || o.why === 'typing' ? 'typing' : cur.why, thin: cur.thin || o.thin, reach: [...o.reach, ...cur.reach.filter((e) => !o.reach.some((f) => sameReach(e, f)))] }
       if (cur.t - o.t >= USUAL_MERGE_S) from = Math.min(from, earliest.get(o) ?? o.t)
       out.splice(k, 1)
       earliest.set(cur, Math.min(earliest.get(cur) ?? cur.t, earliest.get(o) ?? o.t))
@@ -591,9 +627,9 @@ function mergeReads(reads: readonly PlannedRead[], gap: number): { reads: Planne
   return { reads: out, spans }
 }
 
-function read(t: number, areas: Box[], why: PlannedRead['why']): PlannedRead {
+function read(t: number, areas: Box[], why: PlannedRead['why'], reach: Reach[] = []): PlannedRead {
   const packed = packAreas(areas)
-  return { t, areas, packed, why, units: unitsOf(packed), thin: false }
+  return { t, areas, packed, why, units: unitsOf(packed), thin: false, reach }
 }
 
 /** Spans joined where they overlap, as "start end" pairs joined by ";" (3 decimals). */
@@ -663,8 +699,25 @@ export function planReads(look: LookData, hints: ReadHints, size: Size, fps: num
   return { reads, units: sum(reads), thinned: Math.max(0, usual.reads.length - reads.length), thinSpans: spansText(spans) }
 }
 
-/** Adds a read Find asked for while it runs (a check read or the rest of a partial read, §5.4 point 8) to the plan's units and reads. */
-export function addRead(plan: ReadPlan, t: number, areas: readonly Box[], why: 'check' | 'partial'): PlannedRead {
+/** Whether a line the reader returned (its box) runs past where a value line's area starts: on the value's line, from the stretch beside the area or cut at the area's edge (within half its height of it). */
+const runsPast = (b: Box, e: Reach): boolean => {
+  const mid = b[1] + b[3] / 2
+  return mid >= e.line[0] && mid <= e.line[1] && b[0] < e.from + b[3] / 2 && right(b) > e.full[0]
+}
+
+/**
+ * What Find reads again, at once, after read `r` returned `lines` (§5.4 point 2): the whole reach of each value
+ * line `r`'s area stopped short of, where a line on the value's line runs past the area's start, so the value and
+ * the label left of it are read together, in one area. Nothing when one of `r`'s areas already holds the reach.
+ */
+export function readAgain(r: Pick<PlannedRead, 'areas' | 'reach'>, lines: readonly { box: Box }[]): Box[] {
+  const holds = (a: Box, b: Box): boolean => a[0] <= b[0] && a[1] <= b[1] && right(a) >= right(b) && bottom(a) >= bottom(b)
+  const again = r.reach.filter((e) => !r.areas.some((a) => holds(a, e.full)) && lines.some((l) => runsPast(l.box, e)))
+  return again.length ? joinAreas(again.map((e) => e.full)) : []
+}
+
+/** Adds a read Find asked for while it runs (a check read, the rest of a partial read or a value line's whole reach, §5.4 points 2 and 8) to the plan's units and reads. */
+export function addRead(plan: ReadPlan, t: number, areas: readonly Box[], why: 'check' | 'partial' | 'reach'): PlannedRead {
   const r = read(t, [...areas], why)
   plan.reads.push(r)
   plan.units = Math.round((plan.units + r.units) * 1000) / 1000

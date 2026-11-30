@@ -1673,17 +1673,37 @@ gap between them, no area cut). A unit with its lines and careful re-reads costs
    began 64-95 px left of it and cut the label to "ken:" ("[ key:"), the reads after it cut the line
    on its other side, and the key was never covered (found end to end, with and without the paste
    key in `cursor.json`). A caret blinking is one or two tile columns and keeps its padded area
-   alone (at 200%, reaching 960 px, each of its reads would run the 1920×1088 bucket). The reach
-   stops where the area is 960 screen px wide (960 × `scale` video px), unless its padded area alone
-   is wider than 960 video px: a line read with its label fits that width, and at 100% the reach then
-   never takes a read into the 1920×1088 bucket its padded area does not need (reaching the whole
-   480 px, a line 544 px wide appearing at x 544 ran that bucket, and on a 20 s recording two such
-   lines took its budget of 3 units, so thinning merged away the read of a text shown for 4 s). The
-   first fix stopped it at 960 video px at any scale, which cut "AWS Secret Access Key [None]: "
-   before its pasted 40-character key at 150% (it reached 280 px of the label's 432) and "API
-   secret: " before a 64-character secret at 125%: at 125-200% the reach goes into the larger
-   bucket, as the label and its value are 1.25-2 times as wide. Measured on the look data of A1,
-   A16's cases and the evaluation sets: every plan's units the same but `type-key`'s (1.3 to 1.4). A
+   alone (at 200%, reaching 960 px, each of its reads would run the 1920×1088 bucket). The area
+   itself reaches no further than where it is 960 screen px wide (960 × `scale` video px), unless its
+   padded area alone is wider than 960 video px, so at 100% the reach never takes a read into the
+   1920×1088 bucket its padded area does not need (reaching the whole 480 px in one area, a line
+   544 px wide appearing at x 544 ran that bucket, and on a 20 s recording two such lines took its
+   budget of 3 units, so thinning merged away the read of a text shown for 4 s). The first fix stopped
+   it at 960 video px at any scale, which cut "AWS Secret Access Key [None]: " before its pasted
+   40-character key at 150% (it reached 280 px of the label's 432) and "API secret: " before a
+   64-character secret at 125%: at 125-200% the area goes into the larger bucket, as the label and
+   its value are 1.25-2 times as wide. **A label and its value wider than 960 screen px together.**
+   The stop alone cut them: 64 characters after "Enter your API key: " at 12.6 px a character (a
+   16 pt terminal font) are 1,058 px, their padded area was 960 px wide with no room left, the label
+   was cut to "[ key:" and the key was never covered (found by a check, end to end with the real
+   helper; also `aws configure`'s 40-character secret at 15-16 px a character, and 41-88 characters
+   after its label at 9.4-12.6 px). So the stretch the stop leaves out, to the end of the 480 ×
+   `scale` px reach, is read beside the area as an area of its own on the same rows (it packs into
+   the same bucket: two shelves of the 960×544 one hold one line's areas, at most 224 px tall at
+   100%), and the read keeps the reach (`PlannedRead.reach`: the whole reach, where the area starts
+   and the value's tile rows). Where the reader returns a line whose middle lies on those rows and
+   that runs past the area's start, standing in the stretch or cut at the area's edge (starting
+   within half its height of it), Find reads the whole reach again at once, in one area, in the
+   larger bucket (`readAgain`; a reach read, counted as point 8's are), so the value and its label
+   are read together; a label in a column of its own beyond a gap is seen in the stretch alone, a
+   label cut too thin for the reader to see there by the line cut at the area's edge. Where nothing
+   stands left of the area on the value's line the read costs what it did. With the real helper the
+   key above is covered from its paste to the window switch (3.97-15.03 s), its Find 1.2 units
+   dearer (the reach read, 1 unit, and a walk's check read); the controls (a 32-character key after the same label, the
+   review's token after "Personal access token: ") cover what they did with no reach read. Measured
+   on the look data of A1, A16's thirteen cases and the evaluation sets: every plan's reads and
+   areas the same, none of them with a reach cut short; before this the units were the same but
+   `type-key`'s (1.3 to 1.4) against the first version without a reach. A
    10-minute recording of lines typed at x 320, nothing else changing, a line every 12 s: from 15 to
    20 units at 100% for lines 300 px long, the same 20 for lines 600 px long; at 150%, 60 units for
    lines 600 px long (their reads run the 1920×1088 bucket), within its budget of 75. With the
@@ -1716,10 +1736,12 @@ gap between them, no area cut). A unit with its lines and careful re-reads costs
    recorded (`ReadPlan.thinSpans`), covers made from it are marked `thin` (§2.2), Find's result
    reports the thinned minutes (`privacy.run.thinned`), and `FindRecord.thin` keeps the spans for the
    Covers row and the export note.
-8. **Check reads and partial reads** are added while Find runs: a walk asks for a check read of one
-   small area when it needs proof that text was not yet on screen (§5.8, about 0.1 unit each), and a
-   read that hit a cap is completed by extra reads of its unread areas (§10.3). Both count against the
-   budget and are reported with the rest.
+8. **Check reads, partial reads and reach reads** are added while Find runs: a walk asks for a check
+   read of one small area when it needs proof that text was not yet on screen (§5.8, about 0.1 unit
+   each), a read that hit a cap is completed by extra reads of its unread areas (§10.3), and a read
+   whose value line's area stopped short of its reach is followed by a read of the whole reach where
+   a line on the value's line runs past the area's start (point 2). All count against the budget and
+   are reported with the rest.
 9. **Estimates** (§5.11): the dialog shows the first estimate from the recording's length, size and
    frame rate; the progress line replaces it with the second, from the plan's units and the measured
    look speed, once the look pass ends.
@@ -4098,7 +4120,7 @@ line only).
 | File | Exports or change |
 |---|---|
 | `src/shared/privacy/look.ts` (new) | `function lookScale(width: number, height: number): number`; `function lookStep(fps: number): number`; `interface LookData { k: number; step: number; fps: number; size: Size; frames: LookFrame[]; keys: number[] }`; `function addLookFrames(data: LookData, frames: readonly LookFrame[]): void`; `function changedTiles(frame: LookFrame, data: LookData): Uint8Array`; `function changedIn(data: LookData, box: Box, from: number, to: number): number[]` (frame indices); `function keyBefore(data: LookData, t: number): number`; `function regionsAt(data: LookData, index: number): Box[]` |
-| `src/shared/privacy/plan.ts` (new) | `interface ReadHints { typing: { t: number; end: number }[]; clicks: { t: number; x: number; y: number }[]; pastes: number[]; textCursor: { t: number; end: number }[]; valid: boolean; scale: number }`; `function hintsOf(cursor: CursorTrack \| null): ReadHints`; `const BUCKETS: readonly { w: number; h: number; units: number }[]` (640×352 0.1, 960×544 0.2, 1920×1088 1); `interface PlannedRead { t: number; areas: Box[]; packed: { bucket: number; areas: Box[] }[]; why: 'first' \| 'settle' \| 'inPlace' \| 'reveal' \| 'typing' \| 'periodic' \| 'check' \| 'partial'; units: number; thin: boolean }`; `interface ReadPlan { reads: PlannedRead[]; units: number; thinned: number; thinSpans: string }`; `function planReads(look: LookData, hints: ReadHints, size: Size, fps: number, budget: number, end?: number): ReadPlan`; `function packAreas(areas: readonly Box[]): { bucket: number; areas: Box[] }[]`; `function readBudget(duration: number, size: Size): number`; `function firstEstimate(duration: number, fps: number, size: Size, decodeMs: number \| null): number`; `function secondEstimate(plan: ReadPlan, look: LookData, measured: { readSeconds: number \| null }): number` |
+| `src/shared/privacy/plan.ts` (new) | `interface ReadHints { typing: { t: number; end: number }[]; clicks: { t: number; x: number; y: number }[]; pastes: number[]; textCursor: { t: number; end: number }[]; valid: boolean; scale: number }`; `function hintsOf(cursor: CursorTrack \| null): ReadHints`; `const BUCKETS: readonly { w: number; h: number; units: number }[]` (640×352 0.1, 960×544 0.2, 1920×1088 1); `interface Reach { full: Box; from: number; line: [number, number] }`; `interface PlannedRead { t: number; areas: Box[]; packed: { bucket: number; areas: Box[] }[]; why: 'first' \| 'settle' \| 'inPlace' \| 'reveal' \| 'typing' \| 'periodic' \| 'check' \| 'partial' \| 'reach'; units: number; thin: boolean; reach: Reach[] }`; `interface ReadPlan { reads: PlannedRead[]; units: number; thinned: number; thinSpans: string }`; `function planReads(look: LookData, hints: ReadHints, size: Size, fps: number, budget: number, end?: number): ReadPlan`; `function packAreas(areas: readonly Box[]): { bucket: number; areas: Box[] }[]`; `function readAgain(r: Pick<PlannedRead, 'areas' \| 'reach'>, lines: readonly { box: Box }[]): Box[]`; `function readBudget(duration: number, size: Size): number`; `function firstEstimate(duration: number, fps: number, size: Size, decodeMs: number \| null): number`; `function secondEstimate(plan: ReadPlan, look: LookData, measured: { readSeconds: number \| null }): number` |
 | `src/shared/privacy/paths.ts` (new) | `interface Track { placements: Placement[]; start: number; end: number; lost: boolean; thin: boolean; lostSpans: string }`; `interface Matcher { track(track: number, t: number, parts: readonly Box[]): Promise<void>; match(t: number, tracks: readonly { track: number; parts: readonly number[]; candidates: readonly Candidate[] }[]): Promise<TrackMatch[]>; checkRead(t: number, area: Box): Promise<ReadResult \| null> }` (maps one to one onto `FollowSession` and a check read); `function walkSpan(starts: readonly Placed[], dir: 1 \| -1, look: LookData, reads: ReadIndex, m: Matcher, hints: ReadHints, size: Size): Promise<Track[]>` (every hit of a span together, frame by frame; evidence of absence both ways, check reads, the typing rule, §5.8); `function lostBox(box: Box, candidates: readonly Candidate[], changed: readonly Box[]): Box` (the 2-D union of the box, every candidate's box and every changed region it overlaps); `function holdsText(own: string, line: string): boolean` (the generous rule of §5.8); `function joinTracks(back: Track, fwd: Track): Track` |
 | `src/shared/privacy/notices.ts` (new) | `function findNotices(look: LookData, project: Pick<Project, 'capture' \| 'source'>): { start: number; end: number; box: Box; stacked: boolean }[]` (nothing for an imported video) |
 | `src/shared/privacy/found.ts` (new) | `function foundCovers(result: Extract<FindResult, { ok: true }>, size: Size, random: () => number): Cover[]` (groups, tiers, colours, the width rounding of §6.1); `function withFoundCovers(project: Project, result: Extract<FindResult, { ok: true }>, said: readonly Bleep[], record: FindRecord, random: () => number): { project: Project; suppressed: number }` (§5.10: containment through the time and grid index, missed, rejected paths, groups, merging, limits); `function limitCovers(covers: readonly Cover[]): Cover[]`; `function originCoversFor(original: Project, copy: Project): OriginCovers` |

@@ -366,7 +366,9 @@ describe('auto-blur P4: the scan', () => {
         const s = scene({
           look,
           planted,
-          // The settle read of the email's panel fails, or reaches a cap, as do both halves it is read again in.
+          // The settle read of the email's panel fails, or reaches a cap, as do both halves of each of its areas it is
+          // read again in. The panel is a line whose area stops 160 px short of its reach (§5.4 point 2), so that read
+          // has two areas: the panel's and the stretch to its left.
           read: (t, areas) => {
             if (!(t > 2 && t < 3)) return undefined
             if (how === 'capped') return { t, lines: [], qr: [], partial: areas.map((a) => [...a] as Box) }
@@ -374,12 +376,12 @@ describe('auto-blur P4: the scan', () => {
           }
         })
         const r = await runFind(request({ requestId: `r-${how}-${goneAt}`, kinds: ['email'] }), noProgress, never, s.deps)
-        expect(r.ok && r.failedReads, what).toBe(how === 'failed' ? 1 : 2)
+        expect(r.ok && r.failedReads, what).toBe(how === 'failed' ? 1 : 4)
         if (!r.ok) return
         if (how === 'failed') expect(failedAt).toBeCloseTo(2.3, 6)
         // Covered from one source frame after the last good read of the panel (the first read, at 0 s), until the next good read of it, or the end.
         const lost = r.found.filter((f) => f.lost && f.kind === 'text')
-        expect(lost.map((f) => [f.start, f.end]), what).toEqual(Array.from({ length: how === 'failed' ? 1 : 2 }, () => [0.033, goneAt === null ? 20 : 8.3]))
+        expect(lost.map((f) => [f.start, f.end]), what).toEqual(Array.from({ length: how === 'failed' ? 1 : 4 }, () => [0.033, goneAt === null ? 20 : 8.3]))
         const bad: string[] = []
         for (let k = 0; k < 20 * 30; k++) {
           const t = Math.round((k / 30) * 1e6) / 1e6
@@ -500,6 +502,75 @@ describe('auto-blur P4: the scan', () => {
     for (const cursor of [typing, null]) {
       const bad = await findOver(rowsAt, look, cursor, [{ key: 'tok', text: lineOf(2), at: tokenLine }], (t) => { const b = tokenLine(t); return b ? [b[0] + 130, b[1], b[2] - 130, 16] : null }, 6)
       expect(bad, cursor ? 'output, typing recorded' : 'output, no cursor data').toEqual([])
+    }
+  })
+
+  it('A long key pasted after a label printed earlier, its padded area as wide as the 960×544 bucket, is covered in every frame it shows, read by a helper that sees only the characters inside each area, whether the label stands right before the key or in a column of its own beyond a gap (found by a check: the read stopped at x 192 and cut "Enter your API key: " to "[ key:", the reads after it cut the line on its other side, and the key showed from its paste to the window switch)', async () => {
+    // 1080p30, 12.6 px a character: the label printed at 0.6 s, a 64-character key pasted at 4.0 s, Enter at 5.0 s
+    // ("OK" and a new prompt), another window at 15 s; 25 s. In a terminal the key follows "Enter your API key: " at
+    // x 8; on a settings page "Secret key" stands at x 100 and the key at x 640, so the area that stops short of the
+    // reach (from x 576) holds no part of the label, and only the stretch read beside it sees it.
+    const key = '8b0e7153bf7c3706d85c524e440066559a6656c90bd5482a90a29b9fa5ff5180'
+    const cw = 12.6
+    const at = (t: number, x: number): boolean => Math.abs(t - x) < 1e-6
+    const layouts = [
+      { name: 'terminal', label: 'Enter your API key: ', labelX: 8, keyX: 8 + 20 * cw },
+      { name: 'columns', label: 'Secret key', labelX: 100, keyX: 640 }
+    ]
+    for (const lay of layouts) {
+      const rowsAt = (t: number): { text: string; x: number; y: number }[] =>
+        t >= 15
+          ? [{ text: 'Dashboard - Projects - Settings - Billing', x: 120, y: 200 }]
+          : [
+              { text: 'PS C:/Users/dev> python setup_keys.py', x: 8, y: 4 },
+              ...(t >= 0.6 ? (lay.name === 'terminal' ? [{ text: t >= 4 ? lay.label + key : lay.label, x: 8, y: 36 }] : [{ text: lay.label, x: lay.labelX, y: 36 }, ...(t >= 4 ? [{ text: key, x: lay.keyX, y: 36 }] : [])]) : []),
+              ...(t >= 5 ? [{ text: 'OK', x: 8, y: 68 }, { text: 'PS C:/Users/dev> ', x: 8, y: 100 }] : [])
+            ]
+      /** What a reader that sees only the characters inside each area returns: per area, the run of characters whose middles lie in it. */
+      const read = (t: number, areas: readonly Box[]): ReadResult => ({
+        t,
+        lines: rowsAt(t).flatMap((row) =>
+          areas.flatMap((a) => {
+            if (!(row.y + 11 >= a[1] && row.y + 11 <= a[1] + a[3])) return []
+            const inArea = [...row.text].map((_c, i) => i).filter((i) => row.x + (i + 0.5) * cw >= a[0] && row.x + (i + 0.5) * cw <= a[0] + a[2])
+            if (!inArea.length) return []
+            const from = inArea[0]
+            const text = row.text.slice(from, inArea[inArea.length - 1] + 1)
+            const own = text.trim()
+            if (!own) return []
+            const x0 = row.x + (from + text.length - text.trimStart().length) * cw
+            return [{ box: [x0, row.y, own.length * cw, 22] as Box, quad: [], variants: [{ model: 'tiny' as const, text: own, conf: 0.95, spans: [...own].map((_c, i) => [x0 + i * cw, x0 + (i + 1) * cw] as [number, number]) }], ring: '#0c0c0c', spread: 2 }]
+          })
+        ),
+        qr: []
+      })
+      const keyBox = (t: number): Box | null => (t >= 4 && t < 15 ? [lay.keyX, 36, key.length * cw, 22] : null)
+      const planted: Planted[] = [lay.name === 'terminal' ? { key: 'line', text: lay.label + key, at: (t) => (t >= 4 && t < 15 ? [8, 36, (lay.label.length + key.length) * cw, 22] : null) } : { key: 'key', text: key, at: keyBox }]
+      const look = lookOf(HD, 30, 25, (_i, t) => {
+        if (at(t, 0.6)) return { changed: [[lay.labelX, 36, lay.label.length * cw, 22]] }
+        if (at(t, 4)) return { changed: [[lay.keyX, 36, key.length * cw, 22]] }
+        if (at(t, 5)) return { changed: [[8, 68, 24, 22], [8, 100, 220, 22]] }
+        if (at(t, 15)) return { changed: [[0, 0, 1920, 1080]] }
+        return {}
+      })
+      for (const keys of [[{ t: 4, label: 'Ctrl + V' }, { t: 5, label: 'Enter' }], []]) {
+        const dir = mkdtempSync(path.join(tmpdir(), 'flown-scan-'))
+        roots.push(dir)
+        writeFileSync(path.join(dir, 'screen.mp4'), 'not a video')
+        const cursor = { samples: [], clicks: [], valid: true, keys, typing: [] } as unknown as CursorTrack
+        const deps: ScanDeps = { helper: async () => new FakeHelper({ look, planted, read: (t, areas) => read(t, areas) }, []) as unknown as ScanHelper, readProject: async () => base('rec-1', 25, { fps: 30 }), projectDir: () => dir, readCursor: async () => cursor, log: () => undefined }
+        const r = await runFind(request({ kinds: ['key'] }), noProgress, never, deps)
+        expect(r.ok).toBe(true)
+        if (!r.ok) return
+        const covers: Cover[] = r.found.map((f, i) => ({ id: `c${i}`, start: f.start, end: f.end, path: f.path, color: f.color }))
+        const bad: string[] = []
+        for (let i = 0; i < 25 * 30; i++) {
+          const t = Math.round((i / 30) * 1e6) / 1e6
+          const b = keyBox(t)
+          if (b && !covers.some((c) => { const d = drawnBox(c, t, coverSlack(30)); return !!d && inside(b, [d.x * 1920, d.y * 1080, d.w * 1920, d.h * 1080], 1) })) bad.push(t.toFixed(3))
+        }
+        expect(bad, `${lay.name}, ${keys.length ? 'with the paste key' : 'without keystrokes'}`).toEqual([])
+      }
     }
   })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changedIn, keyBefore, lookScale, lookStep, regionsAt } from '../src/shared/privacy/look'
-import { BUCKETS, firstEstimate, hintsOf, packAreas, planReads, readBudget, secondEstimate, spansOf, type ReadHints } from '../src/shared/privacy/plan'
+import { BUCKETS, firstEstimate, hintsOf, packAreas, planReads, readAgain, readBudget, secondEstimate, spansOf, type ReadHints } from '../src/shared/privacy/plan'
 import type { Box } from '../src/shared/privacy/protocol'
 import type { CursorTrack } from '../src/shared/types'
 import { HD, inside, lookOf, move } from './autoBlurScanFixtures'
@@ -352,12 +352,15 @@ describe('auto-blur P4: look and plan', () => {
         expect(planReads(pasted, hints, HD, 30, readBudget(25, HD), 25).reads.some((r) => r.t >= 4 && r.t < 15 && covers(r.areas, whole)), `${labelChars} + ${valueChars} characters at ${scale * 100}%, ${hints.pastes.length ? 'with' : 'without'} the paste key`).toBe(true)
     }
     // At 100% the reach never takes a read into the 1920×1088 bucket its own area does not need: a chat's typed line
-    // 600 px long from x 320 is read in the 960×544 bucket, as before (reaching the whole 480 px, it cost five times
-    // the units). Its tiles [320, 480, 608, 64] padded to [256, 416, 736, 192], reaching 224 px: as far as 960 px goes.
+    // 600 px long from x 320 is read in the 960×544 bucket, as before (reaching the whole 480 px in one area, it cost
+    // five times the units). Its tiles [320, 480, 608, 64] padded to [256, 416, 736, 192], reaching 224 px: as far as
+    // 960 px goes; the 32 px left of that, to the frame's edge, is read beside it in the same bucket, and Find reads the
+    // whole reach again only when a line on it runs past x 32.
     const chat = lookOf(HD, 30, 6, (_i, t) => (Math.abs(t - 1) < 1e-6 ? { changed: [[320, 500, 600, 22]] } : {}))
     const chatRead = planReads(chat, NO_HINTS, HD, 30, 1e9, 6).reads.filter((r) => r.why === 'settle')
     expect(chatRead.map((r) => r.units)).toEqual([0.2])
-    expect(chatRead[0].areas).toEqual([[256 - 224, 416, 960, 192]])
+    expect(chatRead[0].areas).toEqual([[256 - 224, 416, 960, 192], [0, 416, 32, 192]])
+    expect(chatRead[0].reach).toEqual([{ full: [0, 416, 992, 192], from: 32, line: [480, 544] }])
 
     // A caret blinking at x 1200 (one tile) or across two tiles (x 1215) for a minute, as Windows blinks it
     // (0.53 s), at 100% and at 200%: each settle read is its tiles padded by 64 px (times the scale), as before,
@@ -377,5 +380,94 @@ describe('auto-blur P4: look and plan', () => {
         expect(settle.every((r) => r.units === 0.1)).toBe(true)
         expect(plan.thinned).toBe(0)
       }
+  })
+
+  it('A value line whose reach stops at the 960×544 bucket\'s width is still read with its label: the stretch the stop leaves out is read beside its area, in the same bucket, and the whole reach is kept for Find to read again where a line runs past the stop on the value\'s line (found by a check: a 64-character key pasted after "Enter your API key: " at 12.6 px a character, its padded area 960 px wide, got no reach, its label was cut to "[ key:" and the key was never covered)', () => {
+    /** A label printed at 0.6 s from x 8 × scale, its value pasted after it at 4 s, Enter at 5 s, another window at 15 s, 1080p30. */
+    const planOf = (scale: number, cw: number, labelChars: number, valueChars: number, paste: boolean): { reads: ReturnType<typeof planReads>['reads']; line: Box } => {
+      const h = 22 * scale
+      const label: Box = [8 * scale, 4, labelChars * cw, h]
+      const value: Box = [label[0] + label[2], 4, valueChars * cw, h]
+      const look = lookOf(HD, 30, 25, (_i, t) => {
+        const at = (x: number): boolean => Math.abs(t - x) < 1e-6
+        if (at(0.6)) return { changed: [label] }
+        if (at(4)) return { changed: [value] }
+        if (at(5)) return { changed: [[label[0], 4 + h + 4, 24 * scale, h], [label[0], 4 + 2 * (h + 4), 24 * scale, h]] }
+        if (at(15)) return { changed: [[0, 0, 1920, 1080]] }
+        return {}
+      })
+      const hints = hintsOf(cursor({ scale, keys: paste ? [{ t: 4, label: 'Ctrl + V' }] : [] }))
+      return { reads: planReads(look, hints, HD, 30, readBudget(25, HD), 25).reads.filter((r) => r.t >= 4 && r.t < 15), line: [label[0], 4, value[0] + value[2] - label[0], h] }
+    }
+    /**
+     * Whether a read reads the line whole: one of its areas holds it, or its reach holds it, the line runs past where
+     * the read's area stops (so the reader returns it cut there, or standing in the stretch beside it) and its middle
+     * lies on the value's line, which is what makes Find read the reach again.
+     */
+    const whole = (r: ReturnType<typeof planReads>['reads'][number], line: Box): boolean =>
+      covers(r.areas, line) || r.reach.some((e) => inside(line, e.full) && line[0] < e.from && line[1] + line[3] / 2 >= e.line[0] && line[1] + line[3] / 2 <= e.line[1])
+
+    // The case the check found end to end: "Enter your API key: " (x 8-260) and a 64-character key (x 260-1066) at 100%.
+    // The key's tiles [256, 0, 832, 32] padded to [192, 0, 960, 96]: no room left under 960 px, so the area stops at x 192.
+    const c64 = planOf(1, 12.6, 20, 64, true)
+    // The paste's read (its settle read with the paste's typing read merged into it), then Enter's.
+    expect(c64.reads.map((x) => x.t)).toEqual([expect.closeTo(4.3, 6), expect.closeTo(5.3, 6)])
+    const [r] = c64.reads
+    // The area as before, and the stretch to its left (to the frame's edge, 480 px away) beside it, in one 960×544 bucket.
+    expect(r.areas).toEqual([[192, 0, 960, 96], [0, 0, 192, 96]])
+    expect(r.units).toBe(0.2)
+    expect(r.reach).toEqual([{ full: [0, 0, 1152, 96], from: 192, line: [0, 32] }])
+    expect(whole(r, c64.line)).toBe(true)
+
+    // Label and value lengths whose padded area is 480-960 px wide at 100% (and 600-1200 at 125%), with the paste key and
+    // without keystrokes: each read whole after the paste (the check's lengths: a 40-character `aws configure` secret at
+    // 15-16 px a character; 64 characters after "Enter your API key: " or "Client secret: " at 12.5-12.6 px; 41-65 after
+    // the AWS label, 48-65 after "Personal access token: " at 12.6 px; 65-88 after the AWS label at 9.4 px).
+    const cases: [number, number, number, number][] = [
+      [1, 15, 30, 40],
+      [1, 16, 30, 40],
+      [1, 12.5, 20, 64],
+      [1, 12.5, 15, 64],
+      [1, 12.6, 30, 41],
+      [1, 12.6, 30, 65],
+      [1, 12.6, 23, 48],
+      [1, 12.6, 23, 65],
+      [1, 12.6, 20, 51],
+      [1, 12.6, 12, 59],
+      [1, 9.4, 30, 65],
+      [1, 9.4, 30, 88],
+      [1, 9.4, 23, 72],
+      [1.25, 15.8, 30, 41],
+      [1.25, 15.8, 30, 50],
+      [1.25, 15.8, 23, 48]
+    ]
+    for (const [scale, cw, labelChars, valueChars] of cases)
+      for (const paste of [true, false]) {
+        const p = planOf(scale, cw, labelChars, valueChars, paste)
+        expect(
+          p.reads.some((x) => whole(x, p.line)),
+          `${labelChars} + ${valueChars} characters at ${cw} px a character, ${scale * 100}%, ${paste ? 'with' : 'without'} the paste key`
+        ).toBe(true)
+      }
+  })
+
+  it('readAgain: after a read whose area stopped short of a value line\'s reach, Find reads the whole reach again where a line on the value\'s line runs past the area\'s start, cut at its edge or standing in the stretch beside it, and only there', () => {
+    // The c64 read: the key's area from x 192, the stretch [0, 192) beside it, the value's line on tile row 1 (y 32-64).
+    const r = { areas: [[192, 0, 960, 128], [0, 0, 192, 128]] as Box[], reach: [{ full: [0, 0, 1152, 128] as Box, from: 192, line: [32, 64] as [number, number] }] }
+    const line = (x: number, y: number, w: number): { box: Box } => ({ box: [x, y, w, 22] })
+    // The label's start in the stretch, and the line cut at the area's edge (the reader's box starts there, or within half its height of it).
+    expect(readAgain(r, [line(21, 36, 170)])).toEqual([[0, 0, 1152, 128]])
+    expect(readAgain(r, [line(193, 36, 890)])).toEqual([[0, 0, 1152, 128]])
+    expect(readAgain(r, [line(202, 36, 880)])).toEqual([[0, 0, 1152, 128]])
+    // Nothing runs past the area's start on the value's line: the value alone, a line above it in the stretch, one below.
+    expect(readAgain(r, [line(260, 36, 806)])).toEqual([])
+    expect(readAgain(r, [line(21, 4, 450), line(21, 68, 30), line(260, 36, 806)])).toEqual([])
+    // A read whose area holds the whole reach already (another read merged into it) reads nothing again.
+    expect(readAgain({ ...r, areas: [[0, 0, 1200, 160]] }, [line(21, 36, 170)])).toEqual([])
+    // Two reaches on one read: the one with a line past its start, alone.
+    const two = { areas: r.areas, reach: [...r.reach, { full: [0, 300, 1300, 128] as Box, from: 340, line: [332, 364] as [number, number] }] }
+    expect(readAgain(two, [line(21, 336, 300)])).toEqual([[0, 300, 1300, 128]])
+    expect(readAgain(two, [line(21, 336, 300), line(100, 36, 100)])).toEqual([[0, 0, 1152, 128], [0, 300, 1300, 128]])
+    expect(readAgain({ areas: r.areas, reach: [] }, [line(21, 36, 170)])).toEqual([])
   })
 })

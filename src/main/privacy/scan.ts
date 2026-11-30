@@ -25,7 +25,7 @@ import { COVER_DARK } from '../../shared/privacy/kinds'
 import { addLookFrames, clip, emptyLook, frameNear, intersect, keyBefore, lookScale, lookStep, overlaps, union, type LookData, type Size } from '../../shared/privacy/look'
 import { findNotices } from '../../shared/privacy/notices'
 import { followAll, partsOf, unreadSince, unwalkedCover, type IndexedRead, type Matcher, type Placed, type ReadIndex, type Track } from '../../shared/privacy/paths'
-import { addRead, hintsOf, planReads, readBudget, secondEstimate, spansOf, type PlannedRead, type ReadHints, type ReadPlan } from '../../shared/privacy/plan'
+import { addRead, hintsOf, planReads, readAgain, readBudget, secondEstimate, spansOf, type PlannedRead, type ReadHints, type ReadPlan } from '../../shared/privacy/plan'
 import type { Box, Candidate, HelperCommand, LookFrame, ModelPin, ReadLine, ReadResult, ReadVariant, TrackMatch } from '../../shared/privacy/protocol'
 import { READER_ID } from '../../shared/privacy/readerCatalog'
 import type { CursorTrack, Project } from '../../shared/types'
@@ -577,6 +577,10 @@ async function scanCore(req: CoreRequest, onProgress: Progress, signal: AbortSig
             failedReads++
           } else for (const half of halves(a)) jobs.push({ read: addRead(plan, p.t, [half], 'partial'), depth: job.depth + 1 })
         }
+        // A value line whose area stopped short of its reach, with a line on it running past the area's start: the
+        // whole reach read again, once, so the value is read with the label left of it (§5.4 point 2).
+        const again = job.depth === 0 ? readAgain(p, r.result.lines) : []
+        if (again.length) jobs.push({ read: addRead(plan, p.t, again, 'reach'), depth: job.depth + 1 })
         slot.lines = read.map((l) => ({ box: l.box, texts: l.variants.map((v) => foldText(v.text)) }))
         lines += read.length
         const own = new Map<string, Found>()
@@ -725,7 +729,7 @@ async function scanCore(req: CoreRequest, onProgress: Progress, signal: AbortSig
     const stoppedRun = signal.aborted || crashed
     const notFollowed = notFollowedKeys.size
     const extras = (why: PlannedRead['why']): number => plan.reads.filter((x) => x.why === why).length
-    d.log(`privacy: ${req.target ? 'cover everywhere' : 'find'} read ${done.length} areas (${plan.units} units, ${extras('partial')} partial, ${extras('check')} check), ${lines} lines, ${failedReads} failed, ${notFollowed} not followed, ${found.length} covers in ${((d.now() - started) / 1000).toFixed(2)} s${stoppedRun ? ', stopped' : ''}`)
+    d.log(`privacy: ${req.target ? 'cover everywhere' : 'find'} read ${done.length} areas (${plan.units} units, ${extras('partial')} partial, ${extras('check')} check, ${extras('reach')} reach), ${lines} lines, ${failedReads} failed, ${notFollowed} not followed, ${found.length} covers in ${((d.now() - started) / 1000).toFixed(2)} s${stoppedRun ? ', stopped' : ''}`)
     return { ok: true, ...tag, found: found.sort((a, b) => a.start - b.start), failedReads, thinSpans: plan.thinSpans, stopped: stoppedRun, readTo: stoppedRun ? (readTo ?? null) : null, reader: READER_ID, ...(crashed ? { crashed: true as const } : {}), ...(notFollowed ? { notFollowed } : {}) }
   } finally {
     finished = true
