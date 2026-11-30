@@ -172,12 +172,12 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    * pass a rule. Which reading the speaker meant the words cannot tell ("…nine. Two more steps" and "…one. Three and
    * then press enter" are written alike), so readings that overlap or meet are one hit, from the first word of the first
    * to the last word of the last: its kind and score are its best reading's, its group its digits. Two conditions keep
-   * a reading from being a false hit, and only they read what a break is:
+   * a reading from being a false hit, and only they tell one kind of break from another:
    * - a stretch is never cut out of a list of numbers written in digits at a break between two of them ("the colour
    *   code is 255, 128, 0": no part of it is a code), as no part of a list is a number of its own;
    * - a number word alone at a reading's end, beyond a break beside digits, never joins pairs that a comma parts ("the
    *   code is 48, 29, 13. Two more tries" and "your code, step two: 25, 48, 91" are no code).
-   * A number said again in its run is the code read first wherever it is said ("4829, 4829, 4829").
+   * A number said again in its run is the code read first in it, wherever the label context ends ("4829, 4829, 4829").
    */
   const numbers = (): { hits: SaidHit[]; codes: Set<string> } => {
     const out: SaidHit[] = []
