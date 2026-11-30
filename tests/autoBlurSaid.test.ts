@@ -365,7 +365,13 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       { words: 'my PIN is four eight two nine. Two um more steps.', expect: ['code: four eight two nine.'] },
       { words: 'my PIN is four eight two nine. Two || more steps.', expect: ['code: four eight two nine. Two'] },
       { words: 'my PIN is four eight two nine. Two <pause 2.5> more steps.', expect: ['code: four eight two nine. Two'] },
-      { words: 'my PIN is four eight two nine. Two um. Right.', expect: ['code: four eight two nine. Two'] }
+      { words: 'my PIN is four eight two nine. Two um. Right.', expect: ['code: four eight two nine. Two'] },
+      // Only stops between digits said one by one make a series ("four eight. two nine." are two pairs: its last stop parts).
+      { words: 'the code is four eight. two nine. Twenty more steps.', expect: ['code: four eight. two nine.'] },
+      // A sentence end written on a filler after the number parts it too.
+      { words: 'my PIN is four eight two nine um. Two more steps.', expect: ['code: four eight two nine'] },
+      { words: 'my PIN is four eight two nine, um. Two more steps.', expect: ['code: four eight two nine,'] },
+      { words: 'the code is 4 8 2 9 uh. 2 more steps.', expect: ['code: 4 8 2 9'] }
     ]
     for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
     // The whole number's digits are its spoken form, so every typed copy of it is masked where it leaves Flown.
