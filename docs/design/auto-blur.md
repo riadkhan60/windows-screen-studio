@@ -2784,22 +2784,34 @@ ones showing up a slot (and closes the stack up when one goes). A notice's going
 own change reaches beyond its box, along its column (within two tiles of it), within 0.17 s of its
 going, by half its height or more within the slide's 0.5 s: the toast moved and the next one took its
 slot, and neither went. The notice then ends at the push, and its **stack** is covered from the push
-over every slot it reaches until its last change of its own, the last toast going. Its own changes
-are those along its column (within two tiles of it, the stack staying within 60% of the frame's
-height) reaching at most a slot past it (one toast's height): they keep it, a push grows it a slot,
-and none is an appearance of its own. The page behind it never keeps it: found by a check, every
-change touching the stack kept it, so after a push a page behind the corner that changed at least
-every 30 s (a scroll, a page change, the browser window above the taskbar or its right half) kept a
-stack covered to the end of the recording, a Check cover drawn on every output, long after both
-toasts went; a panel in the corner as wide as the stack's column and taller than a slot beyond it did
-the same. A toast lives 30 s at most, so a stack with no change of its own for longer went with its
-last one; one the recording ends within 30 s of its last change is covered to the end. Found by
-review: the push was taken for the first toast's going and its regions were never tried as an
-appearance, so the first toast at its new slot and the new one were never covered (582 of 754 toast
-frames at 1080p60), and each toast's going became a notice to the recording's end. A notice now
-starts at the first source frame after the analysed frame before the one it is seen in, where its
-first strip can show (at 60 fps one source frame earlier). Decision 8
-requires at most one false hit per 10 minutes on real recordings; above that, the default turns off.
+over every slot it reaches until the last toast it holds goes. It holds two at the push. Its own
+changes are those along its column (within two tiles of it, the stack staying within 60% of the
+frame's height) reaching at most a slot past it (one toast's height); a push grows it a slot, none is
+an appearance of its own, and each run of frames with one is an event. A going holds one toast fewer:
+its first frame of a toast's size (half a slot's tiles) changes rows across the column (80% of a row),
+and no other rows change across in the run (a toast sliding out to the right, or vanishing). Any other
+run that changes rows across holds one more: a toast sliding in, a push, the stack growing a slot or
+closing up (which errs on the side of covering). A run of a toast's size that changes no row across (a
+widget behind the corner) lasts the stack to it, and a smaller one (a badge, the pointer) is nothing.
+A change across the stack's rows that is one region with the page may be a toast's going (clicked as
+its app opens, or sliding out while the page scrolls) or the page behind it, so it never ends the
+stack: the stack lasts to it and the 0.5 s after while its tiles change, and the rest of a toast
+sliding out right after it (at the right edge, narrowing, one toast high) is that going, unless a going
+counted just before started its own. A toast lives 30 s at most, so 30 s after the stack's last
+arrival every toast has gone: it ends at its last change that could be a going (then, when none came
+since). One the recording ends before is covered to the end. Found by checks: kept by every change
+touching it, a stack stayed covered to the end of the recording behind a page that changed at least
+every 30 s (a scroll, a page change, the browser window above the taskbar or its right half), a Check
+cover drawn on every output long after both toasts went; then, kept only by its last change of its own,
+it ended before its last toast whenever that toast went as one region with the page (clicked open, or
+sliding out during a scroll), which went uncovered for up to 11 s, while a widget, a panel, a badge or
+the pointer within a slot of it kept it to the end of the recording. Found by review: the push was
+taken for the first toast's going and its regions were never tried as an appearance, so the first toast
+at its new slot and the new one were never covered (582 of 754 toast frames at 1080p60), and each
+toast's going became a notice to the recording's end. A notice now starts at the first source frame
+after the analysed frame before the one it is seen in, where its first strip can show (at 60 fps one
+source frame earlier). Decision 8 requires at most one false hit per 10 minutes on real recordings;
+above that, the default turns off.
 
 ### 6.14 Libraries and data (licences and sizes)
 

@@ -29,6 +29,59 @@ const ok = (found: FoundCover[], over: Partial<Extract<FindResult, { ok: true }>
 const fc = (group: string, start: number, end: number, keys: CoverKey[], over: Partial<FoundCover> = {}): FoundCover => ({ kind: 'email', score: 0.9, group, start, end, path: writePath(keys), color: '#202020', ...over })
 const record = (kinds: FindRecord['kinds']): FindRecord => ({ at: '2026-11-23T12:00:00.000Z', kinds, listened: false, reader: 'pp-ocrv6-tiny+small-careful-long' })
 
+/*
+ * Windows' toasts at 1080p60 (§6.13): 364×104, 12 px from the right edge, the bottom slot 12 px above a 48 px taskbar,
+ * the slot above 8 px higher; each slides in from the right over 0.3 s and out the same way (or vanishes at once when
+ * clicked), and moves to another slot over 0.25 s at each of its moves.
+ */
+type Toast = (t: number) => Box | null
+const TOAST_W = 364
+const TOAST_H = 104
+const TOAST_X = 1920 - 12 - TOAST_W
+const TOAST_LOW = 1080 - 48 - 12 - TOAST_H
+const TOAST_HIGH = TOAST_LOW - 8 - TOAST_H
+const ease01 = (u: number): number => Math.max(0, Math.min(1, u))
+const winToast = (from: number, to: number, y0: number, moves: [number, number][] = [], vanish = false): Toast => (t) => {
+  if (t < from - 1e-6 || (vanish ? t >= to - 1e-6 : t >= to + 0.3 - 1e-6)) return null
+  const x = Math.max(TOAST_X + (1 - ease01((t - from) / 0.3)) * (TOAST_W + 12), !vanish && t >= to ? TOAST_X + ease01((t - to) / 0.3) * (TOAST_W + 12) : TOAST_X)
+  if (x >= 1920) return null
+  let y = y0
+  for (const [when, y1] of moves) if (t >= when - 1e-6) y += (y1 - y) * ease01((t - when) / 0.25)
+  return [x, y, Math.min(TOAST_W, 1920 - x), TOAST_H]
+}
+/** Look data at 60 fps: each analysed frame's changed tiles are where a toast was or is when it moved since the last one, and `extra`'s. */
+const toastLook = (toasts: Toast[], seconds: number, extra: (t: number) => Box[] = () => []) =>
+  lookOf(HD, 60, seconds, (_i, t) => {
+    const changed: Box[] = []
+    for (const at of toasts) {
+      const now = at(t)
+      const before = at(t - 2 / 60)
+      if (now && before && now.every((v, k) => Math.abs(v - before[k]) < 0.5)) continue
+      if (now) changed.push(now)
+      if (before) changed.push(before)
+    }
+    changed.push(...extra(t))
+    return { changed }
+  })
+/** The source frames of the first `seconds` where a toast shows and no notice holds its box. */
+const uncoveredToasts = (found: readonly { start: number; end: number; box: Box }[], toasts: Toast[], seconds: number): string[] => {
+  const bad: string[] = []
+  for (let k = 0; k < seconds * 60; k++) {
+    const t = Math.round((k / 60) * 1e6) / 1e6
+    toasts.forEach((at, i) => {
+      const b = at(t)
+      if (b && !found.some((n) => t >= n.start - 1e-9 && t < n.end && inside({ x: b[0], y: b[1], w: b[2], h: b[3] }, { x: n.box[0] - 0.5, y: n.box[1] - 0.5, w: n.box[2] + 1, h: n.box[3] + 1 }))) bad.push(`${'ABC'[i]} ${t.toFixed(3)}`)
+    })
+  }
+  return bad
+}
+/** The last source frame of the first `seconds` where a toast shows. */
+const lastToastFrame = (toasts: Toast[], seconds: number): number => {
+  let last = 0
+  for (let k = 0; k < seconds * 60; k++) if (toasts.some((at) => at(Math.round((k / 60) * 1e6) / 1e6))) last = k / 60
+  return last
+}
+
 /** Every input box at every input key is inside the drawn box of some output cover. */
 function everyBoxKept(input: readonly Cover[], output: readonly Cover[], slack = 0.001): boolean {
   const index = coverIndex(output)
@@ -231,6 +284,59 @@ describe('auto-blur P4: notices and found covers', () => {
       // The stack ends within B's slide-out (gone by 18.3 s), and covers no more than its two slots.
       expect(Math.max(...found.map((n) => n.end)), name).toBeLessThan(18.3 + 0.6)
       for (const n of found) expect(n.box[1], name).toBeGreaterThanOrEqual(HIGH - 32)
+    }
+  })
+
+  it('The last toast of a pushed stack going together with a change of the screen behind it (clicked, so its app opens; or sliding out while the page scrolls, at every phase of the scroll) stays covered until it has gone, and the stack ends there (found by a check: the going was one region with the page, never a change of the stack, so the stack ended at its change before, and the toast went uncovered for up to 11 s)', () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const PAGE: Box = [0, 0, 1920, 1032]
+    const pushed = (): Toast[] => [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW)]
+    const cases: [string, Toast[], (t: number) => Box[]][] = [
+      ['B clicked at 18 s, its app opening over 0.4 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.4 ? [PAGE] : [])],
+      ['B clicked at 18 s, its app opening over 0.2 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.2 ? [PAGE] : [])],
+      ['A gone at 13 s, B clicked at 18 s', [winToast(10, 13, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.4 ? [PAGE] : [])],
+      ['A clicked at 13 s, B clicked at 18 s', [winToast(10, 13, TOAST_LOW, [[12, TOAST_HIGH]], true), winToast(12, 18, TOAST_LOW, [], true)], (t) => ((t >= 13 && t < 13.4) || (t >= 18 && t < 18.4) ? [PAGE] : [])],
+      ['A gone at 14 s, B sliding out at 25 s while the page scrolls 24.9-25.5 s', [winToast(10, 14, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 25, TOAST_LOW)], (t) => (t >= 24.9 && t < 25.5 ? [PAGE] : [])],
+      // B's going starts with the page while A's is still sliding out: the rest of B sliding out, after the page, is B's.
+      ['A gone at 16 s, B sliding out at 16.2 s while the page changes 16.2-16.43 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 16.2, TOAST_LOW)], (t) => (t >= 16.2 && t < 16.43 ? [PAGE] : [])]
+    ]
+    // B sliding out at 18 s while the page scrolls for 0.2, 0.6 or 2 s, the scroll starting at every analysed frame from 17 s to 18.3 s.
+    for (let f = 17 * 30; f <= 18.3 * 30 + 1e-9; f++)
+      for (const long of [0.2, 0.6, 2]) {
+        const from = f / 30
+        cases.push([`B sliding out at 18 s while the page scrolls ${from.toFixed(3)}-${(from + long).toFixed(3)} s`, pushed(), (t) => (t >= from && t < from + long ? [PAGE] : [])])
+      }
+    // The page changing for 0.2 s every 10 s, or for 0.6 s every 3 s, at the phases where it changes during A's going
+    // (whose start and end each are its own, and counted once) or B's.
+    for (const p of [6, 6.1, 6.2, 7.9, 8, 8.1, 8.2]) cases.push([`page for 0.2 s every 10 s from ${p} s`, pushed(), (t) => (t >= p && (t - p) % 10 < 0.2 ? [PAGE] : [])])
+    for (const p of [0.15, 0.2, 0.25]) cases.push([`page for 0.6 s every 3 s from ${p} s`, pushed(), (t) => (t >= p && (t - p) % 3 < 0.6 ? [PAGE] : [])])
+    for (const [name, toasts, page] of cases) {
+      const found = findNotices(toastLook(toasts, 60, page), at60)
+      expect(uncoveredToasts(found, toasts, 60), name).toEqual([])
+      // The stack ends with the last change over its toasts (at most a 2 s scroll after the last one went), never at the recording's end.
+      expect(Math.max(...found.map((n) => n.end)), name).toBeLessThan(lastToastFrame(toasts, 60) + 2.1)
+    }
+  }, 60_000)
+
+  it('A pushed stack ends with the going of its last toast however often something in the corner behind it changes afterwards: a chat widget, a panel, a badge or the pointer (found by a check: any change within a slot of the stack kept it covered to the end of the recording)', () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const toasts = [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW)]
+    const every5 = (box: Box, long = 0.3) => (t: number): Box[] => (t >= 20 && (t - 20) % 5 < long ? [box] : [])
+    const things: [string, (t: number) => Box[]][] = [
+      ['a chat widget card 280x250 at 1640,760', every5([1640, 760, 280, 250])],
+      ['a panel 320x332 at 1600,700', every5([1600, 700, 320, 332])],
+      ['a badge 60x60 at 1840,940', every5([1840, 940, 60, 60])],
+      ['a panel 440x300 at 1480,732', every5([1480, 732, 440, 300])],
+      ['the pointer moving over the corner 1 s in every 5 s', (t) => (t >= 20 && (t - 20) % 5 < 1 ? [[1600 + ((t * 300) % 280), 820 + ((t * 170) % 180), 32, 32]] : [])]
+    ]
+    for (const [name, extra] of things) {
+      const found = findNotices(toastLook(toasts, 120, extra), at60)
+      expect(uncoveredToasts(found, toasts, 25), name).toEqual([])
+      // The stack ends within B's slide-out (gone by 18.3 s); after it, the corner's changes give the notices they give
+      // with no toast at all (a widget changing every 5 s is found as one: §6.13's rule, not the stack).
+      const stack = found.filter((n) => n.start < 18.3)
+      expect(Math.max(...stack.map((n) => n.end)), name).toBeLessThan(18.3 + 0.6)
+      expect(found.filter((n) => n.start >= 18.3), name).toEqual(findNotices(toastLook([], 120, extra), at60))
     }
   })
 
