@@ -1726,9 +1726,15 @@ gap between them, no area cut). A unit with its lines and careful re-reads costs
    columns wide or more reaching to its left as point 2 says.
 5. **Periodic reads**: the whole frame every 60 s in which no read covered half of it.
 6. **Merging, always**: settle and typing areas of overlapping regions less than 1.0 s apart are read
-   once, at the later one's frame, over the union of their areas. Text shown for less than about a
-   second can be missed, and §2.9 says so (`privacy.notSee.brief`). In-place reads are never merged:
-   the settle read of their own burst comes after what they read was changed.
+   once, at the later one's frame, over the union of their areas. The merged read costs the buckets that
+   union runs, packed again, as does a read thinning merges (point 7), so a merge can cost more than the
+   reads it joins: two reads of 0.2 unit whose union is 1,056 px wide run the 1920×1088 bucket, 1 unit.
+   A merged read kept the later read's cost until a check found it; on the look data of A1, A16's
+   fourteen cases and the evaluation sets, costing it again changes only `paste-after-label`'s plan, from
+   1.2 to 1.3 units (a read thinning merged runs the 960×544 bucket, not the 640×352 one), its reads and
+   areas the same. Text shown for less than about a second can be missed, and §2.9 says so
+   (`privacy.notSee.brief`). In-place reads are never merged: the settle read of their own burst comes
+   after what they read was changed.
 7. **Budget**: `budget = ceil(duration / 8) × min(2, W·H / (1920·1080))` units (150 for 20 minutes at
    1080p). Over it, in this order until it fits: reveals every 1.5 s, then periodic reads every
    120 s, then settle and typing areas less than 3 s apart merged, then less than 5 s apart. In-place

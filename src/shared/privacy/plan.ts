@@ -601,7 +601,7 @@ function periodicReads(data: LookData, reads: readonly PlannedRead[], every: num
 /** Whether two reaches are the same one (a paste's typing read and its burst's settle read both reach for its value). */
 const sameReach = (a: Reach, b: Reach): boolean => a.from === b.from && a.line[0] === b.line[0] && a.line[1] === b.line[1] && a.full.every((v, i) => v === b.full[i])
 
-/** Settle and typing reads less than `gap` seconds apart whose areas overlap, read once at the later one's frame over the union of their areas (§5.4 point 6). */
+/** Settle and typing reads less than `gap` seconds apart whose areas overlap, read once at the later one's frame over the union of their areas, costing the buckets that union runs (§5.4 points 6 and 7). */
 function mergeReads(reads: readonly PlannedRead[], gap: number): { reads: PlannedRead[]; spans: [number, number][] } {
   // Merges further apart than the usual 1 s are thinning: their spans are recorded.
   const out: PlannedRead[] = []
@@ -616,7 +616,10 @@ function mergeReads(reads: readonly PlannedRead[], gap: number): { reads: Planne
       if (cur.t - o.t >= gap) break
       if (cur.t - (earliest.get(o) ?? o.t) >= gap) continue
       if (!o.areas.some((a) => cur.areas.some((b) => overlaps(a, b)))) continue
-      cur = { ...cur, areas: joinAreas([...o.areas, ...cur.areas]), why: cur.why === 'typing' || o.why === 'typing' ? 'typing' : cur.why, thin: cur.thin || o.thin, reach: [...o.reach, ...cur.reach.filter((e) => !o.reach.some((f) => sameReach(e, f)))] }
+      // The union is packed again: it can run a larger bucket than either read alone (two reads of 0.2 unit whose union is 1,056 px wide run 1 unit).
+      const areas = joinAreas([...o.areas, ...cur.areas])
+      const packed = packAreas(areas)
+      cur = { ...cur, areas, packed, units: unitsOf(packed), why: cur.why === 'typing' || o.why === 'typing' ? 'typing' : cur.why, thin: cur.thin || o.thin, reach: [...o.reach, ...cur.reach.filter((e) => !o.reach.some((f) => sameReach(e, f)))] }
       if (cur.t - o.t >= USUAL_MERGE_S) from = Math.min(from, earliest.get(o) ?? o.t)
       out.splice(k, 1)
       earliest.set(cur, Math.min(earliest.get(cur) ?? cur.t, earliest.get(o) ?? o.t))

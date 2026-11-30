@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changedIn, keyBefore, lookScale, lookStep, regionsAt } from '../src/shared/privacy/look'
-import { BUCKETS, firstEstimate, hintsOf, packAreas, planReads, readAgain, readBudget, secondEstimate, spansOf, type ReadHints } from '../src/shared/privacy/plan'
+import { BUCKETS, firstEstimate, hintsOf, packAreas, planReads, readAgain, readBudget, readUnits, secondEstimate, spansOf, type ReadHints } from '../src/shared/privacy/plan'
 import type { Box } from '../src/shared/privacy/protocol'
 import type { CursorTrack } from '../src/shared/types'
 import { HD, inside, lookOf, move } from './autoBlurScanFixtures'
@@ -243,6 +243,45 @@ describe('auto-blur P4: look and plan', () => {
     // the one at (900, 500) spans four rows of tiles, no line.
     expect(settle.map((r) => r.units)).toEqual([0.2, 0.1, 0.1, 1])
     expect(settle[0].areas).toEqual([[1408 - 480, 832, 480 + 480, 224]])
+  })
+
+  it('A merged read costs what its own areas cost: reads merged into one are packed again over the union of their areas, at the usual 1 s and at thinning\'s 3 s and 5 s, so the plan\'s units and its budget see the bucket that union runs (found by a check: two reads 0.2 unit each merged into an area 1,056 px wide, which runs the 1920×1088 bucket, and the merged read kept the later read\'s 0.2)', () => {
+    // Two overlapping regions, neither a line: a at 1 s and b at 1.5 s (merged always), a again at 10 s and b at 12 s
+    // (merged once thinning merges reads less than 3 s apart). a's tiles [96, 96, 512, 320] padded by 64 px are
+    // [32, 32, 640, 448], b's [480, 288, 544, 320] are [416, 224, 672, 448]: each alone runs the 960×544 bucket.
+    const a: Box = [100, 100, 500, 300]
+    const b: Box = [500, 300, 500, 300]
+    const at = (t: number, s: number): boolean => Math.abs(t - s) < 1e-6
+    const look = lookOf(HD, 30, 20, (_i, t) => ({ changed: at(t, 1) || at(t, 10) ? [a] : at(t, 1.5) || at(t, 12) ? [b] : [] }))
+    const union: Box = [32, 32, 1056, 640]
+    /** Every read of a plan runs the buckets its own areas run, and the plan's units are theirs summed. */
+    const ownCost = (plan: ReturnType<typeof planReads>): void => {
+      for (const r of plan.reads) {
+        expect(r.packed, `the buckets of the read at ${r.t}`).toEqual(packAreas(r.areas))
+        expect(r.units, `the units of the read at ${r.t}`).toBe(readUnits(r.areas))
+      }
+      expect(plan.units).toBeCloseTo(plan.reads.reduce((s, r) => s + readUnits(r.areas), 0), 6)
+    }
+
+    // The usual plan: the first frame (1 unit), the merged read over the union (wider than 960 px: 1 unit), and the
+    // later two reads apart (0.2 unit each).
+    const usual = planReads(look, NO_HINTS, HD, 30, 1e9)
+    const settle = usual.reads.filter((r) => r.why === 'settle')
+    expect(settle.map((r) => r.t)).toEqual([expect.closeTo(1.8, 6), expect.closeTo(10.3, 6), expect.closeTo(12.3, 6)])
+    expect(settle.map((r) => r.areas)).toEqual([[union], [[32, 32, 640, 448]], [[416, 224, 672, 448]]])
+    expect(settle[0].packed).toEqual([{ bucket: 2, areas: [union] }])
+    expect(settle.map((r) => r.units)).toEqual([1, 0.2, 0.2])
+    expect(usual.units).toBeCloseTo(2.4, 6)
+    ownCost(usual)
+
+    // Thinned to the last step (merging reads less than 5 s apart): the later two are one read over the same union, 1 unit.
+    const thin = planReads(look, NO_HINTS, HD, 30, 0.1)
+    const merged = thin.reads.filter((r) => r.why === 'settle')
+    expect(merged.map((r) => r.t)).toEqual([expect.closeTo(1.8, 6), expect.closeTo(12.3, 6)])
+    expect(merged[1].areas).toEqual([union])
+    expect(merged[1].packed).toEqual([{ bucket: 2, areas: [union] }])
+    expect(merged[1].units).toBe(1)
+    ownCost(thin)
   })
 
   it('A burst the recording ends in is read at the recording\'s last source frame, not the last analysed one: at 60 fps that is one frame later and shows more of what a scroll brings in (found end to end: a phone number coming in at the bottom edge was misread there, cut, and never covered)', () => {
