@@ -82,6 +82,104 @@ const lastToastFrame = (toasts: Toast[], seconds: number): number => {
   return last
 }
 
+/*
+ * Toasts as Windows stacks them at any display scale `s` (§6.13): 364s wide, 12s from the right edge, the bottom slot 12s
+ * above a 48s taskbar; each slides in over `slide` s (0: at once, animations off), sits at `y0` until each of its moves
+ * (to another slot, over `move` s, or at once), and slides out at `to` or vanishes. `h` its height (Windows' toasts
+ * differ: lines of text, an image, buttons).
+ */
+interface StackGeo {
+  size: { width: number; height: number }
+  s: number
+  W: number
+  X: number
+  /** The bottom slot's top for a toast `h` high, and the slots above for 104s toasts. */
+  low: (h?: number) => number
+  LOW: number
+  HIGH: number
+  TOP3: number
+}
+const stackGeo = (size: { width: number; height: number }, s: number): StackGeo => {
+  const low = (h = 104 * s): number => size.height - 48 * s - 12 * s - h
+  const LOW = low()
+  const HIGH = LOW - 8 * s - 104 * s
+  return { size, s, W: 364 * s, X: size.width - 12 * s - 364 * s, low, LOW, HIGH, TOP3: HIGH - 8 * s - 104 * s }
+}
+interface ToastSpec {
+  from: number
+  to: number
+  y0: number
+  moves?: [number, number][]
+  slide?: number
+  move?: number
+  vanish?: boolean
+  h?: number
+}
+const specToast = (g: StackGeo, sp: ToastSpec): Toast => (t) => {
+  const slide = sp.slide ?? 0.3
+  const move = sp.move ?? 0.25
+  if (t < sp.from - 1e-6 || (sp.vanish ? t >= sp.to - 1e-6 : t >= sp.to + slide - 1e-6)) return null
+  const xin = slide > 0 ? g.X + (1 - ease01((t - sp.from) / slide)) * (g.W + 12 * g.s) : g.X
+  const xout = !sp.vanish && slide > 0 && t >= sp.to - 1e-6 ? g.X + ease01((t - sp.to) / slide) * (g.W + 12 * g.s) : g.X
+  const x = Math.max(xin, xout)
+  if (x >= g.size.width) return null
+  let y = sp.y0
+  for (const [when, y1] of sp.moves ?? []) if (t >= when - 1e-6) y += (y1 - y) * (move > 0 ? ease01((t - when) / move) : 1)
+  return [x, y, Math.min(g.W, g.size.width - x), sp.h ?? 104 * g.s]
+}
+/**
+ * Toasts stacked as Windows stacks them, each at the bottom when it comes, lifting the ones showing by its height and 8s
+ * (at once with `instant`, as animations off; then each slides and vanishes at once too), and, with `closeUp`, letting
+ * them down again when it goes. Each toast: [from, to, height, vanishes].
+ */
+const liftToasts = (g: StackGeo, ts: [number, number, number, boolean][], instant: boolean, closeUp: boolean): Toast[] => {
+  const move = instant ? 0 : 0.25
+  const slide = instant ? 0 : 0.3
+  const step = (t: number, at: number): number => (move > 0 ? ease01((t - at) / move) : t >= at - 1e-6 ? 1 : 0)
+  return ts.map(([from, to, h, vanish], i) => (t: number): Box | null => {
+    if (t < from - 1e-6 || (vanish || instant ? t >= to - 1e-6 : t >= to + slide - 1e-6)) return null
+    const x = slide > 0 ? Math.max(g.X + (1 - ease01((t - from) / slide)) * (g.W + 12 * g.s), !vanish && t >= to - 1e-6 ? g.X + ease01((t - to) / slide) * (g.W + 12 * g.s) : g.X) : g.X
+    if (x >= g.size.width) return null
+    let lift = 0
+    for (const [oFrom, oTo, oH, oVanish] of ts.slice(i + 1)) {
+      if (oFrom >= to) continue
+      const gone = oVanish || instant ? oTo : oTo + slide
+      lift += (oH + 8 * g.s) * step(t, oFrom) * (closeUp && gone < to ? 1 - step(t, gone) : 1)
+    }
+    return [x, g.low(h) - lift, Math.min(g.W, g.size.width - x), h]
+  })
+}
+/** Findnotices over toasts `specs` (and `extra` changes) at 60 fps: the toast frames no notice holds, the last toast frame and the last notice's end. */
+const stackRun = (g: StackGeo, specs: ToastSpec[] | Toast[], seconds: number, extra: (t: number) => Box[] = () => []) => {
+  const toasts = specs.map((sp) => (typeof sp === 'function' ? sp : specToast(g, sp)))
+  const look = lookOf(g.size, 60, seconds, (_i, t) => {
+    const changed: Box[] = []
+    for (const at of toasts) {
+      const now = at(t)
+      const before = at(t - 2 / 60)
+      if (now && before && now.every((v, k) => Math.abs(v - before[k]) < 0.5)) continue
+      if (now) changed.push(now)
+      if (before) changed.push(before)
+    }
+    changed.push(...extra(t))
+    return { changed }
+  })
+  const found = findNotices(look, { capture: { ...screen.capture, fps: 60 } })
+  const bad: string[] = []
+  let last = 0
+  for (let k = 0; k < seconds * 60; k++) {
+    const t = Math.round((k / 60) * 1e6) / 1e6
+    toasts.forEach((at, i) => {
+      const b = at(t)
+      if (!b) return
+      last = Math.max(last, t)
+      if (!found.some((n) => t >= n.start - 1e-9 && t < n.end && inside({ x: b[0], y: b[1], w: b[2], h: b[3] }, { x: n.box[0] - 0.5, y: n.box[1] - 0.5, w: n.box[2] + 1, h: n.box[3] + 1 }))) bad.push(`${'ABCDEFGH'[i]} ${t.toFixed(3)}`)
+    })
+  }
+  return { bad, last, end: Math.max(0, ...found.map((n) => n.end)) }
+}
+const HD_GEO = stackGeo(HD, 1)
+
 /** Every input box at every input key is inside the drawn box of some output cover. */
 function everyBoxKept(input: readonly Cover[], output: readonly Cover[], slack = 0.001): boolean {
   const index = coverIndex(output)
@@ -337,6 +435,121 @@ describe('auto-blur P4: notices and found covers', () => {
       const stack = found.filter((n) => n.start < 18.3)
       expect(Math.max(...stack.map((n) => n.end)), name).toBeLessThan(18.3 + 0.6)
       expect(found.filter((n) => n.start >= 18.3), name).toEqual(findNotices(toastLook([], 120, extra), at60))
+    }
+  })
+
+  it('A pushed stack counts every toast that comes into it: one arriving while the page behind changes, or within the push, keeps the stack until it goes (found by a check: neither was counted, the stack ended at the going of the toast before, and the later toasts went uncovered, up to 6 s)', () => {
+    const g = HD_GEO
+    // A chat: a toast every 3 s, each shown 5 s (Windows' default) and pushing the one before up a slot; the page scrolls as one arrives.
+    const chat: ToastSpec[] = Array.from({ length: 8 }, (_, i) => ({ from: 10 + 3 * i, to: 15 + 3 * i, y0: g.LOW, moves: i < 7 ? ([[13 + 3 * i, g.HIGH]] as [number, number][]) : [] }))
+    for (const [a, b] of [[15.9, 16.15], [15.9, 16.3], [15.9, 16.5], [15.9, 16.9], [21.9, 22.3], [21.9, 22.9]]) {
+      const r = stackRun(g, chat, 60, (t) => (t >= a && t < b ? [[0, 0, 1920, 1032]] : []))
+      expect(r.bad, `chat, the page scrolls ${a}-${b} s`).toEqual([])
+      expect(r.end, `chat, the page scrolls ${a}-${b} s`).toBeLessThan(r.last + 0.6)
+    }
+    // A 10-14 s, pushed by B at 12 s; C arrives at 20 s and pushes B up while the page scrolls from 19.9 s; B goes at 24 s, C at 26 s.
+    for (const [size, sc] of [[HD, 1], [{ width: 2560, height: 1440 }, 1.5], [{ width: 3840, height: 2160 }, 2]] as const) {
+      const gg = stackGeo(size, sc)
+      for (const e of [20.15, 20.25, 20.3, 20.5, 21]) {
+        const r = stackRun(gg, [{ from: 10, to: 14, y0: gg.LOW, moves: [[12, gg.HIGH]] }, { from: 12, to: 24, y0: gg.LOW, moves: [[20, gg.HIGH]] }, { from: 20, to: 26, y0: gg.LOW }], 60, (t) => (t >= 19.9 && t < e ? [[0, 0, size.width, size.height - 48 * sc]] : []))
+        expect(r.bad, `${sc * 100}%, the page scrolls 19.9-${e} s`).toEqual([])
+        expect(r.end, `${sc * 100}%, the page scrolls 19.9-${e} s`).toBeLessThan(r.last + 0.6)
+      }
+    }
+    // Two arriving together: B at 12 s and C 0-0.3 s later, each pushing the toasts showing up a slot; A goes at 16 s, B at 18 s, C at 20 s.
+    for (const d of [0, 0.1, 0.2, 0.3]) {
+      const r = stackRun(g, [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [12 + d, g.TOP3]] }, { from: 12, to: 18, y0: g.LOW, moves: [[12 + d, g.HIGH]] }, { from: 12 + d, to: 20, y0: g.LOW }], 60)
+      expect(r.bad, `C ${d} s after B`).toEqual([])
+      expect(r.end, `C ${d} s after B`).toBeLessThan(r.last + 0.6)
+    }
+  })
+
+  it('Changes that are no toast going never end a pushed stack: with animations off a toast dropping at once into the slot of one closed below it, or pushing at once, into a third slot too; a toast sliding into the slot the last one leaves; a scroll bar thumb fading at the right edge after a scroll (found by a check: each was counted as a going and the stack ended with a toast on screen, up to 9 s)', () => {
+    const g = HD_GEO
+    const off = { slide: 0, move: 0, vanish: true }
+    const PAGE: Box = [0, 0, 1920, 1032]
+    const cases: [string, ToastSpec[], ((t: number) => Box[])?][] = [
+      ['animations off: B closed at 13.5 s, A drops into its slot 0.1 s later', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [13.6, g.LOW]], ...off }, { from: 12, to: 13.5, y0: g.LOW, ...off }]],
+      ['animations off: B closed at 13.5 s, A drops into its slot 0.2 s later', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [13.7, g.LOW]], ...off }, { from: 12, to: 13.5, y0: g.LOW, ...off }]],
+      ['animations off: A goes at 14 s, C pushes B up at once at 15 s', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]], ...off }, { from: 12, to: 17, y0: g.LOW, moves: [[15, g.HIGH]], ...off }, { from: 15, to: 19, y0: g.LOW, ...off }]],
+      ['animations off: C pushes A and B up at once at 14 s, the stack growing to a third slot', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [14, g.TOP3]], ...off }, { from: 12, to: 18, y0: g.LOW, moves: [[14, g.HIGH]], ...off }, { from: 14, to: 20, y0: g.LOW, ...off }]],
+      ["C slides into B's slot at 18.2 s as B slides out", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }, { from: 18.2, to: 24, y0: g.LOW }]],
+      ["C slides into B's slot at 18.3 s as B slides out", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }, { from: 18.3, to: 24, y0: g.LOW }]]
+    ]
+    // One toast left; the page scrolls 16-16.4 s, then its scroll bar thumb at the right edge fades 16.4-16.6 s; B goes at 25 s.
+    for (const thumb of [[1903, 860, 17, 100], [1900, 900, 20, 120], [1880, 820, 40, 140]] as Box[])
+      cases.push([`a scroll bar thumb ${thumb.join(',')} fading after a scroll`, [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 25, y0: g.LOW }], (t) => (t >= 16 && t < 16.4 ? [PAGE] : t >= 16.4 && t < 16.6 ? [thumb] : [])])
+    for (const [name, specs, extra] of cases) {
+      const r = stackRun(g, specs, 60, extra)
+      expect(r.bad, name).toEqual([])
+      expect(r.end, name).toBeLessThan(r.last + 0.6)
+    }
+  })
+
+  it('Two toasts going 0-0.4 s apart end a pushed stack with them on a quiet page (found by a check: two goings 0.1-0.3 s apart were one run, counted as an arrival, and the stack stayed covered 30 s more)', () => {
+    const g = HD_GEO
+    for (const d of [0, 0.1, 0.2, 0.3, 0.4]) {
+      const r = stackRun(g, [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 16 + d, y0: g.LOW }], 60)
+      expect(r.bad, `${d} s apart`).toEqual([])
+      expect(r.end, `${d} s apart`).toBeLessThan(r.last + 0.6)
+    }
+  })
+
+  it('A pushed stack follows its toasts however they differ or hide: taller ones end it when they go; a going the page hides but for its last strip ends it; two goings in one run cut by the page are each covered to their end; a toast arriving unseen with the page and pushed later keeps it; a toast sliding into the empty corner as it ends, with the page changing, is taken in; two toasts that slid in together before the push are both counted', () => {
+    const g = HD_GEO
+    const PAGE: Box = [0, 0, 1920, 1032]
+    const page = (spans: [number, number][]) => (t: number): Box[] => (spans.some(([a, b]) => t >= a && t < b) ? [PAGE] : [])
+    // Each case: every toast frame covered, and the stack ending within 0.6 s of the last toast frame unless `over` allows more.
+    const cases: [string, ToastSpec[] | Toast[], ((t: number) => Box[])?, number?][] = [
+      // Windows' toasts differ in height: a 200 px B pushes A up by its height and 8 px.
+      ['A 104 px, B 200 px', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.LOW - 208]] }, { from: 12, to: 18, y0: g.low(200), h: 200 }]],
+      ['A 160 px, B 104 px, C 160 px', [{ from: 10, to: 17, y0: g.low(160), h: 160, moves: [[12, g.low(160) - 112], [14, g.low(160) - 280]] }, { from: 12, to: 18, y0: g.LOW, moves: [[14, g.LOW - 168]] }, { from: 14, to: 19, y0: g.low(160), h: 160 }]],
+      // The page changes 0.6 s every 3 s: A's going hides in it but for its last strip at 16.3 s.
+      ["A's going hidden by the page but its last strip", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }], page(Array.from({ length: 16 }, (_, k) => [12.7 + 3 * k, 13.29 + 3 * k] as [number, number]))],
+      // A and B go 0.3 s apart in one run that a page change ends while B still slides out.
+      ['two goings in one run, the page changing as the second slides out', [{ from: 10, to: 18.4, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18.7, y0: g.LOW }], page([[18.9, 19.35]])],
+      // A and B gone by 13.6 s; C arrives at 13.9 s while the page changes 13.4-14.3 s; D pushes it up just before 18.9 s,
+      // so its push's first frame shows D's first strip alone.
+      ['a toast arriving unseen with the page, pushed later', [{ from: 10, to: 12.8, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 13.3, y0: g.LOW }, { from: 13.9, to: 21.5, y0: g.LOW, moves: [[18.8999, g.HIGH]] }, { from: 18.8999, to: 22, y0: g.LOW }], page([[13.4, 14.3]])],
+      // B goes at 16 s; D slides into the empty corner at 16.32 s while the page changes 16.34-16.58 s.
+      ['a toast sliding into the empty corner as the stack ends, the page changing', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 16, y0: g.LOW }, { from: 16.32, to: 24, y0: g.LOW }], page([[16.34, 16.58]])],
+      // A at 10 s and B at 10.2 s, pushing A up as it slides in (one appearance); C pushes both at 12 s; C's going hides in the page.
+      ['two toasts sliding in together before the push', [{ from: 10, to: 16, y0: g.LOW, moves: [[10.2, g.HIGH], [12, g.TOP3]] }, { from: 10.2, to: 18, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 20, y0: g.LOW }], page([[19.9, 20.4]])],
+      // Each of these hides the evidence a later run would give (a toast's going in a change with the page), so the count alone must hold.
+      // B goes first at 17.98 s, A at 18.25 s, in one run the page ends at 18.4 s: each going is covered to its own end.
+      ['two goings in one run, the page changing as the second still slides out', [{ from: 10, to: 18.25, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 17.98, y0: g.LOW }], page([[18.4, 19.32]])],
+      // A's going starts as its own, the page hides its middle, its end shows again: one going; B's going hides in the page.
+      ["the rest of A's going after the page is no second going", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }], page([[16.1, 16.2], [17.9, 18.5]])],
+      // C arrives at 20 s while the page changes to 20.3 s: only the last frame of its slide-in shows, a frame across the column.
+      ['the end of a slide-in after the page, its going hidden', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 24, y0: g.LOW, moves: [[20, g.HIGH]] }, { from: 20, to: 26, y0: g.LOW }], page([[19.9, 20.3], [25.9, 26.5]])],
+      // The page changes to 20.15 s: the rest of the push shows, B moving up, C's slide-in behind it.
+      ['the rest of a push after the page, its going hidden', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 24, y0: g.LOW, moves: [[20, g.HIGH]] }, { from: 20, to: 26, y0: g.LOW }], page([[19.9, 20.15], [25.9, 26.5]])],
+      // C slides into B's slot as B slides out (out and back in), and goes while the page changes.
+      ["a toast sliding into the slot the last one leaves, its going hidden", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }, { from: 18.2, to: 24, y0: g.LOW }], page([[23.9, 24.5]])],
+      // B lives 28 s; C arrives unseen with the page at 39 s, 27 s after the stack's last arrival, and goes at 45 s.
+      ['a toast arriving unseen with the page long after the last arrival', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 40, y0: g.LOW, moves: [[39, g.HIGH]] }, { from: 39, to: 45, y0: g.LOW }], page([[38.9, 39.5]])],
+      // Animations off: C pushes A and B up at once into a third slot, and vanishes while the page changes.
+      ['animations off: a push into a third slot, the last toast vanishing with the page', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [14, g.TOP3]], slide: 0, move: 0, vanish: true }, { from: 12, to: 18, y0: g.LOW, moves: [[14, g.HIGH]], slide: 0, move: 0, vanish: true }, { from: 14, to: 20, y0: g.LOW, slide: 0, move: 0, vanish: true }], page([[19.9, 20.3]])],
+      // From a randomized comparison. Animations off: B (104 px) pushes A (160 px) up, A vanishes, C pushes B up at once:
+      // a change two slots of 104 px high, not higher than A's slot, read as a toast vanishing; B and C vanish later.
+      ['animations off: toasts of 160 and 104 px', liftToasts(g, [[7.646, 15.103, 160, true], [12.064, 18.916, 104, true], [15.978, 21.277, 104, true]], true, false), page([[6.728, 7.615]])],
+      // Six toasts, two of them 0.24 s apart: a slide-in cut in two by the toasts it pushes is one arrival.
+      ['six toasts, a busy page', liftToasts(g, [[6.427, 11.405, 104, false], [9.262, 16.977, 104, false], [10.294, 17.996, 104, false], [13.177, 20.023, 104, false], [13.416, 17.209, 104, true], [17.311, 24.235, 104, false]], false, false), page([[3.937, 4.554], [8.766, 9.227], [14.902, 15.415], [18.039, 18.214], [22.994, 23.426], [25.959, 26.806], [31.828, 32.575], [35.201, 35.976], [40.53, 40.798], [42.912, 43.247], [45.272, 45.824], [50.999, 51.889], [55.831, 56.302]])],
+      // Six toasts, one 160 px: a push whose slide-in hides behind the toasts it moves holds one more.
+      // (Its last going hides in the page, so the stack lasts to its cap at the page's last change before it.)
+      ['six toasts, one 160 px, a busy page', liftToasts(g, [[5.747, 10.841, 104, true], [8.84, 12.249, 104, false], [9.176, 16.159, 160, false], [12.956, 20.571, 104, true], [13.091, 21.566, 104, true], [15.528, 18.833, 104, false]], false, false), page([[3.459, 3.773], [21.438, 21.9], [23.774, 24.68], [29.595, 29.914], [32.779, 33.65], [45.102, 46.011], [48.07, 48.464], [49.661, 50.549]]), 30],
+      // A and B slide in 0.18 s apart; C goes as D slides into its slot, A goes then too, and every later arrival and
+      // going hides in a change of the page: C's going, in the row it shares with B's counted 0.5 s before, stays B's rest.
+      ['five toasts, every later one hidden by the page', liftToasts(g, [[7.864, 15.68, 104, false], [8.037, 15.156, 104, false], [11.578, 15.665, 104, false], [15.663, 20.238, 104, false], [20.012, 26.559, 160, false]], false, false), page([[1.857, 2.197], [6.246, 6.836], [15.748, 15.993], [19.684, 20.571], [25.943, 26.855], [29.678, 30.207], [34.396, 34.669], [39.666, 40.434], [46.576, 47.267], [52.947, 53.447]]), 30],
+      // Closing up: B closed at 13.5 s, A moves down into its slot; the page changes every 10 s after A goes.
+      ['A closing up after B is closed, a busy page after', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [13.6, g.LOW]] }, { from: 12, to: 13.5, y0: g.LOW, vanish: true }], page(Array.from({ length: 4 }, (_, k) => [20 + 10 * k, 20.2 + 10 * k] as [number, number]))],
+      // C, 160 px, slides in under B and pushes it up by its height: its slide-in is cut in two by B moving; a busy page after.
+      ['a taller toast sliding in under the one it pushes, a busy page after', [{ from: 10, to: 13, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 16, y0: g.LOW, moves: [[14.7, g.LOW - 168]], vanish: true }, { from: 14.7, to: 19.5, y0: g.low(160), h: 160 }], page(Array.from({ length: 4 }, (_, k) => [21 + 10 * k, 21.2 + 10 * k] as [number, number]))]
+    ]
+    for (const [name, specs, extra, over = 0.6] of cases) {
+      const r = stackRun(g, specs, 60, extra)
+      expect(r.bad, name).toEqual([])
+      expect(r.end, name).toBeLessThan(r.last + over)
     }
   })
 

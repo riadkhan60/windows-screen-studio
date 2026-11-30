@@ -130,156 +130,316 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
 
   /**
    * A pushed stack's life (§6.13), from the push at frame `push` (`box`: the pushed toast's slot, `stack`: the slots
-   * after the push). It holds the toasts pushed into it, two at the push, and ends when the last of them goes. Its own
-   * changes (regions along its column reaching at most a slot past it) are never appearances; each run of frames with
-   * one is an event:
-   * - a going, one toast fewer: its first frame of a toast's size changes rows across the column, and no other rows
-   *   change across in the run (a toast sliding out to the right, or vanishing);
-   * - an arrival, one toast more: any other run that changes rows across (a toast sliding in, a push, the stack growing
-   *   a slot or closing up, the last erring on the side of covering);
-   * - a run of a toast's size that changes no row across (a widget behind the corner) only lasts the stack to it; a
-   *   smaller one (a badge, the pointer) is nothing.
-   * A change across the stack's rows that is one region with the page may be a toast's going (clicked as its app opens,
-   * or sliding out while the page scrolls) or the page behind it, so it never ends the stack: the stack lasts to it and
-   * the SLIDE_S after while its tiles change, and the rest of a toast sliding out right after it (at the right edge,
-   * narrowing, one toast high) is that going, unless a going counted just before started its own. A toast lives LIFE[1]
-   * at most, so LIFE[1] after the last arrival every toast has gone: the stack ends at its last change that could be a
-   * going (then, when none came since). One the recording ends before is covered to the end. Returns when it ends and
-   * its box, and marks its own regions used.
+   * after the push, `toasts`: the toasts it holds then, two, or three when the one pushed was two that slid in
+   * together). It counts the toasts it holds and ends when the last of them goes. Its own changes (regions along its
+   * column reaching at most a slot past it) are never appearances. In each run of frames with one, the changed rows of
+   * its column are followed by their left and right columns: next rows whose left columns are within two are one strip,
+   * and a strip goes on in the next frame's strip that overlaps it most (a track). A track two rows high or more is a
+   * toast's when its change reaches the column's right edge in each frame (toasts sit at the edge and slide through
+   * it); toasts differ in height (lines of text, an image, buttons), so a slide is one at any height:
+   * - its left column moving right is a toast sliding out, one fewer; so is one frame across the column a slot high (a
+   *   toast vanishing), and one narrow frame at the edge right after a change with the page (the end of a slide-out in
+   *   it); never the rest of a going counted within SLIDE_S before that shares two of its rows;
+   * - its left column moving left is a toast sliding in, one more (one a run: a slide-in cut in two by the toast it
+   *   pushes is one); out and back in is a going and an arrival; both ways otherwise, one more;
+   * - across the column while its rows move by two or more, a toast moving: towards the way the stack grows a push, one
+   *   more unless its run shows the slide-in, else closing up, none; sliding in while its rows move is a push;
+   * - one frame across the column higher than a slot (a push or a close-up with animations off, or a taller toast
+   *   vanishing) is one more, and so is one right after a change with the page (it may end a slide-in).
+   * A change across the stack's rows that is one region with the page may be a toast's going or arrival (clicked as its
+   * app opens, or sliding while the page scrolls) or the page behind it, so it never ends the stack: it may be its last
+   * going. A count can still miss a toast: one that came in such a change, two that slid in together, one appearing at
+   * once (animations off: it looks like one vanishing). So when the count reaches zero, and LIFE[1] after the last
+   * arrival, the stack goes on when, within LIFE[1] after the last change that could have brought a toast (the push, a
+   * run with an arrival, a change with the page), a later run of its own shows a toast still there (sliding out,
+   * vanishing or moving between slots) before any slides into the empty corner, or one slides into it within LIFE[0]
+   * (taken in: a page change at its arrival would lose it as a notice). Else it ends at its last going, each going
+   * covered to its own slide-out's end; LIFE[1] after its last arrival every toast has gone, and it ends at its last
+   * change that could be a going, or then when none came since the push. One the recording ends before is covered to
+   * the end. Returns when it ends and its box, and marks its own regions used.
    */
-  const stackLife = (push: number, box: TileBox, stack: TileBox): { until: number; box: TileBox } => {
+  const stackLife = (push: number, box: TileBox, stack: TileBox, toasts: number): { until: number; box: TileBox } => {
     const slot = box.r1 - box.r0 + 1
     const width = box.c1 - box.c0 + 1
     /** A toast's size of change: half a slot's tiles. */
     const toastSize = GONE * slot * width
     const own = (g: TileBox, s: TileBox): boolean => alongStack(g, s) && s.r0 - g.r0 <= slot && g.r1 - s.r1 <= slot
-    /**
-     * Frame `k`'s changed tiles in the stack's columns over rows r0..r1 (of `regs` only, or of any region): how many,
-     * the rows changed across, and the box of them (its left column, whether it reaches the column's right edge).
-     */
-    const across = (k: number, r0: number, r1: number, regs: TileBox[] | null) => {
-      let tiles = 0
-      const changedRows: number[] = []
-      const b = { c0: cols, r0: rows, c1: -1, r1: -1 }
-      for (let r = Math.max(0, r0); r <= Math.min(rows - 1, r1); r++) {
+    /** Whether frame `k` changes two or more of the stack's rows across as one region with the page (not all of `over` its own). */
+    const withPage = (k: number, over: TileBox[], mine: TileBox[], s: TileBox): boolean => {
+      if (mine.length === over.length) return false
+      let across = 0
+      for (let r = s.r0; r <= s.r1; r++) {
         let c = 0
-        for (let col = box.c0; col <= box.c1; col++)
-          if (tileChanged(frames[k], r * cols + col) && (!regs || regs.some((g) => g.r0 <= r && r <= g.r1 && g.c0 <= col && col <= g.c1))) {
-            c++
-            b.c0 = Math.min(b.c0, col)
-            b.c1 = Math.max(b.c1, col)
-            b.r0 = Math.min(b.r0, r)
-            b.r1 = Math.max(b.r1, r)
-          }
-        tiles += c
-        if (c >= ACROSS * width) changedRows.push(r)
+        for (let col = box.c0; col <= box.c1; col++) if (tileChanged(frames[k], r * cols + col)) c++
+        if (c >= ACROSS * width) across++
       }
-      return { tiles, rows: changedRows, box: b }
+      return across >= 2
     }
-    interface Run {
-      start: number
-      end: number
-      /** It changed a toast's size of the stack in a frame; the rows changed across in the first such frame. */
-      sized: boolean
-      first: number[]
-      /** The rows changed across in any of its frames. */
-      lo: number
-      hi: number
-      grew: boolean
-      push: boolean
-      /** Every frame's change reaches the column's right edge; the left column of the first and of the last; the rows of all. */
-      edge: boolean
-      left0: number
-      left1: number
-      r0: number
-      r1: number
-      /** The rows of the toast that went, when it was a going. */
-      went: [number, number]
+    /** Frame `k`'s changes of its own (of `mine`) in the stack's columns: each changed row's left and right columns, and how many tiles. */
+    interface Shot {
+      k: number
+      left: Map<number, number>
+      right: Map<number, number>
+      tiles: number
     }
+    const shot = (k: number, mine: TileBox[]): Shot => {
+      const left = new Map<number, number>()
+      const right = new Map<number, number>()
+      let tiles = 0
+      for (let r = Math.max(0, Math.min(...mine.map((g) => g.r0))); r <= Math.min(rows - 1, Math.max(...mine.map((g) => g.r1))); r++)
+        for (let col = box.c0; col <= box.c1; col++)
+          if (tileChanged(frames[k], r * cols + col) && mine.some((g) => g.r0 <= r && r <= g.r1 && g.c0 <= col && col <= g.c1)) {
+            tiles++
+            if (!left.has(r)) left.set(r, col)
+            right.set(r, col)
+          }
+      return { k, left, right, tiles }
+    }
+    /** A track: from its first shot of the run, its rows and left and right columns in each shot. */
+    interface Track {
+      from: number
+      r0: number[]
+      r1: number[]
+      left: number[]
+      right: number[]
+    }
+    const tracksOf = (list: readonly Shot[]): Track[] => {
+      const all: Track[] = []
+      let live: Track[] = []
+      list.forEach((s, i) => {
+        const groups: { r0: number; r1: number; left: number; right: number }[] = []
+        for (const r of [...s.left.keys()].sort((a, b) => a - b)) {
+          const l = s.left.get(r)!
+          const g = groups[groups.length - 1]
+          if (g && r === g.r1 + 1 && Math.abs(l - s.left.get(g.r1)!) <= 2) {
+            g.r1 = r
+            g.left = Math.min(g.left, l)
+            g.right = Math.max(g.right, s.right.get(r)!)
+          } else groups.push({ r0: r, r1: r, left: l, right: s.right.get(r)! })
+        }
+        const pairs: { g: number; t: Track; o: number }[] = []
+        groups.forEach((g, gi) => {
+          for (const t of live) {
+            const o = Math.min(g.r1, t.r1[t.r1.length - 1]) - Math.max(g.r0, t.r0[t.r0.length - 1]) + 1
+            if (o > 0) pairs.push({ g: gi, t, o })
+          }
+        })
+        pairs.sort((a, b) => b.o - a.o)
+        const took = new Set<number>()
+        const next: Track[] = []
+        for (const p of pairs) {
+          if (took.has(p.g) || next.includes(p.t)) continue
+          took.add(p.g)
+          p.t.r0.push(groups[p.g].r0)
+          p.t.r1.push(groups[p.g].r1)
+          p.t.left.push(groups[p.g].left)
+          p.t.right.push(groups[p.g].right)
+          next.push(p.t)
+        }
+        groups.forEach((g, gi) => {
+          if (took.has(gi)) return
+          const t: Track = { from: i, r0: [g.r0], r1: [g.r1], left: [g.left], right: [g.right] }
+          all.push(t)
+          next.push(t)
+        })
+        live = next
+      })
+      return all
+    }
+    type Kind = 'small' | 'other' | 'out' | 'in' | 'v' | 'mixed' | 'still' | 'push' | 'close' | 'jump' | 'flash'
+    /** The stack grows up (Windows' toasts above the taskbar, the newest at the bottom) or down (the newest at the top). */
+    const upward = stack.r0 < box.r0 || stack.r1 <= box.r1
+    /**
+     * What a track is. A toast's: two rows high or more, and its change reaches the column's right edge in each frame
+     * (toasts sit at the edge and slide through it), or spans the column in each frame (a toast moving or vanishing).
+     * Toasts differ in height (lines of text, an image, buttons), so a slide is a slide at any height.
+     */
+    const kindOf = (t: Track): Kind => {
+      const high = Math.max(...t.r1.map((r, i) => r - t.r0[i] + 1))
+      if (high < 2) return 'small'
+      const edge = t.right.every((c) => c >= box.c1 - 1)
+      const across = edge && t.left.every((c) => c <= box.c0 + 2)
+      if (t.left.length === 1) return across ? (high > slot + 1 ? 'jump' : 'flash') : edge ? 'still' : 'other'
+      const drifts = Math.max(...t.r0) - Math.min(...t.r0) >= 2 || Math.max(...t.r1) - Math.min(...t.r1) >= 2
+      if (across && drifts) {
+        // A toast moving: towards the way the stack grows a push (the far edge goes on), else closing up.
+        const on = upward ? t.r0[0] - Math.min(...t.r0) : Math.max(...t.r1) - t.r1[0]
+        return on >= 2 ? 'push' : 'close'
+      }
+      if (!edge) return 'other'
+      let turns = ''
+      for (let i = 1; i < t.left.length; i++) {
+        const d = t.left[i] - t.left[i - 1]
+        const ch = d > 0 ? '+' : d < 0 ? '-' : ''
+        if (ch && !turns.endsWith(ch)) turns += ch
+      }
+      // Sliding in while its rows move: the toast arriving and the one it pushes (its first strip shows before the push).
+      if (turns === '-' && drifts) return 'push'
+      return turns === '+' ? 'out' : turns === '-' ? 'in' : turns === '+-' ? 'v' : turns === '' ? 'still' : 'mixed'
+    }
+    /** The goings counted: the frame each started sliding out or vanished, and its rows. */
+    const counted: { k: number; r0: number; r1: number }[] = []
+    /**
+     * Whether a toast sliding out from frame `k` in rows r0..r1 is the rest of a going counted within SLIDE_S before: two
+     * or more of its rows (two toasts in slots next to each other share a row of tiles; sharing more, a second going so
+     * close is counted as the first's rest, which errs on the side of covering).
+     */
+    const rest = (k: number, r0: number, r1: number): boolean => counted.some((g) => g.k <= k && frames[k].t - frames[g.k].t <= SLIDE_S && Math.min(r1, g.r1) - Math.max(r0, g.r0) + 1 >= 2)
     let box2 = stack
-    let held = 2
+    let held = toasts
+    /** The first frame of the last arrival (the cap's clock), and the last frame of the last change that could be a going. */
     let arrival = push
     let lastGoing = push
-    /** A going, or a change that could be one, since the last arrival. */
-    let goneSince = false
-    /** The last frame of a change with the page that could be a going: its toast slides out for SLIDE_S after. */
+    /** The last frame of a change with the page across the stack's rows: a toast may have gone or come unseen in it. */
     let maybe = -1
-    /** The first frame of the last going counted. */
-    let counted = -1
-    let run: Run | null = null
+    /**
+     * The last frame a toast may have come in that the count missed: the push or a run with an arrival (two may have come
+     * in it), or a change with the page.
+     */
+    let unseen = push
+    let list: Shot[] = []
     const at = (k: number): number => (k + 1 < n ? frames[k + 1].t : end)
-    /** Ends a run of own changes: true when it was the last toast's going. */
-    const close = (e: Run): boolean => {
-      if (e.push) return false
-      // A going: a toast's size changed across in its first frame and nowhere else across; or, within SLIDE_S of a change
-      // with the page that could be a going, the rest of that toast sliding out (at the right edge, narrowing, one toast
-      // high), unless it is the rest of a going already counted, which started its own within SLIDE_S before.
-      const across1 = e.sized && !e.grew && e.first.length >= 2 && e.lo >= e.first[0] - 1 && e.hi <= e.first[e.first.length - 1] + 1
-      const within = (a: number, b: number): boolean => a >= 0 && frames[b].t - frames[a].t <= SLIDE_S
-      const tail = within(maybe, e.start) && !within(counted, e.start) && e.edge && e.left1 >= e.left0 && e.r1 - e.r0 <= slot
-      if (across1 || tail) {
-        e.went = across1 ? [e.first[0], e.first[e.first.length - 1]] : [e.r0, e.r1]
-        lastGoing = Math.max(lastGoing, e.end)
-        goneSince = true
-        counted = e.start
-        return --held <= 0
+    /**
+     * Ends a run of own changes (its shots `list`, from frame `start` to `stop`): counts its toasts going and arriving.
+     * Returns the goings it counted (each one's first frame and rows) when it was the last toast's going, else null.
+     */
+    const close = (start: number, stop: number, isPush: boolean): { k: number; r0: number; r1: number }[] | null => {
+      if (isPush) {
+        // The toasts pushed (one, or two that slid in together) and the one that pushed them.
+        held = toasts
+        return null
       }
-      if (!e.sized) return false
-      lastGoing = Math.max(lastGoing, e.end)
-      if (e.lo > e.hi) return false
-      held++
-      arrival = e.start
-      goneSince = false
-      return false
+      const afterPage = maybe >= 0 && maybe < start && frames[start].t - frames[maybe].t <= SLIDE_S
+      let goings = 0
+      let arrivals = 0
+      let slides = 0
+      let moves = 0
+      let toastly = false
+      const went: { k: number; r0: number; r1: number }[] = []
+      const going = (k: number, r0: number, r1: number): void => {
+        goings++
+        went.push({ k, r0, r1 })
+        counted.push({ k, r0, r1 })
+      }
+      for (const t of tracksOf(list)) {
+        const kind = kindOf(t)
+        if (kind === 'small' || kind === 'other') continue
+        toastly = true
+        const k = list[t.from].k
+        const r0 = Math.min(...t.r0)
+        const r1 = Math.max(...t.r1)
+        if (kind === 'out' || kind === 'v' || (kind === 'still' && afterPage && t.from === 0 && t.left.length === 1)) {
+          // Sliding out; or, right after a change with the page, the last strip of a toast that slid out in it.
+          if (!rest(k, r0, r1)) going(k, r0, r1)
+          if (kind === 'v') slides++
+        } else if (kind === 'in') slides++
+        else if (kind === 'flash') {
+          if (afterPage) arrivals++
+          else going(k, r0, r1)
+        } else if (kind === 'mixed') arrivals++
+        else if (kind === 'push') moves++
+        // Two slots at once: a push or a close-up with animations off (a taller toast vanishing looks the same).
+        else if (kind === 'jump') arrivals++
+      }
+      // One toast slides in at a time: a slide-in cut in two by the toast it pushes is one; a second one in the same run
+      // (two arriving together) may be missed, so it marks the run.
+      arrivals += Math.min(1, slides) + (moves && !slides ? 1 : 0)
+      if (toastly || list.some((s) => s.tiles >= toastSize)) lastGoing = Math.max(lastGoing, stop)
+      if (arrivals) {
+        arrival = start
+        unseen = Math.max(unseen, start)
+      }
+      held += arrivals - goings
+      return went.length && held <= 0 ? went : null
     }
-    /** When the last toast's going ends: its slide-out, the frames of SLIDE_S while its rows still change, whatever region. */
-    const goingEnd = (e: Run): number => {
-      const rowsOf: TileBox = { c0: box.c0, r0: e.went[0], c1: box.c1, r1: e.went[1] }
-      let last = e.end
-      for (let k = e.start; k < n && frames[k].t - frames[e.start].t <= SLIDE_S; k++) if (count(k, rowsOf) > 0) last = Math.max(last, k)
+    /**
+     * Whether the stack goes on after frame `k`, where its count reached zero or its cap: a run of its own within LIFE[1]
+     * after `unseen` shows a toast there (held one), or one sliding into the empty corner within LIFE[0] (held none: its
+     * run counts it), before any toast slides into the corner later. Returns the toasts held and the arrival's frame, or
+     * null. Marks nothing.
+     */
+    const goesOn = (k: number): { from: number; held: number } | null => {
+      const now = k < n ? frames[k].t : end
+      if (frames[unseen].t + LIFE[1] <= now) return null
+      const until = frames[unseen].t + LIFE[1]
+      let found: Shot[] = []
+      /** A toast still there (one), or one sliding into the empty corner within LIFE[0] (none yet: its run counts it); else whether to stop. */
+      const verdict = (): number | 'none' | null => {
+        let slid = false
+        for (const t of tracksOf(found)) {
+          const kind = kindOf(t)
+          if (kind === 'push' || kind === 'close' || kind === 'jump' || kind === 'v' || kind === 'flash' || (kind === 'out' && !rest(found[t.from].k, Math.min(...t.r0), Math.max(...t.r1)))) return 1
+          if (kind === 'in') slid = true
+        }
+        if (!slid) return null
+        return frames[found[0].k].t - now <= LIFE[0] ? 0 : 'none'
+      }
+      for (let j = k; j < n && frames[j].t <= until; j++) {
+        const over = touching(j, box2)
+        const mine = over.filter((g) => own(g, box2))
+        if (mine.length) {
+          found.push(shot(j, mine))
+          continue
+        }
+        if (!found.length) continue
+        const v = verdict()
+        if (v === 'none') return null
+        if (v !== null) return { from: unseen, held: v }
+        found = []
+      }
+      if (found.length) {
+        const v = verdict()
+        if (v === 'none') return null
+        if (v !== null) return { from: unseen, held: v }
+      }
+      return null
+    }
+    /** When the last toasts' goings end: each one's slide-out, the frames of SLIDE_S from its start while its rows still change, whatever region. */
+    const goingEnd = (stop: number, went: { k: number; r0: number; r1: number }[]): number => {
+      let last = stop
+      for (const g of went) {
+        const rowsOf: TileBox = { c0: box.c0, r0: g.r0, c1: box.c1, r1: g.r1 }
+        for (let k = g.k; k < n && frames[k].t - frames[g.k].t <= SLIDE_S; k++) if (count(k, rowsOf) > 0) last = Math.max(last, k)
+      }
       return at(last)
     }
+    let start = -1
     for (let k = push; k < n; k++) {
-      if (!run && frames[k].t - frames[arrival].t > LIFE[1]) return { until: goneSince ? at(lastGoing) : frames[k].t, box: box2 }
+      if (!list.length && frames[k].t - frames[arrival].t > LIFE[1]) {
+        const on = goesOn(k)
+        if (!on) return { until: lastGoing > push ? at(lastGoing) : frames[k].t, box: box2 }
+        held = Math.max(held, on.held)
+        arrival = on.from
+      }
       const over = touching(k, box2)
       const mine = over.filter((g) => own(g, box2))
-      if (mine.length < over.length && across(k, box2.r0, box2.r1, null).rows.length >= 2) {
-        lastGoing = maybe = k
-        goneSince = true
-      } else if (maybe >= 0 && frames[k].t - frames[maybe].t <= SLIDE_S && count(k, box2) > 0) lastGoing = k
+      if (withPage(k, over, mine, box2)) lastGoing = maybe = unseen = k
       if (!mine.length) {
-        if (run) {
-          const e: Run = run
-          run = null
-          if (close(e)) return { until: goingEnd(e), box: box2 }
+        if (list.length) {
+          const stop = list[list.length - 1].k
+          const went = close(start, stop, start === push)
+          list = []
+          if (went) {
+            const on = goesOn(k)
+            if (!on) return { until: goingEnd(stop, went), box: box2 }
+            held = on.held
+            arrival = on.from
+          }
         }
         continue
       }
-      const before = box2
+      if (!list.length) start = k
       for (const g of mine) {
         used.add(`${k}:${g.c0}:${g.r0}`)
         box2 = joined(box2, g)
       }
-      const a = across(k, Math.min(...mine.map((g) => g.r0)), Math.max(...mine.map((g) => g.r1)), mine)
-      if (!run) run = { start: k, end: k, sized: false, first: [], lo: rows, hi: -1, grew: false, push: k === push, edge: true, left0: a.box.c0, left1: a.box.c0, r0: rows, r1: -1, went: [0, -1] }
-      run.end = k
-      run.grew ||= 2 * (before.r0 - box2.r0) >= slot || 2 * (box2.r1 - before.r1) >= slot
-      if (!run.sized && a.tiles >= toastSize) {
-        run.sized = true
-        run.first = a.rows
-      }
-      for (const r of a.rows) {
-        run.lo = Math.min(run.lo, r)
-        run.hi = Math.max(run.hi, r)
-      }
-      run.edge &&= a.box.c1 === box.c1
-      run.left1 = a.box.c0
-      if (a.box.r1 >= 0) {
-        run.r0 = Math.min(run.r0, a.box.r0)
-        run.r1 = Math.max(run.r1, a.box.r1)
-      }
+      list.push(shot(k, mine))
     }
-    if (run && close(run)) return { until: goingEnd(run), box: box2 }
+    if (list.length) {
+      const stop = list[list.length - 1].k
+      const went = close(start, stop, start === push)
+      if (went && !goesOn(n)) return { until: goingEnd(stop, went), box: box2 }
+    }
     return { until: end, box: box2 }
   }
 
@@ -342,7 +502,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (stack) {
         // Pushed: the toast moved to the slot beside and the next one took its slot; neither went. The stack
         // is covered over every slot it reaches, from the push until the last toast it holds goes.
-        const life = stackLife(gone, box, stack)
+        // Two slid in together when one pushed the other while they slid in: the appearance grew by half a toast's height.
+        const life = stackLife(gone, box, stack, 2 * (tb.r0 - box.r0 + box.r1 - tb.r1) >= tb.r1 - tb.r0 + 1 ? 3 : 2)
         if (life.until - frames[i].t < LIFE[0]) continue
         for (let k2 = i; k2 < j; k2++) used.add(`${k2}:${box.c0}:${box.r0}`)
         for (const s of slid) used.add(s)
