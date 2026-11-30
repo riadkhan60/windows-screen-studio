@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { maskedSegments } from '../src/shared/captions/cleanup'
 import { MAX_BLEEPS } from '../src/shared/captions/studioData'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from '../src/shared/privacy/coverData'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
@@ -522,7 +523,10 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       { words: 'mi código es cuatro ocho dos nueve… uno tres y luego presiono enter', expect: ['code: cuatro ocho dos nueve… uno tres'] },
       // An ellipsis before a word starting a sentence with a capital letter is that sentence's end.
       { words: 'my PIN is four eight two nine… Two more steps.', expect: ['code: four eight two nine…'] },
-      { words: 'the code is four... eight... two... nine... Two more steps.', expect: ['code: four... eight... two... nine...'] }
+      // Unless it ends a dictation (stops between digits said one by one, whatever follows them): the words cannot tell
+      // its last digit from the next sentence's number word, so the run is whole and both readings are its forms, as
+      // with full stops ("four. eight. two. nine. Two more steps.", below).
+      { words: 'the code is four... eight... two... nine... Two more steps.', expect: ['code: four... eight... two... nine... Two'] }
     ]
     for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
     for (const [words, typed] of [
@@ -535,10 +539,30 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     }
   })
 
+  it('a code dictated digit by digit with ellipses stays whole when its last stop is a full stop or an ellipsis before a capital and the speech goes on: every digit is bleeped and masked in the captions, and its typed copies are masked (found by a check: only stops written as a sentence end counted toward the series, so an ellipsis dictation lost its last digits, heard in every export)', () => {
+    for (const [words, hit, last, typed] of [
+      ['the code is four... eight... two... nine... one... Three and then press enter', 'code: four... eight... two... nine... one... Three', 'Three', 'Code 482913'],
+      ['the code is four… eight… two… nine… one… Three, then tap verify', 'code: four… eight… two… nine… one… Three,', 'Three,', 'Code 482913'],
+      ['the code is four... eight... two... nine... one. Three and then press enter', 'code: four... eight... two... nine... one. Three', 'Three', 'Code 482913'],
+      ['the code is 4... 8... 2... 9... 1. 3 and then press enter', 'code: 4... 8... 2... 9... 1. 3', '3', 'Code 482913'],
+      ['my PIN is one... nine... one... zero... nine. Three then tap verify', 'code: one... nine... one... zero... nine. Three', 'Three', 'PIN 191093'],
+      ['the code is four... three... two... one... Five and then press enter', 'code: four... three... two... one... Five', 'Five', 'Code 43215'],
+      ['mi PIN es cuatro… ocho… dos… nueve… uno… Tres y luego presiono enter', 'code: cuatro… ocho… dos… nueve… uno… Tres', 'Tres', 'PIN 482913']
+    ] as const) {
+      expect(kinds(words), words).toEqual([hit])
+      const { project, forms } = formsOf(words)
+      const word = project.transcript!.segments[0].words!.find((w) => w.text === last)!
+      expect(project.bleeps!.some((b) => b.start <= word.start && b.end >= word.end), `${last} bleeped in "${words}"`).toBe(true)
+      expect(maskedSegments(project.transcript!.segments, project.bleeps)[0].text, words).not.toContain(last.replace(/[,.]$/, ''))
+      expect(maskPrivate(typed, forms), `${typed} after "${words}"`).toBe(typed.replace(/\d/g, '•'))
+    }
+  })
+
   it('a number said that reads two ways has the digit forms of both, so its typed copies are masked either way: a dictation that the next sentence\'s number word joins, a number a caption with no full stop runs on into the next sentence, a code said twice in a row (found by a check: only the digits of the whole run were its form, so "Code 4829" typed stayed unmasked)', () => {
     // Whole runs, bleeped whole (one more word muted costs little): the digits of the run and of the stretch before its last sentence end or new caption.
     for (const [words, hit, whole, before, typed] of [
       ['the code is four. eight. two. nine. Two more steps.', 'code: four. eight. two. nine. Two', '48292', '4829', ['Code 4829', 'PIN 4 8 2 9', 'Code 48292']],
+      ['the code is four... eight... two... nine... Two more steps.', 'code: four... eight... two... nine... Two', '48292', '4829', ['Code 4829', 'PIN 4 8 2 9', 'Code 48292']],
       ['my PIN is four. eight. two. nine. One more thing.', 'code: four. eight. two. nine. One', '48291', '4829', ['PIN 4829']],
       ['the code is 4. 8. 2. 9. 2 more steps.', 'code: 4. 8. 2. 9. 2', '48292', '4829', ['Code 4829']],
       ['আমার পিন চার। আট। দুই। নয়। দুই ধাপ বাকি।', 'code: চার। আট। দুই। নয়। দুই', '48292', '4829', ['PIN 4829', 'পিন ৪৮২৯']],

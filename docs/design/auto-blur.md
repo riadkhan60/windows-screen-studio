@@ -2930,14 +2930,18 @@ just made (decision 11).
   or `।` on the word before it, or `…` before a word starting a sentence with a capital letter: Whisper
   writes an ellipsis for a hesitation too) of a run that goes on in words after it, in that sentence
   ("four eight two nine. Two more steps": the word that ends the run, past fillers, comes in the same
-  sentence and caption within 2 s and says no number), unless it is one of two or more such ends
-  between digits said one by one. Any other break is a pause inside one number, whatever is said after
-  it: an ellipsis before anything but a capital ("my PIN is four eight two nine… one three and then I
-  press enter", "the code is 4829... 1234 and press enter" is one code), a new caption alone, which its
-  12-word limit or a 0.7 s pause cut mid-number ("the code is four eight two || nine", "my PIN is four
-  eight two nine one || three and then I press enter", "pay with 4917 6123 4567 eight nine zero ||
-  four"), full stops or ellipses between digits said one by one, as Whisper writes a slow dictation
-  ("four. eight. two. nine. one. three and then press enter", "four… eight… two… nine"), a full stop
+  sentence and caption within 2 s and says no number), unless it is one of two or more stops between
+  digits said one by one (full stops or ellipses, whatever follows them). Any other break is a pause
+  inside one number, whatever is said after it: an ellipsis before anything but a capital ("my PIN is
+  four eight two nine… one three and then I press enter", "the code is 4829... 1234 and press enter" is
+  one code), a new caption alone, which its 12-word limit or a 0.7 s pause cut mid-number ("the code is
+  four eight two || nine", "my PIN is four eight two nine one || three and then I press enter", "pay
+  with 4917 6123 4567 eight nine zero || four"), full stops or ellipses between digits said one by one,
+  as Whisper writes a slow dictation, whatever follows them, since its last digit word may start with a
+  capital ("four. eight. two. nine. one. three and then press enter", "four… eight… two… nine",
+  "four... eight... two... nine... one... Three and then press enter": the words cannot tell that
+  "Three" from the next sentence's number word, which joins the number and is bleeped with it, so
+  "four... eight... two... nine... Two more steps" has both readings as forms, §7.3), a full stop
   before a number's last group with nothing said after it ("the code is 4829. 1234." is one code, so
   "Code 4829 1234" typed is masked; "four eight two nine. || One three."). Whisper writes a sentence's
   end, so a new caption with none before a number word is a pause too, the word bleeped with the number
@@ -2952,8 +2956,11 @@ just made (decision 11).
   case, its last digits were cut off, neither bleeped nor masked ("my PIN is four eight two nine one ||
   three and then I press enter" gave 48291); then one ellipsis inside the number, read as such an end,
   cut it too ("… nine… one three and then I press enter" gave 4829, "4829... 1234 and press enter" two
-  codes, and "Code 4829 1234" typed went unmasked). A clause end between numbers said in words is a
-  pause inside one number ("চার আট দুই নয়, এক তিন", test 131). One between numbers written in digits,
+  codes, and "Code 4829 1234" typed went unmasked); then, with only the stops written as a sentence end
+  counting toward a dictation, one written with ellipses whose last stop was a full stop or an ellipsis
+  before a capital lost its last digits again ("four... eight... two... nine... one... Three and then
+  press enter" gave 48291, its "Three" heard in every export). A clause end between numbers said in
+  words is a pause inside one number ("চার আট দুই নয়, এক তিন", test 131). One between numbers written in digits,
   or a break between them that is no strong one, is a grouping pause ("4829, 1234" is one code) or
   parts a list: a stretch holding one is never cut out of the run there, so no part of "the colour code
   is 255, 128, 0" is a code. So finding 10's card split by a full stop or a new caption stays whole,

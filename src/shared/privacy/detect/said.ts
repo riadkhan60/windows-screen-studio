@@ -242,8 +242,16 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
         }
         return false
       }
-      /** A written sentence end between digits said one by one. */
-      const oneByOne = (k: number): boolean => written(k) && r.tokens[k - 1].length === 1 && r.tokens[k].length === 1
+      /**
+       * A stop written between digits said one by one: a full stop, or an ellipsis whatever follows it (on the word that
+       * ends the token before, or a filler after). Whisper writes a slow dictation either way, and a dictation's last
+       * digit word may start with a capital ("four... eight... two... nine... one... Three and then press enter").
+       */
+      const oneByOne = (k: number): boolean => {
+        if (r.tokens[k - 1].length !== 1 || r.tokens[k].length !== 1) return false
+        for (let w = r.spans[k - 1][1]; w < r.spans[k][0]; w++) if (SENTENCE_STOP.test(words[w].text.trim())) return true
+        return false
+      }
       const dictated = oneByOne(lastBreak) && r.breaks.filter(oneByOne).length >= 2
       const prose = written(lastBreak) && !dictated && goesOnInWords(r)
       const strong = r.breaks.filter((k) => r.spelled[k - 1] !== r.spelled[k] || (prose && k === lastBreak))
