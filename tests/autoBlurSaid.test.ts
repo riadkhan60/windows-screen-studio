@@ -528,4 +528,31 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       for (const t of typed) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/\d/g, '•'))
     }
   })
+
+  it('a number said that reads two ways has the digit forms of both, so its typed copies are masked either way: a dictation that the next sentence\'s number word joins, a number a caption with no full stop runs on into the next sentence, a code said twice in a row (found by a check: only the digits of the whole run were its form, so "Code 4829" typed stayed unmasked)', () => {
+    // Whole runs, bleeped whole (one more word muted costs little): the digits of the run and of the stretch before its last sentence end or new caption.
+    for (const [words, hit, whole, before, typed] of [
+      ['the code is four. eight. two. nine. Two more steps.', 'code: four. eight. two. nine. Two', '48292', '4829', ['Code 4829', 'PIN 4 8 2 9', 'Code 48292']],
+      ['my PIN is four. eight. two. nine. One more thing.', 'code: four. eight. two. nine. One', '48291', '4829', ['PIN 4829']],
+      ['the code is 4. 8. 2. 9. 2 more steps.', 'code: 4. 8. 2. 9. 2', '48292', '4829', ['Code 4829']],
+      ['আমার পিন চার। আট। দুই। নয়। দুই ধাপ বাকি।', 'code: চার। আট। দুই। নয়। দুই', '48292', '4829', ['PIN 4829', 'পিন ৪৮২৯']],
+      ['your code is four eight two nine one three || ten minutes later it expired', 'code: four eight two nine one three ten', '48291310', '482913', ['Code 482913']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([hit])
+      const forms = formsOf(words).forms!
+      expect(forms.digits, words).toEqual(expect.arrayContaining([whole, before]))
+      for (const t of typed) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/[0-9০-৯]/g, '•'))
+    }
+    // A code said twice in a row, which the rules read as one number: each saying's digits too.
+    for (const words of ['my PIN is 48 29, 48 29', 'my PIN is forty eight twenty nine, forty eight twenty nine', 'the code is 4829, 4829 and press enter', 'my PIN is 48 29. 48 29.', "my PIN is 48 29 || 48 29 and that's it"]) {
+      const forms = formsOf(words).forms!
+      expect(forms.digits, words).toEqual(expect.arrayContaining(['48294829', '4829']))
+      for (const t of ['PIN 4829', 'PIN 48 29', 'Code 4829-4829']) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/\d/g, '•'))
+    }
+    // A chapter named from the speech before Find leaves Flown masked.
+    const dictated = formsOf('the code is four. eight. two. nine. Two more steps.')
+    expect(privateView({ ...dictated.project, chapters: [{ id: 'c', t: 0, title: 'Code 4829' }] }).chapters![0].title).toBe('Code ••••')
+    // A reading of fewer than 4 digits is no form of its own (it would mask a page number).
+    expect(formsOf('my PIN is four eight two || nine one three').forms!.digits).not.toContain('482')
+  })
 })

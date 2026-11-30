@@ -3018,6 +3018,14 @@ for each group of private bleeps, **from the hit's own words, never from the pad
   `saidDigits.ts`: fillers inside it, "oh" and "o" inside it, "double" and "triple", every language's
   number words), so every number the rules find has its digit form and its typed copies are masked
   ("two one three, um, three seven three …" gives `2133734253`; second review, finding [18]).
+- **A number that reads two ways has both readings' digit forms** (`runReadingsOf`), each of 4 digits or
+  more: the stretch before its last sentence end or new caption, as the next sentence may start with a
+  number word that the rules take for the number's last digit and bleep with it ("Four. Eight. Two. Nine.
+  Two more steps" gives `48292` and `4829`, "four eight two nine one three || ten minutes later" gives
+  `48291310` and `482913`), and each saying of a number said twice in a row, which the rules read as one
+  ("48 29, 48 29" gives `48294829` and `4829`). So a typed copy is masked however the number reads. Found
+  by a check: only the whole run's digits were its form, and "Code 4829" or "PIN 48 29" typed stayed
+  unmasked.
 - For emails said aloud, the address as written (`name@domain.tld`).
 
 `maskPrivate(text, forms): string` replaces every occurrence of a form in `text` with `•` for each of

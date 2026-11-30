@@ -6,7 +6,7 @@
  */
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
-import { runDigitsOf } from './detect/saidDigits'
+import { runReadingsOf } from './detect/saidDigits'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -94,8 +94,9 @@ const formsCache = new WeakMap<readonly Bleep[], { segments: readonly CaptionSeg
  * null without private bleeps. Each saying of a group gives one form: its own words that follow one
  * another in the captions, across its bleeps (a number said across two captions is one saying), and
  * parted by any word between them ("my PIN is 48 29. Again, 48 29." is two). A number run gives its
- * digit string and groupings (never its number words), an address said aloud as written, any other
- * hit the whole phrase as written and folded.
+ * digit string and groupings (never its number words), and those of each other way it reads (the
+ * stretch before its last sentence end or new caption; each saying of a number said twice in a row);
+ * an address said aloud as written, any other hit the whole phrase as written and folded.
  */
 export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): SpokenForms | null {
   const bleeps = project.bleeps
@@ -117,6 +118,8 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
     .map((w, i) => ({ w, i }))
     .sort((a, b) => a.w.start - b.w.start || a.i - b.i)
     .forEach(({ w }, k) => place.set(w, k))
+  /** The words that start a caption. */
+  const firsts = new Set(segments.map((seg) => seg.words?.[0]).filter((w): w is CaptionWord => !!w))
   const phrases = new Set<string>()
   const digits = new Set<string>()
   for (const list of groups.values()) {
@@ -134,12 +137,15 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
     }
     const kind = privateKindOf(list[0])
     for (const saying of sayings) {
-      const words = saying.map((w) => w.text).filter((w) => bare(w))
+      const said = saying.filter((w) => bare(w.text))
+      const words = said.map((w) => w.text)
       if (!words.length) continue
-      // Read as the spoken rules read a run (fillers, "oh", "double", every language's number words), so a run they find has its digits.
-      const number = kind === 'email' || kind === 'name' || kind === 'password' ? null : runDigitsOf(words)
+      // Read as the spoken rules read a run (fillers, "oh", "double", every language's number words), so a run they find
+      // has its digits; and each other reading of it, so a typed copy is masked however the run reads ("Four. Eight. Two.
+      // Nine. Two more steps" gives 48292 and 4829, "48 29, 48 29" 48294829 and 4829).
+      const number = kind === 'email' || kind === 'name' || kind === 'password' ? null : runReadingsOf(words, new Set(said.flatMap((w, i) => (i && firsts.has(w) ? [i] : []))))
       if (number) {
-        for (const g of groupings(number)) digits.add(g)
+        for (const d of number) for (const g of groupings(d)) digits.add(g)
         continue
       }
       const address = kind === 'email' || words.length === 1 ? saidAddress(words) : null

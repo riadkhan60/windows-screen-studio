@@ -138,7 +138,29 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
  * number words of every language the rules read); null when they are not (§7.3).
  */
 export function runDigitsOf(texts: readonly string[]): string | null {
+  return runReadingsOf(texts)?.[0] ?? null
+}
+
+/**
+ * The digit strings `texts` may say when they are one run from the first word to the last, as runDigitsOf reads them
+ * (null when they are not, §7.3): its digits first, and where it reads two ways, each reading of 4 digits or more too.
+ * The stretch before its last sentence end or new caption (`starts`: the indices of the words that start a caption):
+ * the next sentence may start with a number word, which the rules then take for the number's last digit ("Four. Eight.
+ * Two. Nine. Two more steps": 48292 and 4829). And each saying of a number said twice in a row ("48 29, 48 29":
+ * 48294829 and 4829).
+ */
+export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<number> = new Set()): string[] | null {
   if (!texts.length) return null
-  const runs = digitRuns(texts.map((text, i) => ({ text, start: i, end: i + 0.5 })))
-  return runs.length === 1 && runs[0].first === 0 && runs[0].last === texts.length - 1 ? runs[0].digits : null
+  const runs = digitRuns(texts.map((text, i) => ({ text, start: i, end: i + 0.5 })), starts)
+  if (runs.length !== 1 || runs[0].first !== 0 || runs[0].last !== texts.length - 1) return null
+  const r = runs[0]
+  const out = new Set([r.digits])
+  const add = (d: string): void => void (d.length >= 4 && out.add(d))
+  const stop = r.stops[r.stops.length - 1]
+  if (stop) add(r.tokens.slice(0, stop).join(''))
+  for (let k = 1; k < r.tokens.length; k++) {
+    const before = r.tokens.slice(0, k).join('')
+    if (before === r.tokens.slice(k).join('')) add(before)
+  }
+  return [...out]
 }
