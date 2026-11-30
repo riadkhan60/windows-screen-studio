@@ -1699,15 +1699,16 @@ gap between them, no area cut). A unit with its lines and careful re-reads costs
    label cut too thin for the reader to see there by the line cut at the area's edge. Where nothing
    stands left of the area on the value's line the read costs what it did. With the real helper the
    key above is covered from its paste to the window switch (3.97-15.03 s), its Find 1.2 units
-   dearer (the reach read, 1 unit, and a walk's check read); the controls (a 32-character key after the same label, the
-   review's token after "Personal access token: ") cover what they did with no reach read. Measured
-   on the look data of A1, A16's thirteen cases and the evaluation sets: every plan's reads and
-   areas the same, none of them with a reach cut short; before this the units were the same but
-   `type-key`'s (1.3 to 1.4) against the first version without a reach. A
-   10-minute recording of lines typed at x 320, nothing else changing, a line every 12 s: from 15 to
-   20 units at 100% for lines 300 px long, the same 20 for lines 600 px long; at 150%, 60 units for
-   lines 600 px long (their reads run the 1920×1088 bucket), within its budget of 75. With the
-   message list changing as each line is sent, 51 units with the reach or without.
+   dearer (the reach read, 1 unit, and a walk's check read); the controls (a 32-character key after
+   the same label, the review's token after "Personal access token: ") cover what they did with no
+   reach read. Measured on the look data of A1, A16's thirteen cases and the evaluation sets: every
+   plan's reads and areas the same, none of them with a reach cut short; before this the units were
+   the same but `type-key`'s (1.3 to 1.4) against the first version without a reach. A 10-minute
+   recording of lines typed at x 320, nothing else changing, a line every 12 s: from 15 to 20 units
+   at 100% for lines 300 px long, the same 20 for lines 600 px long (their 32 px stretch to the
+   frame's edge packed beside them); at 150%, 60 units for lines 600 px long (their reads run the
+   1920×1088 bucket), within its budget of 75. With the message list changing as each line is sent,
+   51 units with the reach or without.
    **In-place reads.** A burst on one line (its changed tiles in at most three rows of tiles: a line
    of text lies in one, two where it straddles them) that, after its changed tiles last grew, changes
    a tile older than those it last grew by (the text in it deleted or changed in place, not typed on)
