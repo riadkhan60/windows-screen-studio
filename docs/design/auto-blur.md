@@ -3042,8 +3042,9 @@ step) or a name holding a code said aloud would otherwise carry: the export dial
 the files of one file per chapter (their thumbnails and sidecars take their names), the batch's file
 names and the name its save dialog offers (`ExportDialog.tsx`, which takes them all from one pure
 helper, `exportNames` in `src/shared/render/exportNames.ts`, tested with a private bleep), the guide's
-file name (`guideRun.ts`) and the name *Export captions* offers (`CaptionsPanel.tsx`). Removing a private bleep (*Uncover*)
-brings every word back everywhere, in the same undo step, because nothing stored changed.
+file name (`guideRun.ts`) and the name *Export captions* offers (`CaptionsPanel.tsx`). Removing a
+private bleep (*Uncover*) brings every word back everywhere, in the same undo step, because nothing
+stored changed.
 
 ### 7.6 AI requests (`aiTextFor`, contracts)
 
