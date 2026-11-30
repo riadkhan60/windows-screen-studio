@@ -1,12 +1,13 @@
 /**
  * Numbers said aloud as runs of digits (docs/design/auto-blur.md §7.2), read one way wherever a said
  * number is read: by the spoken rules (said.ts) and by the spoken forms of a private bleep
- * (spoken.ts, §7.3), so a run the rules find always has its digit form. Every word of every caption
- * in time order is one stream; a run ends at a pause over 2.0 s or a word that is neither a number
- * word nor a filler (`and` ends one). Pure: the word tables only.
+ * (spoken.ts, §7.3), so every reading the rules may take of a run has its digit form. Every word of
+ * every caption in time order is one stream; a run ends at a pause over 2.0 s or a word that is neither
+ * a number word nor a filler (`and` ends one). Pure: the word tables and the captions' word times only.
  */
 import { asciiDigits } from '../../captions/numbers'
-import type { CaptionWord } from '../../types'
+import { captionWordTimes } from '../../editor/transcript'
+import type { CaptionWord, Transcript } from '../../types'
 import { DIGIT_TOKEN, SAID_DIGITS, SAID_FILLERS, SAID_REPEAT, SAID_TENS, SAID_TENS_HYPHEN, VERSION_TOKEN, WORD_EDGES, ZERO_INSIDE_ONLY } from './tables'
 
 export interface DigitRun {
@@ -33,6 +34,8 @@ export interface DigitRun {
 
 /** A pause that ends a run of digits (seconds). */
 export const RUN_PAUSE = 2.0
+/** The longest number any rule reads (an ID, 20 digits): no longer stretch of a run is a reading. */
+export const MAX_RULE_DIGITS = 20
 /** A word that ends a sentence, and one that ends a clause, before closing quotes or brackets. */
 export const SENTENCE_STOP = /[.!?।…]["'”’»)\]]*$/u
 const CLAUSE_END = /[,;:]["'”’»)\]]*$/u
@@ -133,6 +136,86 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
 }
 
 /**
+ * Every caption word in time order (guessed times where the caption has none, as the rules read them), and the indices
+ * of the words that start a caption.
+ */
+export function wordsInTime(transcript: Pick<Transcript, 'segments'> | null | undefined): { words: CaptionWord[]; starts: Set<number> } {
+  const out: CaptionWord[] = []
+  const firsts = new Set<CaptionWord>()
+  for (const seg of transcript?.segments ?? []) {
+    const ws = captionWordTimes(seg)
+    if (ws.length) firsts.add(ws[0])
+    out.push(...ws)
+  }
+  const words = out.map((w, i) => ({ w, i })).sort((a, b) => a.w.start - b.w.start || a.i - b.i).map(({ w }) => w)
+  const starts = new Set<number>()
+  words.forEach((w, i) => void (firsts.has(w) && starts.add(i)))
+  return { words, starts }
+}
+
+/**
+ * Where the tokens of run `r` start a new saying when they are a number of 4 digits or more said two or more times in a
+ * row, each saying whole copies of the first one's digits ("48 29 48 29": [2]; "4829, 4829, 4829": [1, 2]); none
+ * otherwise.
+ */
+export function sayingsOf(r: Pick<DigitRun, 'tokens'>): number[] {
+  for (let k = 1; k < r.tokens.length; k++) {
+    const saying = r.tokens.slice(0, k).join('')
+    if (saying.length > MAX_RULE_DIGITS) break
+    if (saying.length < 4) continue
+    const at: number[] = []
+    let copy = ''
+    let whole = true
+    for (let i = k; i < r.tokens.length; i++) {
+      if (!copy) at.push(i)
+      copy += r.tokens[i]
+      if (copy === saying) copy = ''
+      else if (!saying.startsWith(copy)) {
+        whole = false
+        break
+      }
+    }
+    if (whole && !copy) return at
+  }
+  return []
+}
+
+/**
+ * The edges of a run's readings (§7.2): its ends, its breaks, every place where a filler is said between two of its
+ * numbers ("4829 um 13") or a number written in digits meets one said in words ("2947 ten minutes later"), and where a
+ * number said again starts again (sayingsOf). The words cannot tell whether the run says one number across such a
+ * place or more than one, so every stretch between two edges is a reading the rules try.
+ */
+export function edgesOf(r: Pick<DigitRun, 'tokens' | 'spans' | 'spelled' | 'breaks'>): number[] {
+  const n = r.tokens.length
+  const places = r.tokens.flatMap((_t, k) => (k > 0 && (r.spelled[k - 1] !== r.spelled[k] || r.spans[k][0] > r.spans[k - 1][1] + 1) ? [k] : []))
+  return [...new Set([0, ...r.breaks, ...places, ...sayingsOf(r), n])].sort((a, b) => a - b)
+}
+
+/**
+ * The digit forms of a number said in run `r` (§7.3), its tokens `from`..`to` (the whole run by default): the run's
+ * digits, and every stretch of the run that holds one of those tokens and lies between two of the run's edges
+ * (edgesOf) or one token in from either end, of 4 to 20 digits. A number word at a run's end may be the next or the
+ * last phrase's ("… nine two more steps", "step two… four eight two nine"), so the run without it is a form too. So
+ * every reading the rules may take is a form, and a typed copy is masked however the number reads; a stretch that
+ * holds none of the number's tokens says nothing of it ("…8904. Twenty twenty-four was the year" gives no 2024).
+ */
+export function runForms(r: Pick<DigitRun, 'digits' | 'tokens' | 'spans' | 'spelled' | 'breaks'>, from = 0, to = r.tokens.length - 1): string[] {
+  const n = r.tokens.length
+  const edges = [...new Set([...edgesOf(r), Math.min(1, n), Math.max(n - 1, 0)])].sort((a, b) => a - b)
+  const out = new Set([r.digits])
+  for (let i = 0; i < edges.length && edges[i] <= to; i++) {
+    for (let j = i + 1; j < edges.length; j++) {
+      if (edges[j] <= from) continue
+      const d = r.tokens.slice(edges[i], edges[j]).join('')
+      if (d.length > MAX_RULE_DIGITS) break
+      if (d.length >= 4) out.add(d)
+    }
+  }
+  return [...out]
+}
+
+/**
  * The digit string `texts` say when they are one run from the first word to the last, as digitRuns
  * reads them (fillers inside it skipped, "oh" read as zero inside it, "double" and "triple", the
  * number words of every language the rules read); null when they are not (§7.3).
@@ -142,41 +225,12 @@ export function runDigitsOf(texts: readonly string[]): string | null {
 }
 
 /**
- * The digit strings `texts` may say when they are one run from the first word to the last, as runDigitsOf reads them
- * (null when they are not, §7.3): its digits first, and where it reads two ways, each reading of 4 digits or more too.
- * The stretch before its last sentence end or new caption (`starts`: the indices of the words that start a caption):
- * the next sentence may start with a number word, which the rules then take for the number's last digit ("Four. Eight.
- * Two. Nine. Two more steps": 48292 and 4829). Its mirror, the stretch after its first one: the sentence before may end
- * with a number word, taken for the number's first digit ("the code for step two... four eight two nine": 24829 and
- * 4829); and the stretch between the two. And each saying of a number said two or more times in a row, its tokens
- * copies of the first saying's ("48 29, 48 29": 48294829 and 4829; "4829, 4829, 4829": 482948294829 and 4829).
+ * The digit forms (runForms) of `texts` when they are one run from the first word to the last, as runDigitsOf reads
+ * them, its digits first; null when they are not. `starts`: the indices of the words that start a caption.
  */
 export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<number> = new Set()): string[] | null {
   if (!texts.length) return null
   const runs = digitRuns(texts.map((text, i) => ({ text, start: i, end: i + 0.5 })), starts)
   if (runs.length !== 1 || runs[0].first !== 0 || runs[0].last !== texts.length - 1) return null
-  const r = runs[0]
-  const out = new Set([r.digits])
-  const add = (d: string): void => void (d.length >= 4 && out.add(d))
-  const first = r.stops[0]
-  const last = r.stops[r.stops.length - 1]
-  if (last) add(r.tokens.slice(0, last).join(''))
-  if (first) add(r.tokens.slice(first).join(''))
-  if (first && last > first) add(r.tokens.slice(first, last).join(''))
-  // A saying of the first k tokens, said again and again: the rest cut at token boundaries into copies of it.
-  for (let k = 1; k < r.tokens.length; k++) {
-    const saying = r.tokens.slice(0, k).join('')
-    let copy = ''
-    let whole = true
-    for (const t of r.tokens.slice(k)) {
-      copy += t
-      if (copy === saying) copy = ''
-      else if (!saying.startsWith(copy)) {
-        whole = false
-        break
-      }
-    }
-    if (whole && !copy) add(saying)
-  }
-  return [...out]
+  return runForms(runs[0])
 }
