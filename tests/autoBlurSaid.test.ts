@@ -332,6 +332,40 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     expect(formsOf('pay with 4917 6123 4567 eight nine zero || four').forms!.digits).toContain('4917612345678904')
   })
 
+  it('pairs are a code only right after its word ("my PIN is forty eight twenty nine"): a time, a price, a score or a ratio said as two pairs near a code word is none (found by a check: each of these was bleeped as a code)', () => {
+    for (const none of [
+      "Let's look at the code. We meet at ten thirty.",
+      'The code review starts at eleven fifteen tomorrow.',
+      'Enter the verification code before twelve thirty.',
+      'Your PIN expires at twelve fifteen.',
+      'Pin the meeting for ten thirty.',
+      'Pin it to the taskbar, then at eleven fifteen it opens.',
+      'This code runs the backup at twelve fifteen every night.',
+      'This code editor costs fifteen ninety nine a month.',
+      'We split the code review sixty forty.',
+      'The code ran at 10 30 this morning.',
+      'This code runs every day at ten thirty and at eleven forty five.',
+      'The code deploys at ten fifteen, then again at noon.',
+      'I wrote this code between ten thirty and eleven.',
+      'The code change landed at twelve forty.',
+      'The code passed with a score of twenty one fourteen.',
+      'The code has twelve fifteen lines.',
+      'Here is the code. The standup is at nine forty five and the demo at ten thirty.',
+      'The verification step takes ten twenty seconds.',
+      'Pin the code. Ten thirty works for me.'
+    ])
+      expect(kinds(none), none).toEqual([])
+    // Right after the code word, with "is", "was" or a colon between, pairs are a code.
+    for (const [words, want] of [
+      ['my PIN is forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['the verification code is 25 48 91', 'code: 25 48 91'],
+      ['your code: 48 29', 'code: 48 29'],
+      ['the PIN was twelve fifteen', 'code: twelve fifteen'],
+      ['আমার পিন হলো 48 29', 'code: 48 29']
+    ])
+      expect(kinds(words), words).toEqual([want])
+  })
+
   it('a code said in two groups with a full stop between them, nothing said after it, is one code, and its typed copies are masked (found by a check: it was two codes, and "Code 4829 1234" was never masked)', () => {
     const { forms } = formsOf('the code is 4829. 1234.')
     expect(forms!.digits).toContain('48291234')

@@ -53,12 +53,15 @@ const MERGE_GAP = 1.0
  * A run said as a code: one 4-8 digit number, single digits (4 or more), groups of 3-4, or two or
  * three pairs said in one go ("forty eight twenty nine", "25 48 91"); never a year or a version, nor
  * pairs that say a year ("twenty twenty-four") or that a sentence or clause end parts ("chapter
- * twelve. Thirty four tests", "lines 12, 34").
+ * twelve. Thirty four tests", "lines 12, 34"). Pairs are a code only said right after the code's word
+ * (`rightAfter`: "my PIN is forty eight twenty nine"): a time, a price, a score or a ratio is said as
+ * two pairs too ("we meet at ten thirty", "fifteen ninety nine a month", "sixty forty"), and within
+ * the 12 words of a code word ("the code review starts at eleven fifteen") each was taken for a code.
  */
-function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks'>): boolean {
+function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks'>, rightAfter: boolean): boolean {
   const t = r.tokens
   if (t.some((x) => YEAR.test(x))) return false
-  const pairs = t.length >= 2 && t.length <= 3 && !r.breaks.length && t.every((x) => x.length === 2) && !t.some((x, i) => i > 0 && YEAR.test(t[i - 1] + x))
+  const pairs = rightAfter && t.length >= 2 && t.length <= 3 && !r.breaks.length && t.every((x) => x.length === 2) && !t.some((x, i) => i > 0 && YEAR.test(t[i - 1] + x))
   return (t.length === 1 && t[0].length >= 4) || (t.length >= 4 && t.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || pairs
 }
 
@@ -127,6 +130,17 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     for (let k = i - 1; k >= 0 && k >= i - CONTEXT_WORDS && words[k].start >= t0; k--) out.unshift(words[k].text.normalize('NFC'))
     return out.join(' ')
   }
+  /** Whether a code's word is said right before word `first`, at most "is", "was" or "number" between, in one sentence ("my PIN is …", "code: …"). */
+  const codeRightBefore = (first: number): boolean => {
+    for (let k = first - 1; k >= 0 && k >= first - 3; k--) {
+      const text = words[k].text.normalize('NFC').trim()
+      if (SENTENCE_STOP.test(text)) return false
+      if (SAID_LABELS.code.test(text)) return true
+      const w = saidWord(text)
+      if (!SAID_IS.has(w) && w !== 'number') return false
+    }
+    return false
+  }
   /**
    * Whether run `r` goes on in words in the sentence of its last number: the word that ended it (past any
    * fillers) is said in that sentence and caption, within the run's pause, and says no number ("… nine.
@@ -149,7 +163,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     const said = (k: keyof typeof SAID_LABELS): boolean => SAID_LABELS[k].test(context)
     if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d)) return { kind: 'card', score: 0.96 }
     if (d.length >= 13 && d.length <= 19 && said('card')) return { kind: 'card', score: 0.85 }
-    if (d.length >= 4 && d.length <= 8 && said('code') && codeShaped(r)) return { kind: 'code', score: 0.9 }
+    if (d.length >= 4 && d.length <= 8 && said('code') && codeShaped(r, codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
     if (d.length >= 7 && d.length <= 15 && (said('phone') || BD_MOBILE.test(d))) {
