@@ -3,7 +3,8 @@
 // videos of screens that move (a scrolling list, a fast flick, browser zoom, a selection, a sticky
 // header, a window dragged diagonally, toasts sliding in and out, a tooltip passing over text, an
 // email typed into a field, a key typed into a terminal and deleted, a key typed on a terminal's last
-// line before Enter scrolls it, a token pasted after its prompt, a toast pushed up a slot by the next),
+// line before Enter scrolls it, a token pasted after its prompt, a long key pasted after its prompt
+// wider than the middle bucket with it, a toast pushed up a slot by the next),
 // each with a truth file holding every planted item's box in every frame, read back from the page as
 // make-eval-set.mjs reads its truth. Every frame is set by the page itself (window.setFrame(n)), never by a clock, so the same
 // case draws the same frames on every run.
@@ -57,7 +58,8 @@ export function plantValues(tok) {
     token: tok.ghp(),
     password: `Pw-${tok.alnum(10)}`,
     code: tok.digits(6),
-    secret: tok.awsSecret()
+    secret: tok.awsSecret(),
+    hexKey: tok.hex(64)
   }
 }
 
@@ -182,6 +184,21 @@ export const CASES = {
     html: `<div class="term"><div>${O('$ ./deploy.sh production')}</div><div>${O('Deploying build 2.4.1 to production.')}</div><div id="l1" style="visibility:hidden">${O('Personal access token (from the dashboard): ')}<span data-k="key" data-t="" id="k1"></span></div><div id="l2" style="visibility:hidden">${O('OK')}</div><div id="l3" style="visibility:hidden">${O('$')}</div></div>`,
     script: `window.setFrame=(n)=>{const s=${JSON.stringify(v.secret)};const show=(id,on)=>{document.getElementById(id).style.visibility=on?"visible":"hidden"};const f=document.getElementById("k1");const k=n>=390?s:"";f.textContent=k;f.dataset.t=k;show("l1",n>=60);show("l2",n>=483);show("l3",n>=486)}`,
     cursor: { typing: [[480, 480]], keys: [[390, 'Ctrl + V'], [480, 'Enter']] }
+  }),
+  'long-key-after-label': (v) => ({
+    // A script in a terminal asks for an API key: "Enter your API key: " is printed at 1 s in a 21 px
+    // monospace font (about 12.6 px a character, a 16 pt terminal font), and a 64-character hex key is
+    // pasted (Ctrl+V) after it at 6.5 s; nothing else changes to the end. The label and the key are about
+    // 1,058 px together, wider than the 960×544 bucket, and the key's padded area alone is 960 px wide: its
+    // reach stops at the area's own start, which cuts the label, so only the stretch read beside it, and the
+    // whole reach read again where a line runs past the stop, read the key with its label (§5.4 point 2).
+    // No later change is read with the key's (an Enter's output would be, in a plan over its budget, and
+    // its read would take in the line whole). Keystrokes were recorded: the paste.
+    seconds: 12,
+    css: '.term{position:absolute;inset:0;background:#0c0c0c;color:#ddd;font:21px/28px monospace;padding:12px;white-space:nowrap}.term div{height:28px}',
+    html: `<div class="term"><div>${O('PS C:/Users/dev> python setup_keys.py')}</div><div id="l1" style="visibility:hidden">${O('Enter your API key: ')}<span data-k="key" data-t="" id="k1"></span></div></div>`,
+    script: `window.setFrame=(n)=>{const s=${JSON.stringify(v.hexKey)};const f=document.getElementById("k1");const k=n>=390?s:"";f.textContent=k;f.dataset.t=k;document.getElementById("l1").style.visibility=n>=60?"visible":"hidden"}`,
+    cursor: { keys: [[390, 'Ctrl + V']] }
   }),
   'toast-push': (v) => ({
     // Notifications as Windows stacks them, above a taskbar: the newest slides in from the right into the

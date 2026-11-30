@@ -5009,7 +5009,11 @@ pixels under the covers (two different secrets, same everything else), and the t
   prompt printed 5.5 s before, "Personal access token (from the dashboard): " (`paste-after-label`:
   only the token's tiles change, so its reads must reach to the left for the label, §5.4 point 2, whose
   hint in parentheses is part of it, §6.6; what Enter prints after it is short, so no other read takes
-  in the line whole), two toasts stacked as Windows stacks them above a taskbar (`toast-push`: the
+  in the line whole), a 64-character key pasted after "Enter your API key: " in a 21 px terminal font,
+  nothing changing after it (`long-key-after-label`: the label and the key are wider than the 960×544
+  bucket together, and the key's padded area alone is 960 px wide, so its area stops at its own start
+  and cuts the label; only the stretch read beside it and the whole reach read again read them
+  together, §5.4 point 2), two toasts stacked as Windows stacks them above a taskbar (`toast-push`: the
   second slides into the bottom slot and pushes the first up a slot; §6.13 covers the stack from the
   push over both slots), the evaluation frames at 150% and 200% display scale, and the
   new-seed held-out frames (each frame held 6 s at 30 fps, 144 s a set: they test reading at display

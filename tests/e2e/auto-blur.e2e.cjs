@@ -740,7 +740,7 @@ async function a2Case(ctx, { name, extra = {}, routes, env = {}, lossy = [], pre
 
 /* ---------- A16: the rendered tracking set ---------- */
 
-const TRACK_CASES = ['list-scroll', 'flick-scroll', 'browser-zoom', 'select-text', 'sticky-header', 'window-drag', 'toasts', 'tooltip', 'type-email', 'type-key', 'key-then-enter', 'paste-after-label', 'toast-push']
+const TRACK_CASES = ['list-scroll', 'flick-scroll', 'browser-zoom', 'select-text', 'sticky-header', 'window-drag', 'toasts', 'tooltip', 'type-email', 'type-key', 'key-then-enter', 'paste-after-label', 'long-key-after-label', 'toast-push']
 
 /**
  * The tracking set's cache key: its generator and the evaluation set's helpers it plants with, so a
