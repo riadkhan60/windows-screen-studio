@@ -2869,11 +2869,11 @@ next change there corrects it, and a change that can mean two things keeps the c
 fixers wrote; new families of long gaps, animations off, clicks, scrolls, distractors, the top-right
 corner, twins and opaque toasts; 3,800 random stacks and sessions; 120 recordings without a toast, real
 and made; and 144 busy 10-minute pages long after a stack): 921,707 of 9,023,073 toast frames
-uncovered, against 1,178,156 by the counting rule (no case more) and 1,017,439 to 5,843,030 by the four
+uncovered, against 1,178,156 by the counting rule (no case more) and 1,017,439 to 5,884,797 by the four
 rules before it. 736,495 of them are in stacks no notice ever held (a first toast or push the page
 hides, a toast clicked open as it comes), 102,985 come before the first notice holding their stack
 starts, and 82,227 after its cover ended (among them toasts shown past 30 s). The cover runs 33,374 s
-past the stacks' toasts in all (35,857 s by the counting rule); 47 stacks are covered more than 30 s past
+past the stacks' toasts in all (35,907 s by the counting rule); 47 stacks are covered more than 30 s past
 their last toast (the longest 40 s, 38 of them with animations off, where a toast vanishing reads as well
 as one appearing after the last went unseen with the page), each because a change after its last toast
 could have brought another, and every span of cover ends within 30 s of the change that could have
@@ -2882,7 +2882,7 @@ notices lie over no toast, against 263: none on the 46 real recordings without a
 minutes of pages without one, and 44 on the 240 minutes of pages with corner pop-ups the user opens (the
 rule for a notice, the same under every stack rule). Long after a stack, on 1,440 minutes of busy pages,
 the stack adds 6 notices over no toast (370 s), each a pop-up opened within a minute of the stack's last
-toast; a stack followed for as long as the page kept changing added 66 there (4,809 s). `findNotices` on
+toast; a stack followed for as long as the page kept changing added 66 there (4,808 s). `findNotices` on
 a 10-minute chat (a toast every 3 s, the page scrolling every 7 s): about 0.5 s.
 
 Decision 8 requires at most one false hit per 10 minutes on real recordings; above that, the default
