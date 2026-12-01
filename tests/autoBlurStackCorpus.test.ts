@@ -291,7 +291,7 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.end).toBeLessThan(19)
   })
 
-  it('check2: a picture-in-picture video changing beside the slots for two minutes keeps the stack covered no longer than 30 s past its last toast (f11Variants)', () => {
+  it('check2: a picture-in-picture video changing just above the slots for two minutes keeps the stack covered no longer than 30 s past its last toast (f11Variants)', () => {
     const r = run({ size: HD, fps: 60, seconds: 120, toasts: pushed().map((sp) => toastOf(g, sp)), extra: (t) => (t % 0.1 < 0.1 ? [[1500, 560, 400, 225]] : []) })
     expect(r.bad).toEqual([])
     expect(r.end).toBeLessThan(r.last + 30)
@@ -416,7 +416,7 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad.filter((x) => Number(x.slice(2)) >= 7.9)).toEqual([])
   })
 
-  it('random2: a session at 1080p and 125%, two bursts 40 s apart, toasts clicked among them, the page changing (session 926)', () => {
+  it('random2: a session at 1080p and 125%, three bursts about 28 s apart, toasts clicked among them, the page changing (session 926)', () => {
     const g125 = geoOf(HD, 1.25)
     const ts: [number, number, number, boolean][] = [[4.8715, 15.0547, 130, false], [7.6869, 17.8702, 130, false], [35.4716, 45.6548, 130, true], [59.7418, 69.9251, 130, true], [60.0059, 70.1891, 130, false], [62.3469, 75.2467, 130, false]]
     const pages: [number, number][] = [[6.4271, 6.9046], [14.4149, 14.9541], [43.0837, 43.5618]]
