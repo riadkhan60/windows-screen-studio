@@ -575,9 +575,11 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       ['my number is +91 98765 43210', ['Call 098765 43210', 'Call 98765 43210']]
     ] as const)
       for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
-    // Only with the trunk 0, and only for 8 digits or more: another number ending in the same digits stays readable.
+    // Only with the trunk 0, and only for 8 digits or more: another number ending in the same digits stays readable, and
+    // so does the 7-digit stretch "880 1712" with a trunk 0 in place of its first digit (check round 2 after the
+    // rebuild: no test failed with the bound at 7 digits).
     const bd = found('my number is +880 1712 345678')
-    for (const t of ['Call 1712345678 9', 'Ref 345678', 'Call 9712345678', 'Ref 0345678']) expect(bd.mask(t), t).toBe(t)
+    for (const t of ['Call 1712345678 9', 'Ref 345678', 'Call 9712345678', 'Ref 0345678', 'Ref 0801712']) expect(bd.mask(t), t).toBe(t)
   })
 
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
