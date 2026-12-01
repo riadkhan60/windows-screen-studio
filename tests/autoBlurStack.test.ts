@@ -327,4 +327,14 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(firstBad).toBeGreaterThanOrEqual(12.3 + 30 - 1e-6)
     expect(r.found.filter((n) => n.start < 40).every((n) => n.end <= 12.35 + 30)).toBe(true)
   })
+
+  it("Toasts coming and going a few frames apart are no video: own changes are one stretch only while they come at most a frame apart, and a busy stack's goings are read (from a randomized comparison)", () => {
+    // fxE's scenario 541: 100%, toasts sliding in and out or clicked, each letting the ones above down again when it goes;
+    // from 16.4 s to 22.8 s a toast comes, moves or goes every few frames, the page changing between.
+    const toasts = liftedAt(1, [[7.0812, 10.8815, 104], [10.7269, 15.3007, 104, true], [13.8528, 20.8864, 104], [16.425, 21.8425, 104], [16.6324, 21.3438, 104], [18.0304, 22.4508, 160]])
+    const pages: [number, number][] = [[0.0643, 0.9144], [6.0489, 6.6056], [9.0327, 9.9182], [14.1261, 14.9693], [17.7665, 17.9797], [20.7182, 21.019], [27.1926, 27.3781], [33.5678, 33.9731], [39.6806, 39.8943], [43.2457, 44.0878], [44.465, 45.2555], [55.2141, 56.0505], [57.6269, 58.1577]]
+    const r = run(toasts, 60, page(pages))
+    expect(r.bad).toEqual([])
+    expect(r.end).toBeLessThan(r.last + 0.6)
+  })
 })

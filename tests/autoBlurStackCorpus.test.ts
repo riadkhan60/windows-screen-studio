@@ -271,6 +271,32 @@ const realLook = (name: keyof typeof REAL): { look: LookData; toasts: Toast[]; f
   return { look, fps: raw.fps, size: { width: raw.width, height: raw.height }, seconds: (raw.frames.length * step) / raw.fps, toasts: byFrame.map((m) => (t: number) => m.get(Math.round(t * raw.fps)) ?? null) }
 }
 
+/**
+ * A picture-in-picture window at the bottom right, as check-r1's stack-video cases make it: opened at once at `open` and
+ * closed at once at `close`; between, a box of 40-70% of it changes at each analysed frame (a talking head), and every
+ * `cadence`-th analysed frame repeats the one before (a 24 or 25 fps video in a 30 fps recording).
+ */
+const pip = (V: Box, open: number, close: number, cadence: number, fps = 30) => {
+  const rng = (seed: number): (() => number) => {
+    let s = Math.imul((seed >>> 0) ^ 0x2545f491, 0x9e3779b1) >>> 0
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0
+      return s / 4294967296
+    }
+  }
+  return (t: number): Box[] => {
+    if (t < open - 1e-6 || t >= close + 1 / fps - 1e-6) return []
+    const f = Math.round(t * fps)
+    const f0 = Math.round(open * fps)
+    if (f === f0 || f === Math.round(close * fps)) return [V]
+    if ((f - f0) % cadence === cadence - 1) return []
+    const r = rng(f * 7919 + V[2])
+    const w = V[2] * (0.4 + 0.3 * r())
+    const h = V[3] * (0.5 + 0.4 * r())
+    return [[V[0] + (V[2] - w) * (0.3 + 0.4 * r()), V[1] + (V[3] - h) * r(), w, h]]
+  }
+}
+
 describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
   const g = geoOf(HD, 1)
   const P = pageOf(g)
@@ -422,6 +448,18 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     const pages: [number, number][] = [[6.4271, 6.9046], [14.4149, 14.9541], [43.0837, 43.5618]]
     const r = run({ size: HD, fps: 60, seconds: 90, toasts: lifted(g125, ts, false, false), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [pageOf(g125)] : []) })
     expect(r.bad).toEqual([])
+  })
+
+  it('check-r1: a picture-in-picture video playing in the corner after a pushed stack, a frame repeating every fifth (24 fps in a 30 fps recording), no longer keeps the stack followed: its cover ends with its last toast', () => {
+    const V: Box = [1920 - 16 - 384, 1080 - 48 - 16 - 216, 384, 216]
+    const r = run({ size: HD, fps: 30, seconds: 160, toasts: pushed().map((sp) => toastOf(g, sp)), extra: pip(V, 20, 120, 5) })
+    expect(r.bad).toEqual([])
+    expect(r.end).toBeLessThan(r.last + 0.6)
+  })
+
+  it('check-r1: with no toast, a picture-in-picture video in the corner makes no notice: a box of its motion and the motion after it are no push, the box never settling', () => {
+    const V: Box = [1920 - 16 - 384, 1080 - 48 - 16 - 216, 384, 216]
+    expect(run({ size: HD, fps: 30, seconds: 300, toasts: [], extra: pip(V, 20, 260, 5) }).found).toEqual([])
   })
 
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {

@@ -2786,9 +2786,12 @@ through are never an appearance of their own (each was found again, starting a f
 closes the stack up when one goes. A notice's going is a push when its own change reaches beyond its
 box, along its column (within two tiles of it), within 0.17 s of its going, by half a toast's height or
 more within the slide's 0.5 s (a toast's height: its box's, or its first strip's when two slid in
-together, the appearance growing by half that strip's height while sliding in). The toast moved and the
-next one took its slot; neither went. The notice ends at the push, and its **stack** is followed from
-there over its **column**: the toast's columns, from the slot new toasts come to as far as a stack
+together, the appearance growing by half that strip's height while sliding in), and when its box, where
+the next toast now shows, settles: within 2 s of the push it has two analysed frames in a row with no
+change along its column touching it (the next toast slides in within 0.5 s; changes going on there
+longer are a video playing in its place, its motion one box after another, no push). The toast moved
+and the next one took its slot; neither went. The notice ends at the push, and its **stack** is followed
+from there over its **column**: the toast's columns, from the slot new toasts come to as far as a stack
 reaches (60% of the frame's height).
 
 **The rule: what each row of the column holds.** Each row of tiles of the column is **empty**, **held**
@@ -2813,10 +2816,13 @@ the change that shows it.
 
 **The evidence, row by row.** The stack's own changes are its column's regions (none is an appearance of
 its own); any other change counts in a row when it changes 80% or more of the row's tiles across the
-column (a change with the page). Own changes in consecutive frames are a run, read when it ends: at the
-first frame without one, before that frame's change with the page counts. Its push's run holds every row
-it changes. A run going on past 2 s is no toast sliding or moving (each takes at most 0.5 s): it is read
-then, and its changes count as with the page until a frame without one (a video in the column). Each row
+column (a change with the page). Own changes in consecutive frames are a run, ending at the first frame
+without one; own changes in analysed frames at most two apart are a stretch (a video repeats a frame now
+and then, as a 24 or 25 fps one in a 30 fps recording does every fifth or sixth). A run is read when its
+stretch ends, or before a change with the page counts if one comes first, in the order the runs came;
+its push's run is read at once and holds every row it changes. A stretch going on past 2 s is no toast
+sliding or moving (each takes at most 0.5 s): its runs are dropped unread, the push's excepted, and its
+changes count as with the page until it ends (a video in the column). Each row
 is read from the tracks in the run that may be a toast's (rows changed in a frame whose left columns are
 within two tiles, followed from frame to frame): one changing in one frame alone, one whose left column
 changes (sliding), or one whose rows drift by two or more (moving); a change in place, the same left
@@ -2854,6 +2860,12 @@ after the last change that could have brought one is the stack's no more: it is 
 or, when a change with the page hides its appearance, not found. Notices are found only where they
 appear from still surroundings, so a first toast or a push the page hides, and a lone toast clicked open
 (one region with the page as it goes), are not found.
+
+**What is covered with no toast.** Two things look as a toast does. A window closing at once over a video
+that played in the corner, within 30 s of the recording's end, is a box appearing at once and staying
+still to the end: a notice, as a toast appearing with animations off and staying would be. With
+animations off, a window opening at once over the slot toasts come to while a stack is followed is a
+toast appearing there: its rows are held, covered at most 30 s.
 
 **What earlier rules got wrong.** They counted the stack's toasts, one number for the whole column, so
 a misread change was a wrong end nothing later corrected: kept by any change touching it, a stack stayed

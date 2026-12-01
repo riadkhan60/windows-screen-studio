@@ -132,6 +132,20 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       }
     return early && 2 * (box.r0 - stack.r0 + stack.r1 - box.r1) >= slot ? stack : null
   }
+  /**
+   * Whether a push settles: within LIFE[0] of the push at frame `gone`, the notice's box (where the next toast now shows) has
+   * two analysed frames in a row with no change along its column touching it, or the recording ends first. The next toast
+   * slides in within SLIDE_S; changes going on there longer are a video playing in its place, no push.
+   */
+  const settles = (gone: number, box: TileBox): boolean => {
+    let still = 0
+    for (let k = gone + 1; k < n; k++) {
+      if (frames[k].t - frames[gone].t > LIFE[0]) return false
+      still = touching(k, box).some((g) => alongStack(g, box)) ? 0 : still + 1
+      if (still >= 2) return true
+    }
+    return true
+  }
 
   /**
    * A pushed stack's life (§6.13), from the push at frame `push` (`box`: the pushed toast's slot, `stack`: the slots
@@ -515,10 +529,20 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     let start = -1
     let stop = n
     /**
-     * Own changes going on for more than LIFE[0] are no toast sliding or moving (each takes SLIDE_S at most): the run is read
-     * then, and until a frame without one they count as changes with the page.
+     * Own changes in analysed frames at most two apart (a video repeats a frame now and then) are a stretch. One going on for
+     * more than LIFE[0] is no toast sliding or moving (each takes SLIDE_S at most): its runs are dropped unread, the push's
+     * excepted, and its changes count as changes with the page until it ends.
      */
     let long = false
+    /** The last frame with an own change, and the first of its stretch. */
+    let lastOwn = -1
+    let stretch = -1
+    /** The stretch's runs, read in order when it ends or a change with the page comes, dropped when it goes long. */
+    let waiting: Shot[][] = []
+    const flush = (): void => {
+      for (const w of waiting) closeRun(w, false)
+      waiting = []
+    }
     for (let k = push; k < n; k++) {
       const now = frames[k].t
       // Caps: a held toast shows LIFE[1] after it came at most; one in doubt went at the last change that could be its going.
@@ -536,15 +560,24 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         if (here(r)) held = true
         if (pages[r].length) pending = true
       }
-      if (!held && !pending && !list.length && now > frames[lastCame].t + LIFE[1]) {
+      if (!held && !pending && !list.length && !waiting.length && now > frames[lastCame].t + LIFE[1]) {
         stop = k
         break
       }
       const column = { c0: box2.c0, r0: Math.min(colR0, box2.r0), c1: box2.c1, r1: Math.max(colR1, box2.r1) }
       const over = touching(k, column)
       const own0 = over.filter((g) => alongStack(g, box2))
-      if (!own0.length) long = false
-      else if (list.length && now - frames[start].t > LIFE[0]) long = true
+      if (own0.length) {
+        if (lastOwn < 0 || k - lastOwn > 2) stretch = k
+        lastOwn = k
+      }
+      const recur = lastOwn >= 0 && k - lastOwn <= 2
+      if (!recur) long = false
+      else if (!long && now - frames[stretch].t > LIFE[0]) {
+        long = true
+        waiting = []
+        if (start !== push) list = []
+      }
       const mine = long ? [] : own0
       const others = over.filter((g) => !mine.includes(g))
       // The rows of the column this frame changes across with the page (regions not its own).
@@ -556,11 +589,14 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
           if (c >= ACROSS * width) withPage.push(r)
         }
       if (withPage.length) pageRows.set(k, new Set(withPage))
-      // A run of own changes ends before this frame's change with the page counts.
+      // A run of own changes ends at a frame without one. It waits until its stretch ends, or is read before a change with
+      // the page counts; the push's is read at once.
       if (!mine.length && list.length) {
-        closeRun(list, start === push)
+        if (start === push) closeRun(list, true)
+        else waiting.push(list)
         list = []
       }
+      if (waiting.length && (withPage.length > 0 || !recur)) flush()
       for (const r of withPage) {
         // A change with the page across a row: a toast there may have gone, one may have come.
         if (state[r] === HELD) {
@@ -576,7 +612,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       for (const g of mine) box2 = joined(box2, g)
       list.push(shot(k, mine))
     }
-    if (list.length && stop === n) closeRun(list, start === push)
+    if (list.length && stop === n) {
+      if (start === push) closeRun(list, true)
+      else waiting.push(list)
+    }
+    if (stop === n) flush()
     // At the recording's end a toast held or in doubt may still be there.
     if (stop === n) for (let r = 0; r < rows; r++) if (here(r)) span(from[r], end, r)
     spans.sort((a, b) => a[0] - b[0])
@@ -656,7 +696,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       // Two toasts slid in together when the appearance grew from a first strip at the frame's right edge by half its height.
       const two = tb.c1 >= cols - 2 && 2 * (tb.r0 - box.r0 + box.r1 - tb.r1) >= tb.r1 - tb.r0 + 1
       const slot = two ? tb.r1 - tb.r0 + 1 : box.r1 - box.r0 + 1
-      const stack = gone >= 0 ? pushOf(gone, box, slot) : null
+      let stack = gone >= 0 ? pushOf(gone, box, slot) : null
+      if (stack && !settles(gone, box)) stack = null
       if (stack) {
         // Pushed: the toast moved to the slot beside and the next one took its slot; neither went. The stack is covered
         // over every slot it reaches, from the push while its column may hold a toast.
