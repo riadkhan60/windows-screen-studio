@@ -214,7 +214,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
           r.tokens.some((t, k) => k > a && k < b && t.length === 2 && r.breaks.includes(k) && r.breaks.includes(k + 1) && r.tokens[k - 1].length >= 2 && r.tokens[k + 1].length >= 2)
         /** A number word alone at either end of tokens a..b beyond a break beside digits, the rest holding pairs a comma parts. */
         const loneOnPairs = (a: number, b: number): boolean => {
-          const alone = (k: number, side: number): boolean => a < b && r.breaks.includes(Math.max(k, k + side)) && r.spelled[k] && !r.spelled[k + side]
+          const alone = (k: number, side: number): boolean => r.breaks.includes(Math.max(k, k + side)) && r.spelled[k] && !r.spelled[k + side]
           const from = alone(a, 1) ? a + 1 : a
           const to = alone(b, -1) ? b - 1 : b
           return (from > a || to < b) && r.breaks.some((k) => k > from && k <= to && !r.stops.includes(k) && r.tokens[k - 1].length === 2 && r.tokens[k].length === 2)

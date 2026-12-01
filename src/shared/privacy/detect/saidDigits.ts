@@ -113,17 +113,18 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     }
     let d = wordDigits(w)
     if (ZERO_INSIDE_ONLY.has(w) && !cur) d = ''
-    // "twenty five": a tens number and the ones word said right after it. Said in words with nothing written between them
-    // they are one number. A mark written on the tens word or a new caption between them may part them, and a tens number
-    // written in digits may be one of its own ("thirty… two", "thirty || two", "30 two"): the words cannot tell 30 and 2
-    // from 32, so such a pair is read both ways (pairs, variantsOf). "ten five" is never fifteen.
+    // "twenty five": a tens number and the ones word said right after it. Said in English words with nothing written
+    // between them they are one number. A mark written on the tens word or a new caption between them may part them, and
+    // a tens number written in digits or a ones word of another script may be one of its own ("thirty… two", "thirty ||
+    // two", "30 two", "forty এক"): the words cannot tell 30 and 2 from 32, so such a pair is read both ways (pairs,
+    // variantsOf). "ten five" is never fifteen.
     let pair = false
     if ((Object.hasOwn(SAID_TENS, w) || /^[2-9]0$/.test(w)) && i + 1 < words.length) {
       const next = saidWord(words[i + 1].text)
       const ones = Object.hasOwn(SAID_DIGITS, next) ? SAID_DIGITS[next] : ''
-      if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && /^[a-z]+$/.test(next) && words[i + 1].start - words[i].end <= RUN_PAUSE) {
+      if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && words[i + 1].start - words[i].end <= RUN_PAUSE) {
         const text = words[i].text.trim()
-        const parted = !Object.hasOwn(SAID_TENS, w) || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || captionStarts.has(i + 1)
+        const parted = !Object.hasOwn(SAID_TENS, w) || !/^[a-z]+$/.test(next) || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || captionStarts.has(i + 1)
         if (!parted) {
           push(open(i), d[0] + ones, from < 0 ? i : from, i + 1, true)
           repeat = 0

@@ -2972,7 +2972,8 @@ just made (decision 11).
   10). Runs are read in `saidDigits.ts`, which the spoken forms (§7.3) read too.
 - **A tens number and a ones word are read both ways** where the words cannot tell 32 from 30 and 2: a mark
   written on the tens word or a new caption between them ("thirty… two", "thirty, two", "thirty || two", a
-  speaker hesitating inside a pair or a list), or a tens number written in digits ("30 two", "20… nine"). A
+  speaker hesitating inside a pair or a list), a tens number written in digits ("30 two", "20… nine"), or a
+  ones word of another script ("forty এক"); the ones word is said within the 2.0 s that end a run. A
   run that holds such pairs is read once with each pair as two numbers (a break or a place where digits meet
   words between them, as the rule below reads any) and once with it as one number (`variantsOf` in
   `saidDigits.ts`), in every combination of up to three such pairs, or with more of them all one way and all

@@ -115,7 +115,12 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(ways('sixty eight thirty two')).toEqual([['68', '32']])
     for (const words of ['sixty eight thirty… two', 'sixty eight thirty. Two', 'sixty eight thirty, two', 'sixty eight thirty || two', '68 30… Two', '68 30 two']) expect(ways(words), words).toEqual([['68', '30', '2'], ['68', '32']])
     expect(ways('ten five six seven')).toEqual([['10', '5', '6', '7']])
+    // The ones number is a word said within the 2.0 s that end a run; one of another script is read both ways.
     expect(ways('48 20… 9')).toEqual([['48', '20', '9']])
+    expect(ways('forty 8')).toEqual([['40', '8']])
+    expect(ways('forty এক')).toEqual([['40', '1'], ['41']])
+    const { words: paused, starts: pausedStarts } = wordsInTime(speechTranscript('forty <pause 2.5> eight'))
+    expect(digitRuns(paused, pausedStarts).map((r) => r.tokens)).toEqual([['40'], ['8']])
     // Every combination of up to three such pairs; with more, all of them one way or the other.
     expect(ways('the code is sixty… eight thirty… two').map((t) => t.join(' '))).toEqual(['60 8 30 2', '68 30 2', '60 8 32', '68 32'])
     expect(ways('twenty, one, thirty, two, forty, three, fifty, four').map((t) => t.join(' '))).toEqual(['20 1 30 2 40 3 50 4', '21 32 43 54'])
