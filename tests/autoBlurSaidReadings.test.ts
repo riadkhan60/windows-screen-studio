@@ -258,19 +258,58 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     for (const none of ['The code review would be ten thirty.', 'The code looks like 48 29', 'I have 2 like 3 cats and the code is in my head']) expect(kinds(none), none).toEqual([])
   })
 
-  it('a list read aloud, two-digit numbers each parted from the next by a break, is no card or Bangladeshi mobile without its word; a card said digit by digit with one pair among its digits, or with its word, still is (found by a check: lists of scores and bingo calls gave card hits of up to 27 words)', () => {
+  it('a stretch cut out of a longer run that holds a list read aloud, two-digit numbers each parted from the next by a break, is no card or Bangladeshi mobile without its word; a card said digit by digit with one pair among its digits, or with its word, still is (found by a check: lists of scores and bingo calls gave card hits of up to 27 words)', () => {
     const scores = 'Here are the scores. sixty five, fifty three, twenty one, ninety six, forty three, nineteen, sixty two, fifty three, five, seventy, one. That is all.'
-    const bingo = 'Next ball. Fifty four. Seven. Seventy two. Fifteen. Twenty eight. Eighty. Eighty. Seventy four. Seven. Bingo!'
-    for (const none of [scores, bingo, 'zero, thirteen, seventy two, fifteen, twenty four, forty seven, and that is the list']) expect(kinds(none), none).toEqual([])
+    // Calls whose first nine pass Luhn with an issuer prefix (5477 2152 8808 0747), and numbers whose first six are 013 and
+    // eight digits, each with one more number after them: the card and the mobile are stretches cut out of the run.
+    const bingo = 'Next ball. Fifty four. Seven. Seventy two. Fifteen. Twenty eight. Eighty. Eighty. Seventy four. Seven. Thirty one. Bingo!'
+    for (const none of [scores, bingo, 'zero, thirteen, seventy two, fifteen, twenty four, forty seven, eighty eight, and that is the list']) expect(kinds(none), none).toEqual([])
     // Its word makes it one: a card read in pairs, a mobile after "my number is".
     expect(kinds('my card number is forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, zero four')).toEqual(['card: forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, zero four'])
     expect(kinds('my number is zero, thirteen, seventy two, fifteen, twenty four, forty seven')).toEqual(['phone: zero, thirteen, seventy two, fifteen, twenty four, forty seven'])
+    // Cut out of a longer run, a card with its word is a card that passes Luhn (0.96), not only a number after a card word.
+    const scored = (words: string) => {
+      const tr = speechTranscript(words)
+      return detectSaid(tr, { kinds: SAID_KINDS, regions: ['US', 'BD'], names: NO_NAMES }).map((h) => `${h.kind} ${h.score}`)
+    }
+    expect(scored('my card number is forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, zero four, thirty one')).toEqual(['card 0.96'])
     // Groups of four written in digits are no list, and a list's number at either end of a card is no part of it.
     expect(kinds('pay with 4917, 6123, 4567, 8904')).toEqual(['card: 4917, 6123, 4567, 8904'])
+    expect(kinds('pay with 4917, 6123, 4567, 8904, twelve months to pay')).toEqual(['card: 4917, 6123, 4567, 8904,'])
     expect(kinds('it is twelve, forty nine, seventeen sixty one twenty three forty five sixty seven eighty nine zero four')).toEqual(['card: forty nine, seventeen sixty one twenty three forty five sixty seven eighty nine zero four'])
     // A pair among single digits is no list: a card dictated with commas is a card without its word.
     expect(kinds('pay with four, nine, seventeen, six, one, two, three, four, five, six, seven, eight, nine, zero, four')).toEqual(['card: four, nine, seventeen, six, one, two, three, four, five, six, seven, eight, nine, zero, four'])
     expect(found('pay with four, nine, seventeen, six, one, two, three, four, five, six, seven, eight, nine, zero, four').mask('Card 4917 6123 4567 8904')).toBe('Card •••• •••• •••• ••••')
+  })
+
+  it('a whole run is never in a list: a card or a Bangladeshi mobile said pair by pair, a break after each pair and no word before it, is found and its typed copies are masked, at the price of a short list that reads as one (found by check round 2 after the rebuild: read as a list, each was heard in every export and every typed copy stayed readable)', () => {
+    const card = ['Card 4917 6123 4567 8904', 'Card 4917612345678904', 'Card 4917-6123-4567-8904']
+    const mobile = ['Call 01712345678', 'Call 01712 345678', 'Call 01712-345678', 'Call +880 1712-345678']
+    for (const [words, want, typed] of [
+      ['pay with forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, oh four', 'card: forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, oh four', card],
+      ['pay with 49, 17, 61, 23, 45, 67, 89, 04', 'card: 49, 17, 61, 23, 45, 67, 89, 04', card],
+      ["it's forty nine. seventeen. sixty one. twenty three. forty five. sixty seven. eighty nine. zero four. Thanks.", 'card: forty nine. seventeen. sixty one. twenty three. forty five. sixty seven. eighty nine. zero four.', card],
+      ['use 49... 17... 61... 23... 45... 67... 89... 04 to pay', 'card: 49... 17... 61... 23... 45... 67... 89... 04', card],
+      ['you can reach me on zero one seven one two, thirty four, fifty six, seventy eight', 'phone: zero one seven one two, thirty four, fifty six, seventy eight', mobile],
+      ['you can reach me on 017, 12, 34, 56, 78', 'phone: 017, 12, 34, 56, 78', mobile],
+      ['send it to 01712, 34, 56, 78 tomorrow', 'phone: 01712, 34, 56, 78', mobile],
+      ['reach me on oh one seven one two, thirty four, fifty six, seventy eight. Thanks.', 'phone: oh one seven one two, thirty four, fifty six, seventy eight.', mobile],
+      ['বিকাশ করুন ০১৭১২, ৩৪, ৫৬, ৭৮ এই নম্বরে', 'phone: ০১৭১২, ৩৪, ৫৬, ৭৮', [...mobile, 'বিকাশ ০১৭১২ ৩৪৫৬৭৮']],
+      ['আমাকে জিরো ওয়ান সেভেন ওয়ান টু, ৩৪, ৫৬, ৭৮ এ পাঠান', 'phone: জিরো ওয়ান সেভেন ওয়ান টু, ৩৪, ৫৬, ৭৮', mobile]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    // The price: a short list that passes Luhn with an issuer prefix, or reads 01[3-9] and eight digits, as a whole run
+    // is a card or a mobile, as the words cannot tell it from one said pair by pair. A run is at most 19 digits as a card.
+    expect(kinds('Next ball. Fifty four. Seven. Seventy two. Fifteen. Twenty eight. Eighty. Eighty. Seventy four. Seven. Bingo!')).toEqual(['card: Fifty four. Seven. Seventy two. Fifteen. Twenty eight. Eighty. Eighty. Seventy four. Seven.'])
+    expect(kinds('zero, thirteen, seventy two, fifteen, twenty four, forty seven, and that is the list')).toEqual(['phone: zero, thirteen, seventy two, fifteen, twenty four, forty seven,'])
+    // Lists longer than a reading keep no stretch: scores and bingo calls of 14 and 16 numbers.
+    for (const none of [
+      'the scores were fifty four, seven, seventy two, fifteen, twenty eight, thirty three, ninety one, twelve, forty four, sixty, eighteen, twenty nine, sixty five, eleven',
+      'next numbers: 54, 7, 72, 15, 28, 33, 91, 12, 44, 60, 18, 29, 65, 11, 37, 82'
+    ])
+      expect(kinds(none), none).toEqual([])
   })
 
   it('English "oh" with no mark written on it starts a number when the next word says digits, so a PIN or a mobile said with a leading "oh" is found with its zero and its typed copies are masked; "Oh, …", "oh um", "oh well" and Spanish "o" start none (found by check round 1: the zero was dropped, so "my PIN is oh four eight two" gave no hit and "Call 07791 234567" stayed unmasked)', () => {

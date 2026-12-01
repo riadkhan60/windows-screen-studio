@@ -161,10 +161,11 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    */
   let known: ReadonlySet<string> = new Set()
   /**
-   * The rule a run said passes (§7.2's table, the first that holds), or null. `inList`: the run holds a list read aloud
-   * (two-digit numbers each parted from the next by a break), where the two rules that need no label, a card and a
-   * Bangladeshi mobile, need their word: a list of scores or bingo calls has stretches of 13 to 19 digits that pass Luhn
-   * with an issuer prefix ("fifty four, seven, seventy two, fifteen, twenty eight, …"), and ones of 11 that start 01[3-9].
+   * The rule a run said passes (§7.2's table, the first that holds), or null. `inList`: the run, cut out of a longer
+   * one, holds a list read aloud (two-digit numbers each parted from the next by a break), where the two rules that need
+   * no label, a card and a Bangladeshi mobile, need their word: a list of scores or bingo calls has stretches of 13 to 19
+   * digits that pass Luhn with an issuer prefix ("fifty four, seven, seventy two, fifteen, twenty eight, …"), and ones of
+   * 11 that start 01[3-9].
    */
   const ruleOf = (r: DigitRun, inList = false): { kind: PrivateKind; score: number } | null => {
     const d = r.digits
@@ -195,7 +196,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    *   code is 255, 128, 0": no part of it is a code), as no part of a list is a number of its own;
    * - a number word alone at a reading's end, beyond a break beside digits, never joins pairs that a comma parts ("the
    *   code is 48, 29, 13. Two more tries" and "your code, step two: 25, 48, 91" are no code);
-   * - a stretch holding a list read aloud is no card or Bangladeshi mobile without its word (listItem, ruleOf).
+   * - a stretch cut out of a longer run holding a list read aloud is no card or Bangladeshi mobile without its word
+   *   (listItem, ruleOf); a whole run, a card or a mobile said pair by pair, is.
    * A code read labels every other saying of the same number, as a code word does (`known`, the second reading), so
    * every saying of a code said again and again is a code ("4829, 4829, 4829", "4829. I repeat, 4829. I repeat, 4829"),
    * also one said long after it or before its word ("Type 4829 when it asks. My PIN is 4829.").
@@ -212,10 +214,12 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
         const listed = r.breaks.filter((k) => !r.spelled[k - 1] && !r.spelled[k])
         const cutFromList = (a: number, b: number): boolean => listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1))
         /**
-         * Whether tokens a..b hold a list read aloud: a number of two digits with a break on either side of it and a
-         * number of two digits or more beyond each break ("…, fifty three, twenty one, …", "… Fifty three. Twenty one. …").
+         * Whether tokens a..b, cut out of a longer run, hold a list read aloud: a number of two digits with a break on
+         * either side of it and a number of two digits or more beyond each break ("…, fifty three, twenty one, …", "…
+         * Fifty three. Twenty one. …"). A whole run is never in a list: a card or a mobile said pair by pair is such a run.
          */
         const listItem = (a: number, b: number): boolean =>
+          (a > 0 || b < r.tokens.length - 1) &&
           r.tokens.some((t, k) => k > a && k < b && t.length === 2 && r.breaks.includes(k) && r.breaks.includes(k + 1) && r.tokens[k - 1].length >= 2 && r.tokens[k + 1].length >= 2)
         /** A number word alone at either end of tokens a..b beyond a break beside digits, the rest holding pairs a comma parts. */
         const loneOnPairs = (a: number, b: number): boolean => {

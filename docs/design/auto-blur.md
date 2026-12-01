@@ -3054,14 +3054,23 @@ just made (decision 11).
   of numbers written in digits at a break between two of them ("the colour code is 255, 128, 0" is no
   code, whole or in part). A number word alone at a reading's end, beyond a break beside a number written
   in digits, never joins pairs that a comma parts ("the code is 48, 29, 13. Two more tries." is no code).
-  And a stretch that holds a list read aloud, a number of two digits with a break on either side of it and
-  a number of two digits or more beyond each break ("sixty five, fifty three, twenty one, …", "Fifty four.
-  Seven. Seventy two. Fifteen. …"), is no card and no Bangladeshi mobile without its word: those two rules
-  need no label, and a list of scores, bingo calls or a table read aloud holds stretches of 13 to 19 digits
-  that pass Luhn with an issuer prefix (check round 1 after the rebuild: they gave card hits of up to 27
-  words). A card dictated with a pair among its single digits ("four, nine, seventeen, six, …"), or written
-  in groups of four, holds no such list. Beyond those, the rules' own limits hold: a pause over 2.0 s ends a
-  run, and pairs are a code only as the table says.
+  And a stretch cut out of a longer run that holds a list read aloud, a number of two digits with a break on
+  either side of it and a number of two digits or more beyond each break ("sixty five, fifty three, twenty
+  one, …", "Fifty four. Seven. Seventy two. Fifteen. …"), is no card and no Bangladeshi mobile without its
+  word: those two rules need no label, and a list of scores, bingo calls or a table read aloud holds
+  stretches of 13 to 19 digits that pass Luhn with an issuer prefix (check round 1 after the rebuild: they
+  gave card hits of up to 27 words). A card dictated with a pair among its single digits ("four, nine,
+  seventeen, six, …"), or written in groups of four, holds no such list. A whole run is never in a list: a
+  card or a mobile said pair by pair with no word before it ("pay with forty nine, seventeen, sixty one, …",
+  "you can reach me on 01712, 34, 56, 78") is such a run, and the words cannot tell it from a short list of
+  the same numbers, so both are read as the rule reads the number. Read as a list, every card and mobile said
+  so was heard and its typed copies stayed readable (check round 2 after the rebuild: 11 vectors, 104 words
+  heard, 75 typed copies unmasked; 6, 11 and 12 at `1907446`, which had no list rule). The price is a short
+  list that passes Luhn with an issuer prefix, or reads `01[3-9]` and eight digits, taken whole for a card or
+  a mobile: one run, at most 19 digits. On 2,000 random lists of 6 to 10 numbers said in words or digits,
+  with commas or full stops, 25 lists are card hits of at most 19 words, 312 words in all (2 before, 51 at
+  `1907446`); a longer list is no reading whole. Beyond those, the rules' own limits hold: a pause over 2.0 s
+  ends a run, and pairs are a code only as the table says.
 - **The cap**: a hit covers only the number words and fillers of one run that a reading holds; a reading
   is at most 20 digits, a code 8. Every word a hit bleeps is a word of a reading that passes a rule, or a
   filler between two readings that meet: joining readings into one hit bleeps no word their readings would
@@ -3092,9 +3101,9 @@ just made (decision 11).
 
   | Kind | Rule |
   |---|---|
-  | card | 13-19 digits with Luhn and an issuer prefix (no label needed, but in a list read aloud), or with a card word |
+  | card | 13-19 digits with Luhn and an issuer prefix (no label needed, but in a list read aloud cut out of a longer run), or with a card word |
   | code | 4-8 digits with a code word (code, OTP, verification, passcode, PIN, কোড, ওটিপি, পিন, código, कोड, ओटीपी, पिन), said as one number, single digits (4 or more; a digit said with "double" or "triple" counts as that digit said two or three times: "my PIN is double four eight two", "the code is triple seven one"), groups of 3-4, or pairs; never a year or a version, nor pairs that say a year ("twenty twenty-four"), nor a number written as an amount, with a decimal point and one or two digits after it or with a currency sign ("The code coverage is 48.29 percent", "The code costs $15.99 a month"; "4.829" is 4829 in many languages and stays a number). A code written in groups with dashes is one ("25-48-91", "48-29"), so a score written so near a code word ("the code team won 48-29") is taken for one. Two or three pairs are a code as the code word's **value**: right after it, past fillers and the word for "number" (number, নম্বর, নাম্বার, नंबर, número), with `is`, `was`, `be`, `:` or their translations between; after that `is` an adverb or article may come ("now", "just", "still", Spanish "el"), and before it a phrase of at most three words starting with a pronoun, a preposition or a modal (every English modal before "be": will, would, should, must, can, could, may, might, shall; and "has to", "needs to", "is going to") ("you need", "for this account", "de verificación", "must", "could") — "my PIN is forty eight twenty nine", "the code is, um, 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯", "el código de verificación es 48 29", "the code you need is 48 29", "the code must be 48 29", "your PIN could be forty eight twenty nine", "the code has to be 48 29". As the value, a sentence end, an ellipsis or a new caption may part the pairs ("my PIN is forty eight. twenty nine thirteen", a hesitation), never a clause end ("the code is 48, 29, 13" is a list). Three pairs said in one go are a code anywhere in the label context ("the code for step two. 48 29 13"). Pairs further from the code word are as often a time, a price, a score, a ratio or a list ("we meet at ten thirty", "fifteen ninety nine a month", "sixty forty", "Look at the code on line twelve. Fifteen. Twenty."), and so are pairs after a noun the code word qualifies ("the code review is ten thirty"). A code read labels every other saying of the same number in the captions, before or after it and however far from it, as a code word does: each saying in a code's shape is a code ("my PIN is 4829. I repeat, 4829. I repeat, 4829", "my PIN is 4829 … [28 words or 11 s later] then type 4829 and press OK", "Type 4829 when it asks. My PIN is 4829."). The numbers are read twice, the second time knowing the codes the first found. The price is every saying of a number the rules took for a code: on the packages' files 99 hits against 97, the two more being second sayings, in the same paragraph, of numbers already taken for codes (an RFC number and a pull request number) |
-  | phone | 7-15 digits with a phone word (score 0.92 when valid for one of the user's regions by the same libphonenumber check as the screen, §6.8, and 0.85 when not: a number said after a phone word is covered either way), or a Bangladeshi mobile `01[3-9]` + 8 digits (or `8801…`) with no label (but in a list read aloud) |
+  | phone | 7-15 digits with a phone word (score 0.92 when valid for one of the user's regions by the same libphonenumber check as the screen, §6.8, and 0.85 when not: a number said after a phone word is covered either way), or a Bangladeshi mobile `01[3-9]` + 8 digits (or `8801…`) with no label (but in a list read aloud cut out of a longer run) |
   | id | 6-20 digits with an ID word (social security, SSN, account, routing, passport, licence, national insurance, Aadhaar, NID, অ্যাকাউন্ট, হিসাব, পাসপোর্ট, এনআইডি, cuenta, खाता, आधार) |
   | password | a password word followed at once by `is`, `was`, `=`, `:`, হলো, হল, হচ্ছে, `es`, है, `it's`; then up to 6 words, ending at a pause over 1.0 s or the sentence's end. "it skips password boxes" gives nothing |
   | email | `<1-4 words> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`; and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email, key and link rules and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below) |
