@@ -3011,12 +3011,14 @@ just made (decision 11).
 - **The digit stream**: every word of every caption in time order, with guessed times where a caption has
   none (caption boundaries and full stops do not end a run). Words give digits: digit tokens in five
   scripts; English `zero`, `oh` (inside a run, and starting one when no mark is written on it and the next
-  word says digits: "oh seven seven nine one …", a PIN "oh four eight two"; "Oh, four people came" and "oh
-  well" start none), `nought`, `one` … `nineteen` and the tens `twenty` … `ninety`, a tens word with the
+  word, said within the 2.0 s that end a run, says digits or is `double` or `triple`: "oh seven seven nine
+  one …", a PIN "oh four eight two", "oh double seven nine one …"; "Oh, four people came", "Oh. seven …" and
+  "oh well" start none), `nought`, `nil`, `one` … `nineteen` and the tens `twenty` … `ninety`, a tens word with the
   ones word said right after it being one number ("twenty five", `twenty-five`); number words a transcriber
   joined with hyphens, each part's digits in order (`four-eight-two-nine`, `two-one-three`,
   `forty-eight-twenty-nine`; a hyphen word with any other part, `one-to-one`, says none; check round 2 after
-  the rebuild: read as no number, a PIN or a phone dictated so gave no hit); `double` and `triple`;
+  the rebuild: read as no number, a PIN or a phone dictated so gave no hit); `double` and `triple` (ডাবল,
+  ট্রিপল, `doble`, डबल, ट्रिपल);
   Bangla শূন্য … নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero`
   … `nueve` (`o` is zero inside a run only: it is "or");
   Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`, `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`,
@@ -4371,7 +4373,7 @@ line only).
 | `detect/names.ts` (new) | `function compileNames(entries: readonly string[], neverHide: readonly string[]): NameMatcher`; `function findNames(line: CleanLine, m: NameMatcher): Hit[]`; `function saidNames(words: readonly CaptionWord[], m: NameMatcher): SaidHit[]`; `function looksLikeName(text: string): boolean` (§5.9: at most 40 characters of letters, spaces, `.`, `'` and `-`, and no rule of §6.4-6.8 hits it) |
 | `detect/qr.ts` (new) | `function classQr(payload: string \| null): { kind: 'qr'; score: number; class: 'secret' \| 'personal' \| 'other' \| 'undecoded' }` |
 | `detect/score.ts`, `detect/detect.ts` (new) | `interface Hit { kind: PrivateKind; rule: string; score: number; spans: { line: number; start: number; end: number }[]; box: Box }`; `interface DetectOptions { kinds: readonly PrivateKind[]; regions: readonly string[]; names: NameMatcher; frame: { width: number; height: number } }`; `function detectFrame(lines: readonly ReadLine[], qr: ReadResult['qr'], options: DetectOptions): Hit[]` (every variant, union, dedupe, padded cover boxes; the width rounding is `found.ts`'s); `function needsCareful(line: ReadLine, hits: readonly Hit[], index: number): boolean` (careful-long's trigger) |
-| `detect/said.ts` (new) | `interface SaidHit { kind: PrivateKind; score: number; start: number; end: number; estimated: boolean; group: string; words: [number, number] }` (the own word span); `function digitRuns(words: readonly CaptionWord[], captionStarts?: ReadonlySet<number>): DigitRun[]` (from `detect/saidDigits.ts`, with `wordsInTime` and `runForms`, with which `spoken.ts` reads the run a saying was said in, §7.3); `function detectSaid(transcript: Transcript, options: { kinds: readonly PrivateKind[]; regions: readonly string[]; names: NameMatcher }): SaidHit[]`; `function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] \| undefined, random: () => number): { bleeps: Bleep[]; unplaced: number }` (groups in the word, at most `MAX_BLEEPS` in all, §4.4) |
+| `detect/said.ts` (new) | `interface SaidHit { kind: PrivateKind; score: number; start: number; end: number; estimated: boolean; group: string; words: [number, number] }` (the own word span); `function digitRuns(words: readonly CaptionWord[], captionStarts?: ReadonlySet<number>): DigitRun[]` (from `detect/saidDigits.ts`, with `wordsInTime`, `runsNear`, `variantsOf` and `runForms`, with which `spoken.ts` reads the run a saying was said in and every way it reads, §7.3); `function detectSaid(transcript: Transcript, options: { kinds: readonly PrivateKind[]; regions: readonly string[]; names: NameMatcher }): SaidHit[]`; `function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] \| undefined, random: () => number): { bleeps: Bleep[]; unplaced: number }` (groups in the word, at most `MAX_BLEEPS` in all, §4.4) |
 | `detect/tables.ts` (new) | the label lists (en, bn, es, hi), issuer prefixes, IBAN lengths, gitleaks-derived patterns, allow lists, region names per language code |
 | `src/shared/privacy/vendor/libphonenumber/**`, `vendor/double-metaphone.js` (generated) | vendored, each file with a GENERATED header naming the package, version and SHA-256 |
 | `scripts/vendor-privacy.mjs` (new) | downloads the pinned tarballs, checks SHA-512 integrity and SHA-256, copies the files of §6.14, drops `//# sourceMappingURL` lines; `--check` compares |
