@@ -366,6 +366,13 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       expect(kinds(none), none).toEqual([])
   })
 
+  it('a reading is at most 20 digits, the longest number a rule reads, so the rules try a few stretches from each edge of a long list read aloud, not every stretch of it (found by check round 2 after the rebuild: no test failed with the bound taken out, and 1,500 numbers said with commas then took the rules about 15 s against 0.3 s)', () => {
+    const list = Array.from({ length: 1500 }, (_v, k) => `${(k * 37) % 100},`).join(' ')
+    const t0 = performance.now()
+    kinds(`the scores were ${list} and that is all`)
+    expect(performance.now() - t0).toBeLessThan(4000)
+  })
+
   it('English "oh" with no mark written on it starts a number when the next word says digits, so a PIN or a mobile said with a leading "oh" is found with its zero and its typed copies are masked; "Oh, …", "oh um", "oh well" and Spanish "o" start none (found by check round 1: the zero was dropped, so "my PIN is oh four eight two" gave no hit and "Call 07791 234567" stayed unmasked)', () => {
     for (const [words, want, typed] of [
       ['my PIN is oh four eight two and then press enter', 'code: oh four eight two', ['PIN 0482', 'Code 0482']],
