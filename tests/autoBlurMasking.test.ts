@@ -22,6 +22,9 @@ import { SAID_KINDS } from '../src/shared/privacy/kinds'
 import type { AiTextRequest } from '../src/shared/api/ai'
 import type { Bleep, CaptionSegment, Project } from '../src/shared/types'
 import { base, oldFixtures, words } from './autoBlurFixtures'
+
+/** One caption saying `text`, a word every 0.4 s from 1 s. */
+const wordsOf = (text: string): CaptionSegment => words('w0', 1, text)
 import { migrateProject } from '../src/shared/engine/project'
 
 /*
@@ -245,5 +248,26 @@ describe('auto-blur contracts: captions and texts made from captions', () => {
     expect(privateText(after, 'Summary: the speaker enters the code four eight two one, then saves.')).toBe('Summary: the speaker enters the code •••• ••••• ••• •••, then saves.')
     // A single number word, and a run whose digits are no form, stay.
     expect(privateText(after, 'Step four: type the PIN, then one more tap. Forty eight hours later, twenty one tips.')).toBe('Step four: type the PIN, then one more tap. Forty eight hours later, twenty one tips.')
+    // A stretch of a run between its edges: the step's number, which a colon parts, stays.
+    expect(privateText(after, 'Step two: four eight two one')).toBe('Step two: •••• ••••• ••• •••')
+  })
+
+  it('number words typed in a text are read as the rules read a run: each way of its tens pairs, and a phone said with its country code typed at home; a long list of number words is read in its stretches of 20 digits at most, so masking it stays cheap', () => {
+    const said = (words: string): Project => {
+      const segments = [wordsOf(words)]
+      let x = 3
+      const p: Project = { ...base('typed-words', 20), transcript: { language: 'en', provider: 'local', model: 'm', createdAt: '2026-12-01T10:00:00.000Z', segments } }
+      const hits = detectSaid(p.transcript, { kinds: SAID_KINDS, regions: ['US', 'BD'], names: NO_NAMES })
+      return { ...p, bleeps: saidBleeps(hits, [], () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32).bleeps }
+    }
+    // "forty, eight" is 40 and 8 or 48: the joined way is the form.
+    expect(privateText(said('my PIN is forty eight twenty nine and then press enter'), 'PIN forty, eight twenty nine')).toBe('PIN •••••, ••••• •••••• ••••')
+    // Said with its country code, typed at home with the trunk 0.
+    expect(privateText(said('my number is +880 1712 345678 thanks'), 'Call zero one seven one two three four five six seven eight')).toBe('Call •••• ••• ••••• ••• ••• ••••• •••• •••• ••• ••••• •••••')
+    // 1,500 number words with commas: each start of a stretch reads 20 digits at most.
+    const many = Array.from({ length: 1500 }, (_v, i) => ['four', 'eight', 'two', 'nine', 'seventeen', 'thirty'][(i * 7) % 6] + ',').join(' ')
+    const t0 = performance.now()
+    privateText(said('my PIN is 4829 and then press enter'), many)
+    expect(performance.now() - t0).toBeLessThan(3000)
   })
 })

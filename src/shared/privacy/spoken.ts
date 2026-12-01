@@ -297,7 +297,7 @@ function formWords(text: string, m: Matcher): { at: number; length: number }[] {
         for (let y = x + 1; y < edges.length; y++) {
           const d = v.tokens.slice(edges[x], edges[y]).join('')
           if (d.length > MAX_RULE_DIGITS) break
-          if (d.length < 4 || !(m.digits.has(d) || m.national.has(d))) continue
+          if (!m.digits.has(d) && !m.national.has(d)) continue
           for (let k = v.spans[edges[x]][0]; k <= v.spans[edges[y] - 1][1]; k++) hide.add(k)
         }
       }
@@ -352,7 +352,7 @@ export function maskPrivate(text: string, forms: SpokenForms | null): string {
     const isForm = (digits: string, start: number): boolean => {
       if (m.digits.has(digits)) return true
       if (start > 0 && chars[start - 1] === '+') for (let cc = 1; cc <= 3; cc++) if (m.digits.has(digits.slice(cc)) || m.digits.has(`0${digits.slice(cc)}`)) return true
-      if (digits[0] === '0' && m.national.has(digits)) return true
+      if (m.national.has(digits)) return true
       return digits.length === 11 && digits[0] === '1' && m.digits.has(digits.slice(1))
     }
     const mask = (start: number, end: number): void => {

@@ -194,7 +194,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     // date written year, month and day ("2021-05-05"), is no code.
     if (d.length >= 4 && d.length <= 8 && (again || said('code')) && !r.notCode.includes(true) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // A card's CVV said as the value of its word ("the CVV is one two three", "the security code on the back is 456").
-    if ((d.length === 3 || d.length === 4) && !r.notCode.includes(true) && cvvRightBefore(r.first)) return { kind: 'card', score: 0.9 }
+    if ((d.length === 3 || d.length === 4) && cvvRightBefore(r.first)) return { kind: 'card', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
     if (d.length >= 7 && d.length <= 15 && (said('phone') || (BD_MOBILE.test(d) && !inList))) {

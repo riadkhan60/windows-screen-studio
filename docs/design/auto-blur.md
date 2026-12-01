@@ -3216,6 +3216,21 @@ just made (decision 11).
   | email | `<1-4 words> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`; and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email, key and link rules and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below) |
   | name | a caption word whose double-metaphone codes equal a listed word's and within edit distance 2 (Latin script); Bangla-script words against Bangla entries by edit distance of their NFC forms |
 
+- **Every condition held by a test**: check round 3 after the rebuild found 26 conditions of these rules and
+  of the forms (§7.3) that every test passed without: the label context's 12 words and 10 s on either side,
+  the pair test of a number word alone beyond a break, the empty word passed over before a value, an ID's 6
+  digits and a phone's 7, a hyphen word's ones digit, a mark written on a filler as a break, a short number of
+  one or two digits beside a long one, the 0.15 s shrink of own words for guessed times, a home form's 8
+  digits, two separators inside a written run, and words of the tables (the fillers `then`, `is`, `y` and
+  `space`; `its`, হল, হচ্ছে and है; "double" and "triple" in Bangla, Hindi and Spanish). Each is now held by a
+  vector that fails without it (`tests/autoBlurSaidReadings.test.ts`), and the two that were dead are gone:
+  `:` and `=` in `SAID_IS`, which no word compared without its punctuation ever matched (read from the word
+  as written now, the code and password rows), and a trunk 0 tested before a home form, which every home
+  form starts with. Checked by mutation with the conditions this round added (the CVV's words and lengths,
+  the colon, the password's digit forms and end, the number words a text is read in, §7.3): of 72
+  mutations every one fails a speech test but the dead trunk-0 test put back; the reading of number words in
+  a text is bounded by the 20 digits of a reading for its cost (1,500 number words with commas: 24 ms,
+  8.8 s without).
 - Bangla and Hindi words are compared in NFC with punctuation and symbols removed only
   (`[\p{P}\p{S}]`, as `bareWord`, `numbers.ts:42-49`), never "everything not a letter or digit", which
   strips vowel signs and the nukta. য়, ড় and ঢ় are composition exclusions, so every word list is

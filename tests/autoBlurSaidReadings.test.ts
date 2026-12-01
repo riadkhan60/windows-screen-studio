@@ -862,7 +862,10 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       ['the security code on the back is four five six', 'card: four five six', 'CVV 456'],
       ['and the CVC is 789', 'card: 789', 'CVC 789'],
       ['the card code, um, is 4 5 6 and then you pay', 'card: 4 5 6', 'Code 456'],
-      ['the CVV: 1234 on the front of the Amex', 'card: 1234', 'CID 1234']
+      ['the CVV: 1234 on the front of the Amex', 'card: 1234', 'CID 1234'],
+      ['the CSC is 123', 'card: 123', 'CSC 123'],
+      ['and the CVV2 is four five six', 'card: four five six', 'Code 456'],
+      ['the CVC2: 789', 'card: 789', 'CVC 789']
     ]) {
       expect(kinds(words), words).toContain(want)
       expect(found(words).mask(typed), words).toBe(hidden(typed))
@@ -872,6 +875,56 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('the CVV check failed after 123 tries')).toEqual([])
     expect(kinds('the security code review has 123 comments')).toEqual([])
     expect(kinds('we sold 123 cards')).toEqual([])
+  })
+
+  it('the conditions check round 3 after the rebuild found no test held, each pinned by a vector that fails without it: a number word alone beyond a break never joins pairs a comma parts but joins single digits, the label context is 12 words and 10 s on both sides, an empty word before a value is skipped, an ID is 6 digits or more and a phone 7, a hyphen word joins a tens word with a ones digit only, a mark on a filler is a break, a short number beside a long one is of one or two digits, a home form is 8 digits or more, and a guessed time shrinks own words by 0.15 s', () => {
+    // A number word alone beyond a break beside digits is left out only of pairs a comma parts, never of single digits.
+    expect(kinds('Here is the code: two... 2... 8 || 5, 2 and then press enter')).toEqual(['code: two... 2... 8 5, 2'])
+    expect(kinds('the PIN is one... 5, 0... 5 1 1 3')).toEqual(['code: one... 5, 0... 5 1 1 3'])
+    expect(kinds('Now enter the code: one. 2, 7 4... 9 and press OK')).toEqual(['code: one. 2, 7 4... 9'])
+    // The label context: a code word 12 words back, or 9.6 s back, is in it; 10.6 s back it is not.
+    expect(kinds('the code is um uh um uh um uh um uh um uh 48 29')).toEqual(['code: 48 29'])
+    expect(kinds('my PIN is <pause 8.8> 4829')).toEqual(['code: 4829'])
+    expect(kinds('Here is the code. <pause 10.2> 4829 people came')).toEqual([])
+    // An empty word, a dash written as a word of its own, before a code's value is passed over.
+    expect(kinds('my PIN is — forty eight twenty nine')).toEqual(['code: forty eight twenty nine'])
+    // An ID of 6 digits; a phone of 7.
+    expect(kinds('my account number is 482913 at the bank')).toEqual(['id: 482913'])
+    expect(kinds('call me on five five five zero one three four tonight')).toEqual(['phone: five five five zero one three four'])
+    // A hyphen word joins a tens word with a ones digit only: "twenty-fifteen" says 20 and 15.
+    expect(kinds('my PIN is twenty-fifteen and then press enter')).toEqual(['code: twenty-fifteen'])
+    // A comma written on a filler is a break: pairs with one after each are a list, no code.
+    expect(kinds('the code is 48 um, 29 um, 13')).toEqual([])
+    // A number of three digits beside a longer one is no edge: "45678" alone is no reading.
+    expect(kinds('the code took 123 45678 cycles')).toEqual([])
+    // A home form is 8 digits or more: "+353 1 234 567" said is typed "01 234 567" at home.
+    expect(found('call me on plus three five three, one, two three four, five six seven').mask('Call 01 234 567')).toBe('Call •• ••• •••')
+    // Inside a run written as a phone number is ("48 -29 (13)"), digits two spaces or dashes apart are one number.
+    expect(found('my PIN is 48 29 and then press enter').mask('PIN 48 -29 (13)')).toBe('PIN •• -•• (13)')
+    // A caption without word times: the own words of a bleep are shrunk by its 0.15 s widening, so "is" is no own word
+    // and the password's phrase is its words alone.
+    const guessed: Transcript = { provider: 'local', model: 'm', createdAt: '2026-12-01T00:00:00.000Z', segments: [{ id: 's0', start: 0, end: 3.2, text: 'the password is hunter two. Then log in' }] }
+    expect(found('the password is hunter two. Then log in', guessed).mask('Password hunter two')).toBe('Password •••••• •••')
+  })
+
+  it('every word of the spoken tables says what it does, each pinned by a vector that fails without it: the fillers "then", "is", "y" and "space"; "its" and the translations of "is" (হল, হচ্ছে, है); and "double" and "triple" in Bangla, Hindi and Spanish (found by check round 3 after the rebuild: no test held them)', () => {
+    for (const [words, want] of [
+      ['my PIN is four eight then two nine', 'code: four eight then two nine'],
+      ['my card number is 4917 is 6123 is 4567 is 8904', 'card: 4917 is 6123 is 4567 is 8904'],
+      ['mi PIN es cuatro y ocho y dos y nueve', 'code: cuatro y ocho y dos y nueve'],
+      ['my PIN is four eight space two nine', 'code: four eight space two nine'],
+      ['the PIN its 48 29', 'code: 48 29'],
+      ['আমার পিন হল ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['আমার পিন হচ্ছে ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['मेरा पिन है 48 29', 'code: 48 29'],
+      ['আমার পিন ডাবল চার আট দুই', 'code: ডাবল চার আট দুই'],
+      ['আমার পিন ট্রিপল সাত এক', 'code: ট্রিপল সাত এক'],
+      ['मेरा पिन डबल चार आठ दो है', 'code: डबल चार आठ दो'],
+      ['मेरा पिन ट्रिपल सात एक है', 'code: ट्रिपल सात एक'],
+      ['mi PIN es doble cuatro ocho dos', 'code: doble cuatro ocho dos']
+    ]) {
+      expect(kinds(words), words).toEqual([want])
+    }
   })
 
   it('a card dictated digit by digit, a comma after each digit and more digits after it in the same run, is found with no card word: the card readings of a run of single digits join as far as the run, which is their cap (check round 3 after the rebuild: a bound taking no card reading without its word out of a run of more than 19 single digits would leave such a card heard)', () => {
