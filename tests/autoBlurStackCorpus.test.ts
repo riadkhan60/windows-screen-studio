@@ -556,6 +556,18 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad).toEqual([])
   })
 
+  it('animations off at 1440p and 100%: a change in one frame alone across three rows of tiles is read from its middle row (its end rows are shared with the toasts beside): the bottom toast vanishing under a row in doubt is a going', () => {
+    // Toasts three rows of tiles high, each sharing a row with the one beside. A pushed by B at 12 s; the page changes
+    // 14-14.3 s across A's rows (the row it shares with B too); B vanishes at 16 s and A at 18 s; a panel as large as a
+    // toast opens at once over the slot toasts come to at 44.5 s and closes at once at 45.5 s, 32.5 s after the push.
+    const g = geoOf(QHD, 1)
+    const panel = (t: number): Box[] => (Math.abs(t - 44.5) < 0.01 || Math.abs(t - 45.5) < 0.01 ? [[g.X, g.LOW, g.W, 104]] : [])
+    const toasts = [toastOf(g, { from: 10, to: 18, y0: g.LOW, moves: [[12, g.HIGH]], ...OFF }), toastOf(g, { from: 12, to: 16, y0: g.LOW, ...OFF })]
+    const r = run({ size: QHD, fps: 60, seconds: 60, toasts, extra: (t) => [...during([[14, 14.3]], [0, g.HIGH, 2560, 104])(t), ...panel(t)] })
+    expect(r.bad).toEqual([])
+    expect(coversIn(r.found, 19, 60)).toBe(false)
+  })
+
   it('random2: a toast seen going from rows of which one held a toast was seen coming: its rows are not covered back to the going that emptied the others (session 523, 1080p at 125%)', () => {
     const r = session(HD, 1.25, false, [[6.8006, 15.3956, 130, false], [10.2648, 15.2648, 130, false], [40.1227, 45.1227, 130, false], [40.3083, 45.3083, 130, false], [74.6257, 79.6257, 130, false], [74.8325, 79.8325, 130, false], [78.2465, 83.2465, 200, false]], [[3.3275, 3.4984, 1], [5.0448, 5.2765, 0], [13.2272, 13.6678, 0], [27.6515, 28.1363, 0], [28.7335, 29.0187, 0], [42.1365, 42.9271, 0], [49.0143, 49.893, 0], [63.1886, 63.6998, 0]])
     expect(r.bad).toEqual([])
