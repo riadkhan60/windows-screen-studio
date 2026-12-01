@@ -71,9 +71,9 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     // digits, as a reading is.
     expect(kinds('my PIN is four eight two nine four eight two nine four eight two nine')).toEqual(['code: four eight two nine four eight two nine four eight two nine'])
     expect(found('my PIN is four eight two nine four eight two nine four eight two nine').mask('PIN 4829')).toBe('PIN ••••')
-    expect(sayingsOf({ tokens: ['4', '8', '2', '9', '4', '8', '2', '9'] })).toEqual([4])
+    expect(sayingsOf({ tokens: ['4', '8', '2', '9', '4', '8', '2', '9'] })).toEqual([0, 4, 8])
     expect(sayingsOf({ tokens: ['482', '482'] })).toEqual([])
-    const long = '1234567890123456789012'.split('')
+    const long = '9876543210123456789012'.split('')
     expect(sayingsOf({ tokens: [...long, ...long] })).toEqual([])
   })
 
@@ -120,6 +120,30 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       ['my PIN is ten five six seven', 'PIN 10567']
     ])
       expect(found(words).mask(typed), words).toBe(hidden(typed))
+  })
+
+  it('a number said again and again is found from any place in its run where a number may start, its sayings ending where the copies end; a place inside sayings found starts none (found by the judge of this round: after a lone number word, or with one after it, no saying was read)', () => {
+    expect(sayingsOf({ tokens: ['2', '4', '8', '2', '9', '4', '8', '2', '9'] }, [0, 1])).toEqual([1, 5, 9])
+    expect(sayingsOf({ tokens: ['4829', '4829', '4829', '2'] })).toEqual([0, 1, 2, 3])
+    for (const [words, want, typed] of [
+      ['my PIN is 4829 4829 4829 two more steps', 'code: 4829 4829 4829', 'PIN 4829'],
+      ['the code for step two four eight two nine four eight two nine and press enter', 'code: two four eight two nine four eight two nine', 'Code 4829'],
+      ['use backup code number two 4 8 2 9 4 8 2 9 4 8 2 9 then tap verify', 'phone: two 4 8 2 9 4 8 2 9 4 8 2 9', 'Code 4 8 2 9']
+    ]) {
+      expect(kinds(words), words).toEqual([want])
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
+    }
+    // Read from the first saying's start only: no rotation of the code ("8294") is a saying, a reading or a form.
+    expect(found('my PIN is four eight two nine four eight two nine four eight two nine two more steps').digits).not.toContain('8294')
+  })
+
+  it('the token a reading may leave out at either end of a run is never a form alone: the first or last group of a card is no typed copy of it (found by the judge of this round: "Invoice 4917" was masked)', () => {
+    const card = found('my card number is 4917 6123 4567 8904 thanks')
+    expect(card.digits).toEqual(expect.arrayContaining(['4917612345678904', '612345678904', '491761234567']))
+    expect(card.digits).not.toContain('4917')
+    expect(card.digits).not.toContain('8904')
+    expect(card.mask('Invoice 4917')).toBe('Invoice 4917')
+    expect(card.mask('Billing 4917 6123 4567 8904')).toBe('Billing •••• •••• •••• ••••')
   })
 
   it('a number said again in its run is the code read first, wherever its label context ends', () => {

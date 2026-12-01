@@ -636,10 +636,11 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       for (const t of typed) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/\d/g, '•'))
       expect(privateView({ ...project, chapters: [{ id: 'c', t: 0, title: typed[0] }] }).chapters![0].title, words).toBe(typed[0].replace(/\d/g, '•'))
     }
-    // Only whole copies of the first saying are sayings: "48 29, 48 29, 48" read as one run is no three sayings; its forms
-    // are its stretches between breaks (each comma-parted saying is one), never a third saying it does not hold whole.
-    expect(sayingsOf({ tokens: ['48', '29', '48', '29', '48'] })).toEqual([])
-    expect(sayingsOf({ tokens: ['48', '29', '48', '29', '48', '29'] })).toEqual([2, 4])
+    // Only whole copies of the first saying are sayings: "48 29, 48 29, 48" read as one run is two sayings and a "48" after
+    // them, never three (the places where its sayings start and end: 0, 2 and 4); its forms are its stretches between
+    // breaks (each comma-parted saying is one), never a third saying it does not hold whole.
+    expect(sayingsOf({ tokens: ['48', '29', '48', '29', '48'] })).toEqual([0, 2, 4])
+    expect(sayingsOf({ tokens: ['48', '29', '48', '29', '48', '29'] })).toEqual([0, 2, 4, 6])
     expect([...runReadingsOf(['48', '29,', '48', '29,', '48'])!].sort()).toEqual(['294829', '29482948', '4829', '482948', '48294829', '4829482948'])
     expect(runReadingsOf(['48', '29,', '48', '29,', '48', '29'])).toEqual(expect.arrayContaining(['482948294829', '4829']))
   })

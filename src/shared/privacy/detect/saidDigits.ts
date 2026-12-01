@@ -155,60 +155,74 @@ export function wordsInTime(transcript: Pick<Transcript, 'segments'> | null | un
 }
 
 /**
- * Where the tokens of run `r` start a new saying when they are a number of 4 digits or more said two or more times in a
- * row, each saying whole copies of the first one's digits ("48 29 48 29": [2]; "4829, 4829, 4829": [1, 2]); none
- * otherwise.
+ * Where a number of 4 to 20 digits said two or more times in a row starts and ends in run `r` (§7.2): from each place
+ * in `from` where a number may start, the first saying that whole copies of it follow, compared by digits and cut at
+ * token boundaries, and every copy that follows ("48 29 48 29": [0, 2, 4]; "4829 4829 4829 two": [0, 1, 2, 3]). A place
+ * inside sayings found starts none.
  */
-export function sayingsOf(r: Pick<DigitRun, 'tokens'>): number[] {
-  for (let k = 1; k < r.tokens.length; k++) {
-    const saying = r.tokens.slice(0, k).join('')
-    if (saying.length > MAX_RULE_DIGITS) break
-    if (saying.length < 4) continue
-    const at: number[] = []
-    let copy = ''
-    let whole = true
-    for (let i = k; i < r.tokens.length; i++) {
-      if (!copy) at.push(i)
-      copy += r.tokens[i]
-      if (copy === saying) copy = ''
-      else if (!saying.startsWith(copy)) {
-        whole = false
-        break
+export function sayingsOf(r: Pick<DigitRun, 'tokens'>, from: readonly number[] = [0]): number[] {
+  const t = r.tokens
+  const out = new Set<number>()
+  let past = 0
+  for (const s of [...new Set(from)].sort((a, b) => a - b)) {
+    if (s < past || s >= t.length) continue
+    for (let k = s + 1; k < t.length; k++) {
+      const saying = t.slice(s, k).join('')
+      if (saying.length > MAX_RULE_DIGITS) break
+      if (saying.length < 4) continue
+      const at = [s]
+      let i = k
+      for (;;) {
+        let copy = ''
+        let j = i
+        while (j < t.length && copy.length < saying.length && saying.startsWith(copy + t[j])) copy += t[j++]
+        if (copy !== saying) break
+        at.push(i)
+        i = j
       }
+      if (at.length < 2) continue
+      for (const x of [...at, i]) out.add(x)
+      past = i
+      break
     }
-    if (whole && !copy) return at
   }
-  return []
+  return [...out].sort((a, b) => a - b)
 }
 
 /**
  * The edges of a run's readings (§7.2): its ends, its breaks, every place where a filler is said between two of its
  * numbers ("4829 um 13") or a number written in digits meets one said in words ("2947 ten minutes later"), and where a
- * number said again starts again (sayingsOf). The words cannot tell whether the run says one number across such a
- * place or more than one, so every stretch between two edges is a reading the rules try.
+ * number said again starts and ends (sayingsOf, from any of those places or one token in, as the run's first number may
+ * be the last phrase's: "step two four eight two nine four eight two nine"). The words cannot tell whether the run says
+ * one number across such a place or more than one, so every stretch between two edges is a reading the rules try.
  */
 export function edgesOf(r: Pick<DigitRun, 'tokens' | 'spans' | 'spelled' | 'breaks'>): number[] {
   const n = r.tokens.length
   const places = r.tokens.flatMap((_t, k) => (k > 0 && (r.spelled[k - 1] !== r.spelled[k] || r.spans[k][0] > r.spans[k - 1][1] + 1) ? [k] : []))
-  return [...new Set([0, ...r.breaks, ...places, ...sayingsOf(r), n])].sort((a, b) => a - b)
+  const edges = [0, ...r.breaks, ...places, n]
+  return [...new Set([...edges, ...sayingsOf(r, [...edges, 1])])].sort((a, b) => a - b)
 }
 
 /**
  * The digit forms of a number said in run `r` (§7.3), its tokens `from`..`to` (the whole run by default): the run's
- * digits, and every stretch of the run that holds one of those tokens and lies between two of the run's edges
- * (edgesOf) or one token in from either end, of 4 to 20 digits. A number word at a run's end may be the next or the
- * last phrase's ("… nine two more steps", "step two… four eight two nine"), so the run without it is a form too. So
- * every reading the rules may take is a form, and a typed copy is masked however the number reads; a stretch that
- * holds none of the number's tokens says nothing of it ("…8904. Twenty twenty-four was the year" gives no 2024).
+ * digits, and every stretch of the run between two of its edges (edgesOf) that holds one of those tokens, of 4 to 20
+ * digits. A number at either end of the run may be the next or the last phrase's even with no mark ("… nine two more
+ * steps", "step two four eight two nine"), so a stretch may also start one token in from the run's start and end one
+ * token in from its end, but that token is never a form alone. So every reading the rules may take is a form, and a
+ * typed copy is masked however the number reads; a stretch that holds none of the number's tokens says nothing of it
+ * ("…8904. Twenty twenty-four was the year" gives no 2024).
  */
 export function runForms(r: Pick<DigitRun, 'digits' | 'tokens' | 'spans' | 'spelled' | 'breaks'>, from = 0, to = r.tokens.length - 1): string[] {
   const n = r.tokens.length
-  const edges = [...new Set([...edgesOf(r), Math.min(1, n), Math.max(n - 1, 0)])].sort((a, b) => a - b)
+  const edges = edgesOf(r)
+  const starts = [...new Set([...edges, Math.min(1, n)])].filter((k) => k < n).sort((a, b) => a - b)
+  const ends = [...new Set([...edges, Math.max(n - 1, 0)])].filter((k) => k > 0).sort((a, b) => a - b)
   const out = new Set([r.digits])
-  for (let i = 0; i < edges.length && edges[i] <= to; i++) {
-    for (let j = i + 1; j < edges.length; j++) {
-      if (edges[j] <= from) continue
-      const d = r.tokens.slice(edges[i], edges[j]).join('')
+  for (const a of starts) {
+    if (a > to) break
+    for (const b of ends) {
+      if (b <= a || b <= from) continue
+      const d = r.tokens.slice(a, b).join('')
       if (d.length > MAX_RULE_DIGITS) break
       if (d.length >= 4) out.add(d)
     }
