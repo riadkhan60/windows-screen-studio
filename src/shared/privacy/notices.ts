@@ -343,7 +343,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         until[r] = t
       } else {
         if (newcomer !== null) came[r] = newcomer
-        if (state[r] === HELD || t > until[r]) until[r] = t
+        if (t > until[r]) until[r] = t
       }
       state[r] = DOUBT
       pages[r] = []
