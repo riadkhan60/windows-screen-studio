@@ -498,7 +498,7 @@ export const SAID_REPEAT: Readonly<Record<string, number>> = Object.freeze(
   ).map(([w, n]) => [w.normalize('NFC'), n]))
 )
 /** Fillers kept inside a run of digits (`and` is not one: it ends a run, §7.2). */
-export const SAID_FILLERS: ReadonlySet<string> = new Set(['um', 'uh', 'erm', 'then', 'dash', 'hyphen', 'space', 'comma', 'is', 'উম', 'আর', 'ড্যাশ', 'y', 'guion', 'guión'].map((w) => w.normalize('NFC')))
+export const SAID_FILLERS: ReadonlySet<string> = new Set(['um', 'umm', 'uh', 'uhm', 'erm', 'hmm', 'eh', 'like', 'then', 'dash', 'hyphen', 'space', 'comma', 'is', 'উম', 'মানে', 'আর', 'ড্যাশ', 'y', 'guion', 'guión', 'उम'].map((w) => w.normalize('NFC')))
 /** Words that are zero only inside a run. */
 export const ZERO_INSIDE_ONLY: ReadonlySet<string> = new Set(['oh', 'o'])
 /** A version number said as one token ("44.9.3"): no digits. */
@@ -515,16 +515,17 @@ export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'pa
   password: /\b(?:password|passphrase|passcode)\b|পাসওয়ার্ড|পাসওয়ার্ড|contraseña|पासवर्ड/iu
 })
 /** Words after a password word that say its value follows. */
-export const SAID_IS: ReadonlySet<string> = new Set(['is', 'was', '=', ':', 'হলো', 'হল', 'হচ্ছে', 'es', 'है', 'its', "it's"].map((w) => w.normalize('NFC')))
+export const SAID_IS: ReadonlySet<string> = new Set(['is', 'was', 'be', '=', ':', 'হলো', 'হল', 'হচ্ছে', 'es', 'है', 'its', "it's"].map((w) => w.normalize('NFC')))
 /** The word for "number" in each language the spoken rules read, said between a code's word and its value ("my PIN number is 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯"). */
 export const SAID_NUMBER: ReadonlySet<string> = new Set(['number', 'নম্বর', 'নাম্বার', 'नंबर', 'número'].map((w) => w.normalize('NFC')))
 /**
- * Words that may start a phrase of at most three words between a code's word and the `is` before its value: a pronoun
- * or a preposition, so the code's word still heads what the value is of ("the code you need is 48 29", "the PIN for
- * this account is 48 29", "el código de verificación es 48 29"); never a noun it qualifies ("the code review is …").
+ * Words that may start a phrase of at most three words between a code's word and the `is` before its value: a pronoun,
+ * a preposition, or a modal before `be`, so the code's word still heads what the value is of ("the code you need is 48
+ * 29", "the PIN for this account is 48 29", "el código de verificación es 48 29", "the code must be 48 29"); never a
+ * noun it qualifies ("the code review is …").
  */
 export const SAID_CODE_PHRASE: ReadonlySet<string> = new Set(
-  ['you', "you'll", 'you’ll', "you've", 'you’ve', 'we', "we'll", 'we’ll', "we've", 'we’ve', 'i', "i'll", 'i’ll', "i've", 'i’ve', 'they', "they'll", 'they’ll', 'that', 'which', 'for', 'of', 'on', 'to', 'from', 'de', 'del', 'para', 'que'].map((w) => w.normalize('NFC'))
+  ['you', "you'll", 'you’ll', "you've", 'you’ve', 'we', "we'll", 'we’ll', "we've", 'we’ve', 'i', "i'll", 'i’ll', "i've", 'i’ve', 'they', "they'll", 'they’ll', 'that', 'which', 'for', 'of', 'on', 'to', 'from', 'de', 'del', 'para', 'que', 'will', 'would', 'should', 'must'].map((w) => w.normalize('NFC'))
 )
 /** Words said between the `is` before a code's value and the value ("the code is now 48 29", "el código es el 48 29"). */
 export const SAID_BEFORE_VALUE: ReadonlySet<string> = new Set(['now', 'just', 'still', 'also', 'again', 'el', 'la'].map((w) => w.normalize('NFC')))

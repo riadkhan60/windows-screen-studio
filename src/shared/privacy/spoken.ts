@@ -6,7 +6,7 @@
  */
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
-import { runReadingsOf } from './detect/saidDigits'
+import { digitRuns, runForms, wordsInTime } from './detect/saidDigits'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -73,31 +73,40 @@ function saidAddress(words: readonly string[]): string | null {
 }
 
 /** A caption word is one of a private bleep's own words when its middle lies inside the bleep shrunk back by its widening. */
-function ownWords(bleep: Bleep, segments: readonly CaptionSegment[]): CaptionWord[] {
-  const out: CaptionWord[] = []
-  for (const seg of segments) {
-    if (seg.end < bleep.start - 1 || seg.start > bleep.end + 1) continue
-    for (const w of seg.words ?? []) {
-      const shrink = w.estimated ? WIDEN_ESTIMATED : WIDEN
-      const mid = (w.start + w.end) / 2
-      if (mid >= bleep.start + shrink - 1e-9 && mid <= bleep.end - shrink + 1e-9) out.push(w)
-    }
-  }
-  return out
+const ownWord = (bleep: Bleep, w: CaptionWord): boolean => {
+  const shrink = w.estimated ? WIDEN_ESTIMATED : WIDEN
+  const mid = (w.start + w.end) / 2
+  return mid >= bleep.start + shrink - 1e-9 && mid <= bleep.end - shrink + 1e-9
 }
 
 const NO_FORMS: SpokenForms = Object.freeze({ phrases: Object.freeze([]), digits: Object.freeze([]) })
 const formsCache = new WeakMap<readonly Bleep[], { segments: readonly CaptionSegment[]; forms: SpokenForms | null }>()
 
+type Run = ReturnType<typeof digitRuns>[number]
+/** The caption words in time order, the run each word is in, and the words by their middles, once per segments array. */
+const wordsCache = new WeakMap<readonly CaptionSegment[], { words: CaptionWord[]; runOf: Map<number, Run>; byMid: { mid: number; i: number }[] }>()
+function wordsOf(transcript: Project['transcript']): { words: CaptionWord[]; runOf: Map<number, Run>; byMid: { mid: number; i: number }[] } {
+  const segments = transcript?.segments ?? []
+  const hit = wordsCache.get(segments)
+  if (hit) return hit
+  const { words, starts } = wordsInTime(transcript)
+  const runOf = new Map<number, Run>()
+  for (const r of digitRuns(words, starts)) for (let k = r.first; k <= r.last; k++) runOf.set(k, r)
+  const byMid = words.map((w, i) => ({ mid: (w.start + w.end) / 2, i })).sort((a, b) => a.mid - b.mid)
+  const out = { words, runOf, byMid }
+  wordsCache.set(segments, out)
+  return out
+}
+
 /**
  * The spoken forms of the project's private bleeps (§7.3), once per transcript and bleeps arrays, or
- * null without private bleeps. Each saying of a group gives one form: its own words that follow one
+ * null without private bleeps. The caption words are read in time order as the rules read them (guessed
+ * times where a caption has none). Each saying of a group gives its forms: its own words that follow one
  * another in the captions, across its bleeps (a number said across two captions is one saying), and
- * parted by any word between them ("my PIN is 48 29. Again, 48 29." is two). A number run gives its
- * digit string and groupings (never its number words), and those of each other way it reads (the
- * stretch before its last sentence end or new caption, after its first one, and between the two; each
- * saying of a number said twice in a row); an address said aloud as written, any other hit the whole
- * phrase as written and folded.
+ * parted by any word between them ("my PIN is 48 29. Again, 48 29." is two). A saying of a number gives
+ * the digit forms of the run it was said in, as the rules read it (runForms: its digits and every reading
+ * of it), with their usual written groupings, never its number words; an address said aloud gives it as
+ * written, any other hit the whole phrase as written and folded.
  */
 export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): SpokenForms | null {
   const bleeps = project.bleeps
@@ -112,51 +121,57 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
     const key = privateGroupOf(b) ?? `#${lone++}`
     groups.set(key, [...(groups.get(key) ?? []), b])
   }
-  /** Each caption word's place in the captions' words in time order. */
-  const place = new Map<CaptionWord, number>()
-  segments
-    .flatMap((seg) => seg.words ?? [])
-    .map((w, i) => ({ w, i }))
-    .sort((a, b) => a.w.start - b.w.start || a.i - b.i)
-    .forEach(({ w }, k) => place.set(w, k))
-  /** The words that start a caption. */
-  const firsts = new Set(segments.map((seg) => seg.words?.[0]).filter((w): w is CaptionWord => !!w))
+  // The words in time order as the rules read them, the run of digits each is in, and the words by their middles.
+  const { words, runOf, byMid } = wordsOf(project.transcript)
+  const ownOf = (b: Bleep): number[] => {
+    let lo = 0
+    let hi = byMid.length
+    while (lo < hi) {
+      const m = (lo + hi) >> 1
+      if (byMid[m].mid < b.start) lo = m + 1
+      else hi = m
+    }
+    const out: number[] = []
+    for (let k = lo; k < byMid.length && byMid[k].mid <= b.end; k++) if (ownWord(b, words[byMid[k].i])) out.push(byMid[k].i)
+    return out
+  }
   const phrases = new Set<string>()
   const digits = new Set<string>()
   for (const list of groups.values()) {
-    const own = list
-      .flatMap((b) => ownWords(b, segments))
-      .sort((a, b) => a.start - b.start)
-      .filter((w, i, all) => i === 0 || w !== all[i - 1])
+    const own = [...new Set(list.flatMap(ownOf))].sort((a, b) => a - b)
     // A code said again is its digits each time, never one number of both sayings: read as one, "my PIN is 48 29.
     // Again, 48 29." gave 48294829, and "4829" typed went unmasked once both sayings were bleeped.
-    const sayings: CaptionWord[][] = []
-    for (const w of own) {
+    const sayings: number[][] = []
+    for (const i of own) {
       const last = sayings[sayings.length - 1]
-      if (last && (place.get(w) ?? 0) - (place.get(last[last.length - 1]) ?? 0) <= 1) last.push(w)
-      else sayings.push([w])
+      if (last && i - last[last.length - 1] <= 1) last.push(i)
+      else sayings.push([i])
     }
     const kind = privateKindOf(list[0])
     for (const saying of sayings) {
-      const said = saying.filter((w) => bare(w.text))
-      const words = said.map((w) => w.text)
-      if (!words.length) continue
-      // Read as the spoken rules read a run (fillers, "oh", "double", every language's number words), so a run they find
-      // has its digits; and each other reading of it, so a typed copy is masked however the run reads ("Four. Eight. Two.
-      // Nine. Two more steps" gives 48292 and 4829, "48 29, 48 29" 48294829 and 4829).
-      const number = kind === 'email' || kind === 'name' || kind === 'password' ? null : runReadingsOf(words, new Set(said.flatMap((w, i) => (i && firsts.has(w) ? [i] : []))))
-      if (number) {
-        for (const d of number) for (const g of groupings(d)) digits.add(g)
+      const said = saying.filter((i) => bare(words[i].text))
+      const texts = said.map((i) => words[i].text)
+      if (!texts.length) continue
+      // A number is read in the run it was said in, as the spoken rules read it (fillers, "oh", "double", every
+      // language's number words), so every number they find has its digits; and every other reading of the run, so a
+      // typed copy is masked however the number reads ("Four. Eight. Two. Nine. Two more steps" gives 48292 and 4829).
+      const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : [...new Set(said.map((i) => runOf.get(i)).filter((r) => !!r))]
+      if (runs.length) {
+        for (const r of runs) {
+          // The tokens of the run the saying holds a word of.
+          const held = r.spans.flatMap(([a, b], k) => (said.some((i) => i >= a && i <= b) ? [k] : []))
+          for (const d of runForms(r, held[0], held[held.length - 1])) for (const g of groupings(d)) digits.add(g)
+        }
         continue
       }
-      const address = kind === 'email' || words.length === 1 ? saidAddress(words) : null
+      const address = kind === 'email' || texts.length === 1 ? saidAddress(texts) : null
       if (address) phrases.add(address)
-      if (address && kind === 'email' && words.length > 1) {
-        phrases.add(words.join(' '))
+      if (address && kind === 'email' && texts.length > 1) {
+        phrases.add(texts.join(' '))
         continue
       }
-      phrases.add(words.join(' '))
-      const folded = words.map((w) => bare(w)).join(' ')
+      phrases.add(texts.join(' '))
+      const folded = texts.map((w) => bare(w)).join(' ')
       if (folded) phrases.add(folded)
     }
   }

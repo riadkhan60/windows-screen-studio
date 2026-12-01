@@ -1,0 +1,212 @@
+import { describe, expect, it } from 'vitest'
+import { maskedSegments } from '../src/shared/captions/cleanup'
+import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
+import { detectSaid, digitRuns, saidBleeps, transcriptWords } from '../src/shared/privacy/detect/said'
+import { runForms, runReadingsOf, sayingsOf } from '../src/shared/privacy/detect/saidDigits'
+import { SAID_KINDS } from '../src/shared/privacy/kinds'
+import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
+import type { PrivateKind, Project, Transcript } from '../src/shared/types'
+import { base } from './autoBlurFixtures'
+import { speechTranscript } from './autoBlurRulesFixtures'
+
+/*
+ * Auto-blur §7.2-7.3: every reading of a number said aloud. A run is read at each of its edges (a break, a filler
+ * between two of its numbers, digits meeting number words, a number said again), every stretch between two edges that
+ * passes a rule is a reading, and a hit is its readings joined; its spoken forms are every reading of the run that
+ * holds it. Each test pins one condition of the rule: it fails when that condition is taken out of the code.
+ */
+
+const sequence = (seed: number) => {
+  let x = seed
+  return () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32
+}
+
+/** The hits of `words` said, each as "kind: its own words". */
+function kinds(words: string, opts: { kinds?: readonly PrivateKind[]; transcript?: Transcript } = {}): string[] {
+  const tr = opts.transcript ?? speechTranscript(words)
+  const flat = transcriptWords(tr)
+  return detectSaid(tr, { kinds: opts.kinds ?? SAID_KINDS, regions: ['US', 'BD'], names: compileNames([], []) }).map((h) => `${h.kind}: ${flat.slice(h.words[0], h.words[1] + 1).map((w) => w.text).join(' ')}`)
+}
+
+/** The project after Find bleeps what `words` said, and its spoken forms. */
+function found(words: string, transcript: Transcript = speechTranscript(words)): { project: Project; digits: readonly string[]; mask: (text: string) => string } {
+  const hits = detectSaid(transcript, { kinds: SAID_KINDS, regions: ['US', 'BD'], names: NO_NAMES })
+  const project: Project = { ...base('said-readings', 120), transcript: { ...transcript, language: 'en' }, bleeps: saidBleeps(hits, [], sequence(3)).bleeps }
+  const forms = spokenForms(project)
+  return { project, digits: forms?.digits ?? [], mask: (text) => maskPrivate(text, forms) }
+}
+
+/** Every digit of `text` masked. */
+const hidden = (text: string): string => text.replace(/[0-9০-৯०-९]/g, '•')
+
+describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
+  it('a hit is every reading of its run joined, so a number word the words cannot tell from one of its digits is bleeped with it and both readings are forms (principle (a); the twins "…nine. One three and then I press enter" and "…nine. Two more steps")', () => {
+    expect(kinds('my PIN is four eight two nine. One three and then I press enter')).toEqual(['code: four eight two nine. One three'])
+    expect(kinds('my PIN is four eight two nine. Two more steps.')).toEqual(['code: four eight two nine. Two'])
+    const six = found('my PIN is four eight two nine. One three and then I press enter')
+    const four = found('my PIN is four eight two nine. Two more steps.')
+    expect(six.digits).toEqual(expect.arrayContaining(['482913', '4829']))
+    expect(four.digits).toEqual(expect.arrayContaining(['48292', '4829']))
+    for (const typed of ['PIN 4829', 'Code 4 8 2 9']) {
+      expect(six.mask(typed), typed).toBe(hidden(typed))
+      expect(four.mask(typed), typed).toBe(hidden(typed))
+    }
+    expect(six.mask('PIN 482913')).toBe('PIN ••••••')
+    // Every digit word of both readings is bleeped: none is left in the captions as shown.
+    for (const { project } of [six, four]) expect(maskedSegments(project.transcript!.segments, project.bleeps).map((s) => s.text).join(' ')).not.toMatch(/\b(four|eight|two|nine|one|three)\b/i)
+    // Readings that overlap but do not nest are joined too: no single reading holds both "one" and "nine".
+    expect(kinds('my PIN is one two three four. five six seven eight. nine')).toEqual(['code: one two three four. five six seven eight. nine'])
+  })
+
+  it('a run is read at each break, at a filler between two of its numbers, where digits meet number words and where a number said again starts again: each is an edge of its readings', () => {
+    // A break: the card is the stretch before "One"; the whole run of 17 digits is no card without a card word.
+    expect(kinds('Pay with 4917 6123 4567 8904. || One second, let me check.')).toEqual(['card: 4917 6123 4567 8904.'])
+    // A filler between two numbers: "4829" is a code, "4829 13" no code shape.
+    expect(kinds('the code is 4829 um 13')).toEqual(['code: 4829'])
+    expect(found('the code is 4829 um 13').mask('Code 482913')).toBe('Code ••••••')
+    // Digits meeting a number word with nothing between (no version found these: the run was never read without "ten").
+    expect(kinds('my PIN is 2947 ten minutes later it expired')).toEqual(['code: 2947'])
+    expect(kinds('the code is 161461 two more steps')).toEqual(['code: 161461'])
+    // A number said again with nothing between: twelve digits are no code, each saying of four is. A saying is 4 to 20
+    // digits, as a reading is.
+    expect(kinds('my PIN is four eight two nine four eight two nine four eight two nine')).toEqual(['code: four eight two nine four eight two nine four eight two nine'])
+    expect(found('my PIN is four eight two nine four eight two nine four eight two nine').mask('PIN 4829')).toBe('PIN ••••')
+    expect(sayingsOf({ tokens: ['4', '8', '2', '9', '4', '8', '2', '9'] })).toEqual([0, 4, 8])
+    expect(sayingsOf({ tokens: ['482', '482'] })).toEqual([])
+    const long = '9876543210123456789012'.split('')
+    expect(sayingsOf({ tokens: [...long, ...long] })).toEqual([])
+  })
+
+  it('only two conditions read what a break is, and only to keep false hits out: no stretch is cut out of a list of numbers written in digits, and a number word alone beyond a break beside digits never joins pairs that a comma parts', () => {
+    for (const none of ['the colour code is 255, 128, 0', 'the code style is rgb 100, 200, 15', 'the code is 48, 29, 13. Two more tries.', 'Your code, step two: 25, 48, 91']) expect(kinds(none), none).toEqual([])
+    // Pairs no comma parts, or that stops and ellipses part, take a number word beyond a break like any reading.
+    expect(kinds('the code for step two. 48 29 13 and press enter')).toEqual(['code: two. 48 29 13'])
+    expect(kinds('the PIN for card one... 48 29 13')).toEqual(['code: one... 48 29 13'])
+    expect(kinds('the code is, um, 77. 82. 24. One more thing.')).toEqual(['code: 77. 82. 24. One'])
+    // And a lone number word beside single digits is one of them.
+    expect(kinds('my PIN is 4 8 2 9. thirteen')).toEqual(['code: 4 8 2 9. thirteen'])
+    expect(found('the code for step two. 48 29 13 and press enter').digits).toEqual(expect.arrayContaining(['2482913', '482913']))
+  })
+
+  it('pairs that a sentence end, an ellipsis or a new caption parts are a code as the code word\'s value, and three pairs said in one go are a code anywhere in the label context; pairs a stop parts away from the code word, or a comma parts, are none (found by the corpus: these codes were heard in every export)', () => {
+    for (const [words, want] of [
+      ['my PIN is forty eight. twenty nine thirteen', 'code: forty eight. twenty nine thirteen'],
+      ['my PIN is forty eight... twenty nine', 'code: forty eight... twenty nine'],
+      ['the code is 48… 29 then press enter', 'code: 48… 29'],
+      ['the code is forty eight || twenty nine', 'code: forty eight twenty nine'],
+      ['the code for step two <pause 2.1> || forty eight twenty nine thirteen', 'code: forty eight twenty nine thirteen'],
+      ['the PIN for card one <pause 2.1> || 48 29 13 and press enter', 'code: 48 29 13'],
+      ['the code must be 48 29', 'code: 48 29']
+    ])
+      expect(kinds(words), words).toEqual([want])
+    expect(found('my PIN is forty eight. twenty nine thirteen').mask('Code 48 29 13')).toBe('Code •• •• ••')
+    expect(found('the code is forty eight || twenty nine').mask('PIN 4829')).toBe('PIN ••••')
+    // Away from the code word a stop parts pairs as a list does: lines, times and counts said with full stops.
+    for (const none of ['Look at the code on line twelve. Fifteen. Twenty.', "Let's look at the code. It runs at ten. Eleven. Twelve.", 'In the code, lines 12. 15. 20 changed.', 'the code is 48, 29, 13', 'my PIN is 48, 29']) expect(kinds(none), none).toEqual([])
+  })
+
+  it('a tens word said in words joins the ones word after it into one number only with no mark written between them, so "thirty… two" and "30… Two" are two numbers and "ten five" is not fifteen (found by the corpus: the code\'s own digits were no form, and its typed copies stayed unmasked)', () => {
+    const tokens = (words: string): string[] => digitRuns(transcriptWords(speechTranscript(words))).flatMap((r) => r.tokens)
+    expect(tokens('sixty eight thirty two')).toEqual(['68', '32'])
+    expect(tokens('sixty eight thirty… two')).toEqual(['68', '30', '2'])
+    expect(tokens('sixty eight thirty. Two')).toEqual(['68', '30', '2'])
+    expect(tokens('sixty eight thirty, two')).toEqual(['68', '30', '2'])
+    expect(tokens('68 30… Two')).toEqual(['68', '30', '2'])
+    expect(tokens('68 30 two')).toEqual(['68', '30', '2'])
+    expect(tokens('ten five six seven')).toEqual(['10', '5', '6', '7'])
+    for (const [words, typed] of [
+      ['the code is sixty eight thirty… two more steps', 'Code 6830'],
+      ['my PIN is 68 30… Two more steps.', 'Code 68 30'],
+      ['my PIN is ten five six seven', 'PIN 10567']
+    ])
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
+  })
+
+  it('a number said again and again is found from any place in its run where a number may start, its sayings ending where the copies end; a place inside sayings found starts none (found by the judge of this round: after a lone number word, or with one after it, no saying was read)', () => {
+    expect(sayingsOf({ tokens: ['2', '4', '8', '2', '9', '4', '8', '2', '9'] }, [0, 1])).toEqual([1, 5, 9])
+    expect(sayingsOf({ tokens: ['4829', '4829', '4829', '2'] })).toEqual([0, 1, 2, 3])
+    for (const [words, want, typed] of [
+      ['my PIN is 4829 4829 4829 two more steps', 'code: 4829 4829 4829', 'PIN 4829'],
+      ['the code for step two four eight two nine four eight two nine and press enter', 'code: two four eight two nine four eight two nine', 'Code 4829'],
+      ['use backup code number two 4 8 2 9 4 8 2 9 4 8 2 9 then tap verify', 'phone: two 4 8 2 9 4 8 2 9 4 8 2 9', 'Code 4 8 2 9']
+    ]) {
+      expect(kinds(words), words).toEqual([want])
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
+    }
+    // Read from the first saying's start only: no rotation of the code ("8294") is a saying, a reading or a form.
+    expect(found('my PIN is four eight two nine four eight two nine four eight two nine two more steps').digits).not.toContain('8294')
+  })
+
+  it('the token a reading may leave out at either end of a run is never a form alone: the first or last group of a card is no typed copy of it (found by the judge of this round: "Invoice 4917" was masked)', () => {
+    const card = found('my card number is 4917 6123 4567 8904 thanks')
+    expect(card.digits).toEqual(expect.arrayContaining(['4917612345678904', '612345678904', '491761234567']))
+    expect(card.digits).not.toContain('4917')
+    expect(card.digits).not.toContain('8904')
+    expect(card.mask('Invoice 4917')).toBe('Invoice 4917')
+    expect(card.mask('Billing 4917 6123 4567 8904')).toBe('Billing •••• •••• •••• ••••')
+  })
+
+  it('a code read labels the same number said again in the label context after it, as a code word does, in its run or after a few words (found by the corpus: the third saying, more than 12 words after "PIN", was heard in every export)', () => {
+    // The third saying is more than 12 words after "PIN": it is a code as the saying before it is.
+    expect(kinds('my PIN is 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3')).toEqual(['code: 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3'])
+    expect(kinds('my PIN is four eight two nine one three. four eight two nine one three. four eight two nine one three')).toEqual(['code: four eight two nine one three. four eight two nine one three. four eight two nine one three'])
+    expect(kinds('my PIN is four eight two nine. I repeat, four eight two nine. I repeat, four eight two nine')).toEqual(['code: four eight two nine.', 'code: four eight two nine.', 'code: four eight two nine'])
+    expect(kinds('my PIN is 4 8 2 9 1 3. Again, 4 8 2 9 1 3. Again, 4 8 2 9 1 3')).toEqual(['code: 4 8 2 9 1 3.', 'code: 4 8 2 9 1 3.', 'code: 4 8 2 9 1 3'])
+    // Only in the label context: said again long after, with no code word near, the number is no code.
+    expect(kinds('my PIN is 4829 and then we talked about the weather and the trains for a very long while until 4829 came up')).toEqual(['code: 4829'])
+  })
+
+  it('a reading of a kind turned off is no reading, so it never hides a reading of a kind turned on', () => {
+    const noCards = SAID_KINDS.filter((k) => k !== 'card')
+    expect(kinds('call me on 4917 6123. 4567 8904.')).toEqual(['card: 4917 6123. 4567 8904.'])
+    expect(kinds('call me on 4917 6123. 4567 8904.', { kinds: noCards })).toEqual(['phone: 4917 6123. 4567 8904.'])
+  })
+
+  it('a number\'s forms are every reading of the run it was said in that holds one of its tokens, one token in from either end of the run too, of 4 to 20 digits', () => {
+    // One token in from the run's end: the next phrase's "two" joined with no break.
+    const trimmed = found('the code is, um, one six nine zero nine two more steps')
+    expect(trimmed.digits).toEqual(expect.arrayContaining(['169092', '16909']))
+    expect(trimmed.mask('Code 16909')).toBe('Code •••••')
+    // The run beyond the hit: "4829 13" is no code shape, so only 4829 is bleeped, but 482913 typed is masked.
+    expect(kinds('the code is 4829. 13 tries left')).toEqual(['code: 4829.'])
+    expect(found('the code is 4829. 13 tries left').mask('Code 482913')).toBe('Code ••••••')
+    expect(found('the code is 4829, 1234, 7 tries left').mask('Code 4829 1234')).toBe('Code •••• ••••')
+    // A stretch that holds none of the number's tokens says nothing of it: the year after a card is no form.
+    const card = found('My card number is 4917 6123 4567 8904. || Twenty twenty-four was the year.')
+    expect(card.digits).toContain('4917612345678904')
+    expect(card.digits).not.toContain('2024')
+    expect(card.mask('Released in 2024')).toBe('Released in 2024')
+    // No form is longer than any rule reads, but the run's own digits.
+    const long = runReadingsOf(['1.', '2.', '3.', '4.', '5.', '6.', '7.', '8.', '9.', '1.', '2.', '3.', '4.', '5.', '6.', '7.', '8.', '9.', '1.', '2.', '3.', '4.'])!
+    expect(long[0]).toBe('1234567891234567891234')
+    expect(Math.max(...long.slice(1).map((d) => d.length))).toBe(20)
+    expect(runForms({ digits: '48291', tokens: ['4', '8', '2', '9', '1'], spans: [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]], spelled: [true, true, true, true, true], breaks: [] }, 4, 4)).toEqual(['48291', '8291'])
+  })
+
+  it('captions without word times are read with guessed times, by the rules and by the forms alike', () => {
+    const text = 'your verification code is 4 8 2 9 1 3 then tap verify'
+    const transcript: Transcript = { provider: 'local', model: 'm', createdAt: '2026-11-30T00:00:00.000Z', segments: [{ id: 's0', start: 0, end: 5, text }] } as Transcript
+    expect(kinds(text, { transcript })).toEqual(['code: 4 8 2 9 1 3'])
+    const { digits, mask } = found(text, transcript)
+    expect(digits).toContain('482913')
+    expect(mask('Code 482913')).toBe('Code ••••••')
+  })
+
+  it('fillers the tables lacked, and "would be", "will be" and "should be" after a code\'s word, read as the rules read "um" and "is" (found by the corpus: "the code is hmm 48 29" was heard in every export)', () => {
+    for (const [words, want] of [
+      ['the code is hmm 48 29', 'code: 48 29'],
+      ['the code is uhm 48 29', 'code: 48 29'],
+      ['the code is umm 48 29', 'code: 48 29'],
+      ['the code is eh 48 29', 'code: 48 29'],
+      ['the code is, like, forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['আমার পিন হলো মানে ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['मेरा पिन उम 48 29', 'code: 48 29'],
+      ['the code is four eight hmm two nine', 'code: four eight hmm two nine'],
+      ['the code would be 48 29', 'code: 48 29'],
+      ['the code will be forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['the PIN should be 48 29', 'code: 48 29']
+    ])
+      expect(kinds(words), words).toEqual([want])
+    for (const none of ['The code review would be ten thirty.', 'The code looks like 48 29', 'I have 2 like 3 cats and the code is in my head']) expect(kinds(none), none).toEqual([])
+  })
+})

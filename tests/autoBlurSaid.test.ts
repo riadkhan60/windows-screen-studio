@@ -6,7 +6,7 @@ import { MAX_BLEEPS } from '../src/shared/captions/studioData'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from '../src/shared/privacy/coverData'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, digitRuns, saidBleeps, saidWord, transcriptWords, type SaidHit } from '../src/shared/privacy/detect/said'
-import { runReadingsOf } from '../src/shared/privacy/detect/saidDigits'
+import { runReadingsOf, sayingsOf } from '../src/shared/privacy/detect/saidDigits'
 import { SAID_KINDS } from '../src/shared/privacy/kinds'
 import { maskPrivate, privateView, spokenForms, type SpokenForms } from '../src/shared/privacy/spoken'
 import type { Bleep, Project, Transcript } from '../src/shared/types'
@@ -212,32 +212,35 @@ function formsOf(words: string, regions = ['US', 'BD']): { project: Project; for
 
 describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and the digit forms of every run the rules find', () => {
   it('a number said before or after a number word across a sentence or clause end or a new caption is found with its own words and digits; finding 10 still holds (second review, finding [4])', () => {
-    // A number word starting the next sentence, or the caption after, does not join the number.
+    // A number word starting the next sentence, or the caption after, never hides the number; it joins it only where a
+    // reading that holds it passes a rule, as the words cannot tell it from the number's last digit (the card word
+    // makes 17 digits a card, the phone word 11 digits a phone; six digits said one by one and "Ten" are a code of eight).
     expect(kinds('Pay with 4917 6123 4567 8904. || One second, let me check.')).toEqual(['card: 4917 6123 4567 8904.'])
     expect(kinds('Pay with 4917 6123 4567 8904. One second, let me check.')).toEqual(['card: 4917 6123 4567 8904.'])
     expect(kinds('Pay with 4917 6123 4567 8904 || one more thing')).toEqual(['card: 4917 6123 4567 8904'])
-    expect(kinds('My card number is 4917 6123 4567 8904. || One second.')).toEqual(['card: 4917 6123 4567 8904.'])
+    expect(kinds('My card number is 4917 6123 4567 8904. || One second.')).toEqual(['card: 4917 6123 4567 8904. One'])
     expect(kinds('My card number is 4917 6123 4567 8904. || Twenty twenty-four was the year.')).toEqual(['card: 4917 6123 4567 8904.'])
     expect(kinds('My verification code is 482913. || Two more steps.')).toEqual(['code: 482913.'])
     expect(kinds('My verification code is 482913. || Oh wait, it expired.')).toEqual(['code: 482913.'])
     expect(kinds('The PIN is 4829. || One more thing.')).toEqual(['code: 4829.'])
     expect(kinds('the code is 4829, then two factor is on')).toEqual(['code: 4829,'])
-    expect(kinds('your OTP is 4 8 2 9 1 3. || Ten seconds later')).toEqual(['code: 4 8 2 9 1 3.'])
-    expect(kinds('Call me at 213 373 4253. || Two things after that.', { regions: ['US'] })).toEqual(['phone: 213 373 4253.'])
+    expect(kinds('your OTP is 4 8 2 9 1 3. || Ten seconds later')).toEqual(['code: 4 8 2 9 1 3. Ten'])
+    expect(kinds('Call me at 213 373 4253. || Two things after that.', { regions: ['US'] })).toEqual(['phone: 213 373 4253. Two'])
     // … or ending the sentence before it.
     expect(kinds('That was step two. || 4917 6123 4567 8904 is the card')).toEqual(['card: 4917 6123 4567 8904'])
     // Finding 10: a number a full stop or a new caption splits is found whole; one said in groups with commas too.
     expect(kinds('the card is 4917 6123. || 4567 8904.')).toEqual(['card: 4917 6123. 4567 8904.'])
     expect(kinds('the code is 4, 8, 2, 9')).toEqual(['code: 4, 8, 2, 9'])
     expect(kinds('the code is 4829, 1234')).toEqual(['code: 4829, 1234'])
-    // One said in two groups with a full stop between them, nothing said after it, is one too (a check found it
-    // split in two codes, so its typed copies, "4829 1234", were never masked); two numbers a sentence end parts,
-    // the second going on in words, are two.
+    // One said in two groups with a full stop between them is one too (a check found it split in two codes, so its
+    // typed copies, "4829 1234", were never masked); with speech going on after it, it may be two codes as well, so
+    // both groups are bleeped as one hit and every reading is a form.
     expect(kinds('the code is 4829. 1234.')).toEqual(['code: 4829. 1234.'])
-    expect(kinds('the code is 4829. 1234 is the backup one')).toEqual(['code: 4829.', 'code: 1234'])
+    expect(kinds('the code is 4829. 1234 is the backup one')).toEqual(['code: 4829. 1234'])
+    expect(formsOf('the code is 4829. 1234 is the backup one').forms!.digits).toEqual(expect.arrayContaining(['48291234', '4829', '1234']))
     // The spoken form is the number's own digits: its typed copies are masked.
     const card = formsOf('My card number is 4917 6123 4567 8904. || One second.').forms!
-    expect(card.digits).toContain('4917612345678904')
+    expect(card.digits).toEqual(expect.arrayContaining(['4917612345678904', '49176123456789041']))
     expect(maskPrivate('Billing 4917 6123 4567 8904', card)).toBe('Billing •••• •••• •••• ••••')
     expect(maskPrivate('Card 4917-6123-4567-8904', card)).toBe('Card ••••-••••-••••-••••')
     expect(maskPrivate('OTP 482913', formsOf('your OTP is 4 8 2 9 1 3. || Ten seconds later').forms)).toBe('OTP ••••••')
@@ -259,8 +262,9 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
   it('a clause end parts a run only beside a number said in words; a stretch is never cut out of a list of numbers said in digits, and pairs a break parts are no code (second review, findings [4] and [16])', () => {
     // Speech vectors as rule-vectors.json writes them: the words said, and every hit with its own words.
     const vectors: { words: string; expect: string[] }[] = [
-      // A number word after a comma, beside a number written in digits, is the next clause's word, never the number's last digit.
-      { words: 'the code is 4 8 2 9 1 3, two more steps', expect: ['code: 4 8 2 9 1 3,'] },
+      // A number word after a comma joins a number written in digits only where a reading that holds it passes a rule:
+      // single digits and "two" are a code of seven, "482913" and "two" no code shape, so "two" stays the next clause's.
+      { words: 'the code is 4 8 2 9 1 3, two more steps', expect: ['code: 4 8 2 9 1 3, two'] },
       { words: 'the code is 482913, two more steps', expect: ['code: 482913,'] },
       { words: 'Your code for step two: 482913', expect: ['code: 482913'] },
       // Commas between numbers said in words are pauses inside one number (test 131's code); the number is still found before a word.
@@ -303,7 +307,7 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     expect(formsOf('my number is two one three dash three seven three dash four two five three').forms!.digits).toContain('2133734253')
   })
 
-  it('a number said in words that a new caption, a full stop or an ellipsis splits is found whole, its first or last word too, and a number word that starts a sentence going on in words is not its digit (found by a check: a number word alone beyond a break was never a digit of the number, so these were missed whole or lost a digit)', () => {
+  it('a number said in words that a new caption, a full stop or an ellipsis splits is found whole, its first or last word too, and a number word that starts the next sentence is bleeped with it, its digits staying a form (found by a check: a number word alone beyond a break was never a digit of the number, so these were missed whole or lost a digit)', () => {
     const vectors: { words: string; expect: string[] }[] = [
       // Split by a new caption at either end (captions end after 12 words, or before a 0.7 s pause).
       { words: 'pay with 4917 6123 4567 eight nine zero || four', expect: ['card: 4917 6123 4567 eight nine zero four'] },
@@ -324,18 +328,20 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       // Bangla.
       { words: 'আমার পিন চার আট দুই || নয়', expect: ['code: চার আট দুই নয়'] },
       { words: 'আমার পিন চার। আট। দুই। নয়।', expect: ['code: চার। আট। দুই। নয়।'] },
-      // A number word that starts a sentence going on in words is that sentence's, after a number said in words too
-      // (Whisper writes the sentence's end: a new caption alone is a pause inside the number, below).
-      { words: 'my PIN is four eight two nine. Two more steps.', expect: ['code: four eight two nine.'] },
-      { words: 'the code is four eight two nine. || One more thing.', expect: ['code: four eight two nine.'] }
+      // A number word that starts the next sentence the words cannot tell from the number's last digit ("…nine. One three
+      // and then I press enter"): it is bleeped with the number, whose own digits stay a form (below).
+      { words: 'my PIN is four eight two nine. Two more steps.', expect: ['code: four eight two nine. Two'] },
+      { words: 'the code is four eight two nine. || One more thing.', expect: ['code: four eight two nine. One'] }
     ]
     for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
+    expect(formsOf('my PIN is four eight two nine. Two more steps.').forms!.digits).toEqual(expect.arrayContaining(['4829', '48292']))
+    expect(formsOf('the code is four eight two nine. || One more thing.').forms!.digits).toEqual(expect.arrayContaining(['4829', '48291']))
     // The whole number's digits are its spoken form.
     expect(formsOf('my PIN is four eight two nine one || three').forms!.digits).toContain('482913')
     expect(formsOf('pay with 4917 6123 4567 eight nine zero || four').forms!.digits).toContain('4917612345678904')
   })
 
-  it('a number a new caption, full stops between its digits said one by one, or ellipses split is found whole when the speech goes on in words after it, as it usually does, and its typed copies are masked; only a sentence end written in the captions before a sentence going on in words parts it (found by a check: a new caption, or the last of those stops, then parted it, and its last digits were neither bleeped nor masked)', () => {
+  it('a number a new caption, full stops between its digits said one by one, or ellipses split is found whole when the speech goes on in words after it, as it usually does, and its typed copies are masked; a number word after a sentence end written in the captions is bleeped with it too, as the words cannot tell it from a last digit (found by a check: a new caption, or the last of those stops, then parted it, and its last digits were neither bleeped nor masked)', () => {
     const vectors: { words: string; expect: string[] }[] = [
       // A new caption cut the number (its 12 words, or a 0.7 s pause) and the speech goes on after it.
       { words: 'my PIN is four eight two nine one || three and then I press enter', expect: ['code: four eight two nine one three'] },
@@ -361,19 +367,18 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       { words: 'my PIN is four... eight... two... nine... one... three and then I press enter', expect: ['code: four... eight... two... nine... one... three'] },
       { words: 'the code is 4... 8... 2... 9... 1... 3 and then press enter', expect: ['code: 4... 8... 2... 9... 1... 3'] },
       { words: 'my PIN is four… eight… two… nine… one… three, okay?', expect: ['code: four… eight… two… nine… one… three,'] },
-      // A sentence end written before a number word whose sentence goes on in words parts it, in that sentence and caption
-      // and within 2 s, past fillers; a number word ending its sentence, its caption or a 2 s pause is the number's.
-      { words: 'my PIN is four eight two nine. Two more steps.', expect: ['code: four eight two nine.'] },
-      { words: 'my PIN is four eight two nine. Two um more steps.', expect: ['code: four eight two nine.'] },
+      // A number word after a sentence end written in the captions is bleeped with the number whatever is said after it
+      // (the words cannot tell "…nine. Two more steps" from "…nine. One three and then I press enter"), past fillers, a
+      // new caption or a 2 s pause, and after pairs ("four eight. two nine. Twenty" is a code of six).
+      { words: 'my PIN is four eight two nine. Two more steps.', expect: ['code: four eight two nine. Two'] },
+      { words: 'my PIN is four eight two nine. Two um more steps.', expect: ['code: four eight two nine. Two'] },
       { words: 'my PIN is four eight two nine. Two || more steps.', expect: ['code: four eight two nine. Two'] },
       { words: 'my PIN is four eight two nine. Two <pause 2.5> more steps.', expect: ['code: four eight two nine. Two'] },
       { words: 'my PIN is four eight two nine. Two um. Right.', expect: ['code: four eight two nine. Two'] },
-      // Only stops between digits said one by one make a series ("four eight. two nine." are two pairs: its last stop parts).
-      { words: 'the code is four eight. two nine. Twenty more steps.', expect: ['code: four eight. two nine.'] },
-      // A sentence end written on a filler after the number parts it too.
-      { words: 'my PIN is four eight two nine um. Two more steps.', expect: ['code: four eight two nine'] },
-      { words: 'my PIN is four eight two nine, um. Two more steps.', expect: ['code: four eight two nine,'] },
-      { words: 'the code is 4 8 2 9 uh. 2 more steps.', expect: ['code: 4 8 2 9'] }
+      { words: 'the code is four eight. two nine. Twenty more steps.', expect: ['code: four eight. two nine. Twenty'] },
+      { words: 'my PIN is four eight two nine um. Two more steps.', expect: ['code: four eight two nine um. Two'] },
+      { words: 'my PIN is four eight two nine, um. Two more steps.', expect: ['code: four eight two nine, um. Two'] },
+      { words: 'the code is 4 8 2 9 uh. 2 more steps.', expect: ['code: 4 8 2 9 uh. 2'] }
     ]
     for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
     // The whole number's digits are its spoken form, so every typed copy of it is masked where it leaves Flown.
@@ -509,7 +514,7 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       expect(kinds(none), none).toEqual([])
   })
 
-  it('a number one ellipsis splits is one number when the speech goes on after it, and its typed copies are masked; an ellipsis before a sentence starting with a capital parts it (found by a check: one ellipsis was read as a sentence end written in the captions, so the number lost its last digits, which were neither bleeped nor masked)', () => {
+  it('a number one ellipsis splits is one number when the speech goes on after it, and its typed copies are masked; a number word after an ellipsis is bleeped with it whatever its case (found by a check: one ellipsis was read as a sentence end written in the captions, so the number lost its last digits, which were neither bleeped nor masked)', () => {
     const vectors: { words: string; expect: string[] }[] = [
       // Whisper writes an ellipsis for a hesitation: a pause inside the number, said in words or written in digits.
       { words: 'my PIN is four eight two nine one... three and then I press enter', expect: ['code: four eight two nine one... three'] },
@@ -522,11 +527,10 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       { words: 'the code is 4829… 1234 then press enter', expect: ['code: 4829… 1234'] },
       { words: 'আমার পিন চার আট দুই নয়… এক তিন তারপর এন্টার চাপুন', expect: ['code: চার আট দুই নয়… এক তিন'] },
       { words: 'mi código es cuatro ocho dos nueve… uno tres y luego presiono enter', expect: ['code: cuatro ocho dos nueve… uno tres'] },
-      // An ellipsis before a word starting a sentence with a capital letter is that sentence's end.
-      { words: 'my PIN is four eight two nine… Two more steps.', expect: ['code: four eight two nine…'] },
-      // Unless it ends a dictation (stops between digits said one by one, whatever follows them): the words cannot tell
-      // its last digit from the next sentence's number word, so the run is whole and both readings are its forms, as
-      // with full stops ("four. eight. two. nine. Two more steps.", below).
+      // A word after an ellipsis starting a sentence with a capital letter the words cannot tell from the number's last
+      // digit either, in a dictation or not, so it is bleeped with the number and both readings are its forms, as with
+      // full stops ("four. eight. two. nine. Two more steps.", below).
+      { words: 'my PIN is four eight two nine… Two more steps.', expect: ['code: four eight two nine… Two'] },
       { words: 'the code is four... eight... two... nine... Two more steps.', expect: ['code: four... eight... two... nine... Two'] }
     ]
     for (const v of vectors) expect(kinds(v.words), v.words).toEqual(v.expect)
@@ -632,8 +636,12 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
       for (const t of typed) expect(maskPrivate(t, forms), `${t} after "${words}"`).toBe(t.replace(/\d/g, '•'))
       expect(privateView({ ...project, chapters: [{ id: 'c', t: 0, title: typed[0] }] }).chapters![0].title, words).toBe(typed[0].replace(/\d/g, '•'))
     }
-    // Only whole copies of the first saying are sayings: "48 29, 48 29, 48" read as one run is no three sayings.
-    expect(runReadingsOf(['48', '29,', '48', '29,', '48'])).toEqual(['4829482948'])
+    // Only whole copies of the first saying are sayings: "48 29, 48 29, 48" read as one run is two sayings and a "48" after
+    // them, never three (the places where its sayings start and end: 0, 2 and 4); its forms are its stretches between
+    // breaks (each comma-parted saying is one), never a third saying it does not hold whole.
+    expect(sayingsOf({ tokens: ['48', '29', '48', '29', '48'] })).toEqual([0, 2, 4])
+    expect(sayingsOf({ tokens: ['48', '29', '48', '29', '48', '29'] })).toEqual([0, 2, 4, 6])
+    expect([...runReadingsOf(['48', '29,', '48', '29,', '48'])!].sort()).toEqual(['294829', '29482948', '4829', '482948', '48294829', '4829482948'])
     expect(runReadingsOf(['48', '29,', '48', '29,', '48', '29'])).toEqual(expect.arrayContaining(['482948294829', '4829']))
   })
 })
