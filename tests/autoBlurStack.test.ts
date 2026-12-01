@@ -495,6 +495,22 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(tray.end).toBeLessThan(tray.last + 0.6)
   })
 
+  it("A change with the page counts in a row of the column when it changes 80% of the row's tiles: one changing three quarters of them in the slot toasts come to brings no toast unseen", () => {
+    // A pushed by B at 12 s, both gone by 18.3 s; at 40 s the page changes from the frame's left edge to 96 px short of
+    // its right edge over the slot toasts come to (9 of the column's 12 tiles); at 52 s a panel as large as a toast, there
+    // from the start, slides out to the right edge over that slot. (The recording goes on 38 s more: a box going and the
+    // corner still to its end within 30 s would be a notice.)
+    const panel = (t: number): Box[] => {
+      if (t < 52 || t > 52.3 + 1 / 30) return []
+      const x = (u: number): number => X + ease01(u / 0.3) * (W + 12)
+      const left = Math.min(x(t - 52), x(t - 52 - 1 / 30))
+      return left < 1920 ? [[left, LOW, 1920 - left, 104]] : []
+    }
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 90, (t) => [...page([[40, 40.3]], [0, LOW, 1824, 104])(t), ...panel(t)])
+    expect(r.bad).toEqual([])
+    expect(coversIn(r.found, 19, 90)).toBe(false)
+  })
+
   it('A toast closing up into rows that held one is no change that could bring a toast: the stack is followed 30 s after the push, not after the close-up', () => {
     // A pushed by B at 12 s; B slides out at 25 s and A drops into its slot, then slides out at 28 s; the page changes at
     // 50 s, 37.7 s after the push; at 52 s a panel as large as a toast, there from the start, slides out to the right
