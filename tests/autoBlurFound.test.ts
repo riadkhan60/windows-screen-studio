@@ -438,7 +438,7 @@ describe('auto-blur P4: notices and found covers', () => {
     }
   })
 
-  it('A pushed stack counts every toast that comes into it: one arriving while the page behind changes, or within the push, keeps the stack until it goes (found by a check: neither was counted, the stack ended at the going of the toast before, and the later toasts went uncovered, up to 6 s)', () => {
+  it('A pushed stack covers every toast that comes into it: one arriving while the page behind changes, or within the push, keeps the stack until it goes (found by a check: neither was counted, the stack ended at the going of the toast before, and the later toasts went uncovered, up to 6 s)', () => {
     const g = HD_GEO
     // A chat: a toast every 3 s, each shown 5 s (Windows' default) and pushing the one before up a slot; the page scrolls as one arrives.
     const chat: ToastSpec[] = Array.from({ length: 8 }, (_, i) => ({ from: 10 + 3 * i, to: 15 + 3 * i, y0: g.LOW, moves: i < 7 ? ([[13 + 3 * i, g.HIGH]] as [number, number][]) : [] }))
@@ -495,7 +495,7 @@ describe('auto-blur P4: notices and found covers', () => {
     }
   })
 
-  it('A pushed stack follows its toasts however they differ or hide: taller ones end it when they go; a going the page hides but for its last strip ends it; two goings in one run cut by the page are each covered to their end; a toast arriving unseen with the page and pushed later keeps it; a toast sliding into the empty corner as it ends, with the page changing, is taken in; two toasts that slid in together before the push are both counted', () => {
+  it('A pushed stack follows its toasts however they differ or hide: taller ones end it when they go; a going the page hides but for its last strip ends it; two goings in one run cut by the page are each covered to their end; a toast arriving unseen with the page and pushed later keeps it; a toast sliding into the empty corner as it ends, with the page changing, is taken in; two toasts that slid in together before the push are both covered', () => {
     const g = HD_GEO
     const PAGE: Box = [0, 0, 1920, 1032]
     const page = (spans: [number, number][]) => (t: number): Box[] => (spans.some(([a, b]) => t >= a && t < b) ? [PAGE] : [])
