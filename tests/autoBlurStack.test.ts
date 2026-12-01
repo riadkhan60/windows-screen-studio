@@ -356,4 +356,36 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     const r = run(toasts, 60, page(pages))
     expect(r.end).toBeLessThan(r.last + 0.6)
   })
+
+  it("A change behind the see-through toasts across their rows (a web page's chat panel closing at once, or toward the right edge) is read as a going; the toasts seen going later from the rows it emptied, none seen coming, stayed: their rows are covered back to it", () => {
+    // A pushed by B at 12 s; behind them a chat panel docked at the bottom right (360x520, 24 px in) closes at 15 s; A goes
+    // at 20 s and B at 22 s.
+    const panel: Box = [1536, 488, 360, 520]
+    const r = run([{ from: 10, to: 20, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 22, y0: LOW }], 60, (t) => (Math.abs(t - 15) < 0.01 ? [panel] : []))
+    expect(r.bad).toEqual([])
+    expect(r.end).toBeLessThan(r.last + 0.6)
+    // Animations off, the panel closing toward the right edge over 0.3 s (read as toasts sliding out), A and B vanishing at
+    // 20 and 22 s: each vanishing, across rows a going taller than a toast emptied, is covered back to that going.
+    const right = (t: number): Box[] => {
+      if (t < 15 || t > 15.3 + 1 / 30) return []
+      const x = (u: number): number => 1536 + ease01(u / 0.3) * 384
+      const left = Math.min(x(t - 15), x(t - 15 - 1 / 30))
+      return left < 1920 ? [[left, 488, 1920 - left, 520]] : []
+    }
+    const off = run([{ from: 10, to: 20, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 22, y0: LOW, ...OFF }], 60, right)
+    expect(off.bad).toEqual([])
+  })
+
+  it('A toast of the stack replaced in its slot at once by a newer one of its app, or redrawn at once, is read as a going; the toast seen going later from the rows that change emptied, none seen coming, stayed: they are covered back to it', () => {
+    // A pushed by B at 12 s and gone at 14 s; B replaced at once in its slot at 15 s by B2, which slides out at 20 s.
+    const B2: Toast = (t) => (t < 15 - 1e-6 || t >= 20.3 - 1e-6 ? null : t < 20 - 1e-6 ? [X, LOW, W, 104] : [X + ((t - 20) / 0.3) * (W + 12), LOW, Math.min(W, 1920 - X - ((t - 20) / 0.3) * (W + 12)), 104])
+    const r = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 15, y0: LOW, vanish: true }, B2], 40)
+    expect(r.bad).toEqual([])
+    expect(r.end).toBeLessThan(r.last + 0.6)
+    // A pushed by B at 12 s, its box redrawn at once at 14 and 16 s (a hover's highlight); B goes at 18 s, A at 20 s.
+    const redraw = (t: number): Box[] => (Math.abs(t - 14) < 0.01 || Math.abs(t - 16) < 0.01 ? [[X, HIGH, W, 104]] : [])
+    const r2 = run([{ from: 10, to: 20, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 40, redraw)
+    expect(r2.bad).toEqual([])
+    expect(r2.end).toBeLessThan(r2.last + 0.6)
+  })
 })

@@ -2802,7 +2802,14 @@ held from the push or when a toast is seen coming into it, and emptied only when
 row puts it in doubt: one with the page (its toast may have slid out under it, or been clicked open), or
 one across it in a single frame next to such a change. A change with the page across an empty row may
 have brought a toast unseen: the row is not covered for it, but when the row is later seen holding or
-losing a toast nobody saw come, its cover starts at the first such change within 30 s before. A held row
+losing a toast nobody saw come, its cover starts at the first such change within 30 s before. A going
+can be misread too, for the toasts are see-through: a change behind them (a page's chat panel closing at
+once, or toward the right edge) or a toast replaced or redrawn in its slot at once reads as one. So when
+a toast is seen going from two rows or more none of which held one, nobody having seen it come, it
+stayed: its rows are covered from the going that emptied them within 30 s before, or from the first
+change with the page that may have brought it, the earlier. With animations off a toast's going is
+itself a change in one frame, so one across rows none of which holds a toast, that a going taller than
+a toast (a slot and a row) emptied within 30 s before, covers them back the same way. A held row
 is covered until it is emptied, and at most 30 s from the last frame of the change that brought its toast
 (a toast's life); a row in doubt until it is emptied or, after those 30 s, to its last change that could
 have been its going. The stack is covered while any row is held or in doubt, over every row that was (and
@@ -2854,7 +2861,8 @@ column and rows in every frame (a video), is none:
   the slot toasts come to (a toast may have gone, or come) and emptied elsewhere. Next to a change with
   the page (within 0.5 s before, or in the next frame) it is in doubt both ways. Where this PC slides
   its toasts in (its first toast, or one in the push, showed as a strip at the edge narrower than the
-  column), it is a toast going, clicked or closed: none ever appears at once.
+  column), it is a toast going, clicked or closed: none slides in at once. One replaced or redrawn in
+  its slot at once reads so too, and is covered back when it is seen going (above).
 
 **What stays uncovered.** A toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes) is covered for 30 s from its coming and not after: the cap is a toast's life, and the
@@ -2862,7 +2870,8 @@ price of ending a stack behind a busy page at all. A toast arriving in the empti
 after the last change that could have brought one is the stack's no more: it is a notice of its own,
 or, when a change with the page hides its appearance, not found. Notices are found only where they
 appear from still surroundings, so a first toast or a push the page hides, and a lone toast clicked open
-(one region with the page as it goes), are not found.
+(one region with the page as it goes), are not found. A lone toast replaced in its slot at once by a newer
+one of its app ends its notice there (a going is never an appearance), and the newer one goes uncovered.
 
 **What is covered with no toast.** Two things look as a toast does. A window closing at once over a video
 that played in the corner, within 30 s of the recording's end, is a box appearing at once and staying

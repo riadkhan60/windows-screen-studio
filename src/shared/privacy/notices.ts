@@ -284,26 +284,46 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const cameUnseen = (r: number, t: number): number | null => pages[r].find((p) => p >= t - LIFE[1]) ?? null
     /** The rows left in the run being closed, and when. */
     let leftNow = new Map<number, number>()
-    /** A toast row `r` may hold went by `t` (or moved away): its span ends. */
-    const leave = (r: number, t: number): void => {
+    /** When each row was last emptied by a going (-Infinity: never, or a toast seen coming since), and whether that going was taller than a toast. */
+    const goneAt = new Float64Array(rows).fill(-Infinity)
+    const tallGone = new Uint8Array(rows)
+    /**
+     * A toast row `r` may hold went by `t` (or moved away): its span ends. In a row holding none, one that came unseen is
+     * covered from the first change with the page that may have brought it; with `back`, or from the going that emptied the
+     * row within LIFE[1] before, the earlier (`back`: a toast seen going from rows none of which held one may have stayed
+     * after that going).
+     */
+    const leave = (r: number, t: number, back = false): void => {
       leftNow.set(r, Math.max(leftNow.get(r) ?? t, t))
       if (here(r)) span(from[r], Math.max(from[r], t), r)
       else {
         const p = cameUnseen(r, t)
-        if (p !== null) span(p, t, r)
+        const g = back && goneAt[r] >= t - LIFE[1] && goneAt[r] < t ? goneAt[r] : null
+        const a = p !== null && g !== null ? Math.min(p, g) : (p ?? g)
+        if (a !== null) span(a, t, r)
       }
+      goneAt[r] = t
+      tallGone[r] = 0
       state[r] = EMPTY
       pages[r] = []
     }
-    /** A toast went from rows lo..hi, each by its time in `when`. */
+    /**
+     * A toast went from rows lo..hi, each by its time in `when`. Two rows or more of which none held a toast: the toast seen
+     * going was there since the going that emptied them (a change behind the see-through toasts, or a toast replaced or
+     * redrawn in place in one frame, read as a going), so they are covered back to it.
+     */
     const goes = (lo: number, hi: number, when: (r: number) => number): void => {
-      for (let r = lo; r <= hi; r++) leave(r, when(r))
+      let back = hi > lo
+      for (let r = lo; r <= hi; r++) if (here(r)) back = false
+      for (let r = lo; r <= hi; r++) leave(r, when(r), back)
+      if (hi - lo + 1 > slot + 1) for (let r = lo; r <= hi; r++) tallGone[r] = 1
     }
     /**
      * A toast held in row `r` from `t` (its start unseen in a change with the page just before when `unseen`), come by
      * `last` (its change's last frame: the cap counts from it).
      */
     const hold = (r: number, t: number, unseen: boolean, last = t): void => {
+      goneAt[r] = -Infinity
       if (!here(r)) from[r] = (unseen ? cameUnseen(r, t) : null) ?? t
       state[r] = HELD
       came[r] = last
@@ -477,6 +497,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     }
     /** Rows lo..hi changed across the column in frame `k` alone. */
     const oneFrame = (k: number, lo: number, hi: number): void => {
+      // Rows none of which holds a toast, that a going taller than a toast emptied within LIFE[1] before: a toast that stayed
+      // after that going may be what vanishes now (animations off), so they are covered back to it.
+      let any = false
+      for (let r = lo; r <= hi; r++) if (here(r)) any = true
+      if (!any) for (let r = lo; r <= hi; r++) if (tallGone[r] && goneAt[r] >= at(k) - LIFE[1] && goneAt[r] < at(k)) span(goneAt[r], at(k), r)
       // Next to a change with the page that may hide the rest of it (the end or the start of a slide), a toast may have
       // gone or come. Elsewhere, where toasts slide, it is toasts going (clicked or closed).
       if (afterPage(k, lo, hi) || paged(k + 1, lo, hi)) {
