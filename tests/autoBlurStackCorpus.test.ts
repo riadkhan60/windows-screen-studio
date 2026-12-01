@@ -568,6 +568,13 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(coversIn(r.found, 19, 60)).toBe(false)
   })
 
+  it('random2: a toast that moved in from rows in doubt was already in the stack, not one that came unseen: its cover does not reach back to a change with the page before (session 142, 1440p at 150%)', () => {
+    const r = session(QHD, 1.5, true, [[5.4759, 10.4759, 156, false], [8.9201, 14.1686, 240, false], [36.764, 41.764, 156, false], [40.476, 46.3819, 156, false], [44.3991, 49.3991, 156, false]], [[12.7903, 13.5436, 0], [23.8465, 24.3882, 1], [38.2714, 38.4963, 0], [89.2157, 90.0862, 0]])
+    expect(r.bad).toEqual([])
+    // No toast shows from 14.5 s to 36.8 s.
+    expect(coversIn(r.found, 15.1, 36.2)).toBe(false)
+  })
+
   it('random2: a toast seen going from rows of which one held a toast was seen coming: its rows are not covered back to the going that emptied the others (session 523, 1080p at 125%)', () => {
     const r = session(HD, 1.25, false, [[6.8006, 15.3956, 130, false], [10.2648, 15.2648, 130, false], [40.1227, 45.1227, 130, false], [40.3083, 45.3083, 130, false], [74.6257, 79.6257, 130, false], [74.8325, 79.8325, 130, false], [78.2465, 83.2465, 200, false]], [[3.3275, 3.4984, 1], [5.0448, 5.2765, 0], [13.2272, 13.6678, 0], [27.6515, 28.1363, 0], [28.7335, 29.0187, 0], [42.1365, 42.9271, 0], [49.0143, 49.893, 0], [63.1886, 63.6998, 0]])
     expect(r.bad).toEqual([])
