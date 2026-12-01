@@ -551,6 +551,11 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.end).toBeLessThan(r.last + 0.6)
   })
 
+  it('random2: a toast is across the column when its change reaches within a tile of the box on either side: at 1440p and 150% a toast at rest ends a tile short of the box its slide-in reached (session 191)', () => {
+    const r = session(QHD, 1.5, true, [[5.6799, 12.9468, 240, false], [8.6831, 13.6831, 156, false], [17.6606, 22.6606, 156, false], [33.3025, 38.3025, 240, true], [63.8784, 68.8784, 156, false], [67.1636, 72.1636, 156, false]], [[3.1662, 3.5475, 0], [12.7984, 13.7194, 1], [27.0662, 27.3973, 0], [33.5114, 34.1662, 0], [41.2128, 41.4311, 1], [46.8744, 47.8144, 1], [63.4946, 63.8395, 0], [66.7056, 67.0808, 0], [68.5906, 68.8119, 0], [70.8627, 71.3068, 1], [84.9439, 85.7305, 1]])
+    expect(r.bad).toEqual([])
+  })
+
   it('random2: a toast seen going from rows of which one held a toast was seen coming: its rows are not covered back to the going that emptied the others (session 523, 1080p at 125%)', () => {
     const r = session(HD, 1.25, false, [[6.8006, 15.3956, 130, false], [10.2648, 15.2648, 130, false], [40.1227, 45.1227, 130, false], [40.3083, 45.3083, 130, false], [74.6257, 79.6257, 130, false], [74.8325, 79.8325, 130, false], [78.2465, 83.2465, 200, false]], [[3.3275, 3.4984, 1], [5.0448, 5.2765, 0], [13.2272, 13.6678, 0], [27.6515, 28.1363, 0], [28.7335, 29.0187, 0], [42.1365, 42.9271, 0], [49.0143, 49.893, 0], [63.1886, 63.6998, 0]])
     expect(r.bad).toEqual([])

@@ -470,6 +470,31 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(Math.max(...r.found.map((n) => n.box[3]))).toBeLessThanOrEqual(0.6 * 1080)
   })
 
+  it("A slide-out a change with the page cuts ends by the slide's end, 0.5 s after its first change across: a toast sliding out over 0.45 s is covered to its last frame", () => {
+    // A pushed by B at 12 s, A gone at 16 s; B, sliding in and out over 0.45 s, starts sliding out at 18 s and the page
+    // changes 18.2-18.6 s, hiding the rest of its slide.
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW, slide: 0.45 }], 40, page([[18.2, 18.6]]))
+    expect(r.bad).toEqual([])
+  })
+
+  it('Animations off: a change in one frame alone across rows in doubt is read as maybe a toast coming only in the slot toasts come to, within a row of its last: above it, a toast vanishing from rows in doubt is a going', () => {
+    // A pushed by B at 12 s; the page changes 14-14.3 s across A's rows only; A vanishes at 16 s and B at 18 s; a panel as
+    // large as a toast opens at once over the slot toasts come to at 44.5 s and closes at once at 45.5 s, 32.5 s after the
+    // push (too short a life for a notice of its own).
+    const panel = (t: number): Box[] => (Math.abs(t - 44.5) < 0.01 || Math.abs(t - 45.5) < 0.01 ? [[X, LOW, W, 104]] : [])
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 18, y0: LOW, ...OFF }], 60, (t) => [...page([[14, 14.3]], [0, HIGH, 1920, 80])(t), ...panel(t)])
+    expect(r.bad).toEqual([])
+    expect(coversIn(r.found, 19, 60)).toBe(false)
+    // A first toast whose box took in a row of the taskbar below it as it appeared (the tray's badge lighting): the slot
+    // toasts come to still ends a row above its box. A pushed by B at 12 s, the page changing 14-14.3 s across both; C
+    // appears at 16 s pushing both up a slot; all three vanish at 20 s.
+    const badge = (t: number): Box[] => (Math.abs(t - 10 - 1 / 30) < 0.01 ? [[1856, 1036, 40, 16]] : [])
+    const C: Spec = { from: 16, to: 20, y0: LOW, ...OFF }
+    const tray = run([{ from: 10, to: 20, y0: LOW, moves: [[12, HIGH], [16, TOP3]], ...OFF }, { from: 12, to: 20, y0: LOW, moves: [[16, HIGH]], ...OFF }, C], 60, (t) => [...page([[14, 14.3]])(t), ...badge(t)])
+    expect(tray.bad).toEqual([])
+    expect(tray.end).toBeLessThan(tray.last + 0.6)
+  })
+
   it('A toast closing up into rows that held one is no change that could bring a toast: the stack is followed 30 s after the push, not after the close-up', () => {
     // A pushed by B at 12 s; B slides out at 25 s and A drops into its slot, then slides out at 28 s; the page changes at
     // 50 s, 37.7 s after the push; at 52 s a panel as large as a toast, there from the start, slides out to the right
