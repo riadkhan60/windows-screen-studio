@@ -6,9 +6,9 @@ import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
 import { speechTranscript } from './autoBlurRulesFixtures'
 
 /*
- * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 8,335 vectors): a few vectors of each of its
+ * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 8,860 vectors): a few vectors of each of its
  * families, with the corpus' truth, chosen where the rules get them right and, in every family where 1907446 leaked,
- * vectors it leaked. One letter a caption word: S a digit word of the secret (bleeped), I a word inside a saying (free),
+ * vectors it leaked (check-r1: the cases check round 1 after the rebuild found, each leaking at the rebuild's head). One letter a caption word: S a digit word of the secret (bleeped), I a word inside a saying (free),
  * M a neighbouring word the words cannot tell from a digit (free: the bounded over-cover), N a word that must not be
  * bleeped. Every typed copy is masked; every safe text stays as it is, and so do the texts every corpus vector holds.
  */
@@ -116,6 +116,18 @@ const FAMILIES: Record<string, Vector[]> = {
     {"id": "gen-must-not-hit/named/i-have-four-eight/stop", "said": "I have four. eight people came.", "labels": "NNNNNN", "noHit": true},
     {"id": "gen-must-not-hit/named/chapter-three-four/quest-cap", "said": "Chapter three? Four ways to save.", "labels": "NNNNNN", "noHit": true},
     {"id": "gen-must-not-hit/named/the-code-has-four-eight/semicolon", "said": "The code has four; eight people reviewed it.", "labels": "NNNNNNNN", "noHit": true},
+  ],
+  'check-r1': [
+    {"id": "check-r1/tens-mark/pin4/pair0/ell-one/goes-on", "said": "my PIN is forty… eight twenty nine and then press enter", "labels": "NNNSSSSNNNN", "typed": ["Code 4829", "Code 48 29", "PIN 48 29", "Code 48-29"]},
+    {"id": "check-r1/tens-mark/card/pair6/comma/end", "said": "my card number is forty nine seventeen sixty one twenty three forty five sixty seven eighty, nine zero four", "labels": "NNNNSSSSSSSSSSSSSSS", "typed": ["Code 4917612345678904", "Code 4917-6123-4567-8904", "Card 4917 6123 4567 8904"]},
+    {"id": "check-r1/long-lists/bingo-stops/0", "said": "Next ball. Forty one. Nineteen. Fifty. Eighty three. Six. Nine. Sixty eight. Twelve. Forty six. Seventy four. Seven. Sixty four. Twenty seven. Four. Eleven. Fifty five. Fifty three. Eight. Thirty. Eleven. Seventy. Fifty four. Seven. Seventy two. Fifteen. Twenty eight. Eighty. Eighty. Seventy four. Seven. Bingo!", "labels": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "noHit": true},
+    {"id": "check-r1/said-again-later/digits/28-words", "said": "my PIN is 4829. let me show you how to use it at the machine you put the card in and wait for the screen to ask you for it and when then type 4829 and press OK", "labels": "NNNSNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNSNNN", "typed": ["Code 4829", "PIN 4829"]},
+    {"id": "check-r1/unpinned/before/words", "said": "Type four eight two nine when it asks. My PIN is four eight two nine.", "labels": "NSSSSNNNNNNSSSS", "typed": ["Code 4829", "Code 4 8 2 9"]},
+    {"id": "check-r1/leading-oh/pin", "said": "my PIN is oh four eight two and then press enter", "labels": "NNNSSSSNNNN", "typed": ["Code 0482", "PIN 0482"]},
+    {"id": "check-r1/double-triple/code-triple", "said": "the code is triple seven one and then press enter", "labels": "NNNSSSNNNN", "typed": ["Code 7771"]},
+    {"id": "check-r1/modals/could-be-digits", "said": "the code could be 48 29 and then you press enter", "labels": "NNNNSSNNNNN", "typed": ["Code 4829", "Code 48 29"]},
+    {"id": "check-r1/typed-phone-formats/us-digits", "said": "call me on 213 373 4253 tomorrow", "labels": "NNNSSSN", "typed": ["Tel (213) 373-4253", "Tel 213.373.4253", "Tel +1 213 373 4253", "Tel 1-213-373-4253"]},
+    {"id": "check-r1/decimal-price-score/2", "said": "The code costs $15.99 a month", "labels": "NNNNNN", "noHit": true},
   ],
   'check4-gen': [
     {"id": "check4-gen/0003", "said": "Now enter the code. Step two. 33... 90 One more thing.", "labels": "NNNNNMSSMNN", "typed": ["Code 3390", "Code 33 90"]},

@@ -6,7 +6,7 @@
  */
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
-import { digitRuns, runForms, wordsInTime } from './detect/saidDigits'
+import { runForms, runsNear, variantsOf, wordsInTime, type DigitRun } from './detect/saidDigits'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -82,18 +82,26 @@ const ownWord = (bleep: Bleep, w: CaptionWord): boolean => {
 const NO_FORMS: SpokenForms = Object.freeze({ phrases: Object.freeze([]), digits: Object.freeze([]) })
 const formsCache = new WeakMap<readonly Bleep[], { segments: readonly CaptionSegment[]; forms: SpokenForms | null }>()
 
-type Run = ReturnType<typeof digitRuns>[number]
-/** The caption words in time order, the run each word is in, and the words by their middles, once per segments array. */
-const wordsCache = new WeakMap<readonly CaptionSegment[], { words: CaptionWord[]; runOf: Map<number, Run>; byMid: { mid: number; i: number }[] }>()
-function wordsOf(transcript: Project['transcript']): { words: CaptionWord[]; runOf: Map<number, Run>; byMid: { mid: number; i: number }[] } {
+interface Words {
+  /** The caption words in time order, as the rules read them. */
+  words: CaptionWord[]
+  /** The indices of the words that start a caption. */
+  starts: Set<number>
+  /** The indices of the words by their middles, or null when the words are in that order already (as they usually are). */
+  byMid: number[] | null
+}
+const middle = (w: CaptionWord): number => (w.start + w.end) / 2
+/** The caption words, once per segments array. */
+const wordsCache = new WeakMap<readonly CaptionSegment[], Words>()
+function wordsOf(transcript: Project['transcript']): Words {
   const segments = transcript?.segments ?? []
   const hit = wordsCache.get(segments)
   if (hit) return hit
   const { words, starts } = wordsInTime(transcript)
-  const runOf = new Map<number, Run>()
-  for (const r of digitRuns(words, starts)) for (let k = r.first; k <= r.last; k++) runOf.set(k, r)
-  const byMid = words.map((w, i) => ({ mid: (w.start + w.end) / 2, i })).sort((a, b) => a.mid - b.mid)
-  const out = { words, runOf, byMid }
+  let inOrder = true
+  for (let i = 1; i < words.length && inOrder; i++) inOrder = middle(words[i]) >= middle(words[i - 1])
+  const byMid = inOrder ? null : words.map((w, i) => ({ mid: middle(w), i })).sort((a, b) => a.mid - b.mid).map(({ i }) => i)
+  const out = { words, starts, byMid }
   wordsCache.set(segments, out)
   return out
 }
@@ -121,18 +129,26 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
     const key = privateGroupOf(b) ?? `#${lone++}`
     groups.set(key, [...(groups.get(key) ?? []), b])
   }
-  // The words in time order as the rules read them, the run of digits each is in, and the words by their middles.
-  const { words, runOf, byMid } = wordsOf(project.transcript)
+  // The words in time order as the rules read them, and the words by their middles.
+  const { words, starts, byMid } = wordsOf(project.transcript)
+  /** The runs of digits that hold the words `said` (runsNear: read from the words around them only). */
+  const runsOf = (said: readonly number[]): DigitRun[] => {
+    const runs: DigitRun[] = []
+    for (const i of said) if (!runs.some((r) => i >= r.first && i <= r.last)) runs.push(...runsNear(words, starts, i).filter((r) => i >= r.first && i <= r.last))
+    return runs
+  }
+  /** The k-th word by its middle. */
+  const nth = (k: number): number => (byMid ? byMid[k] : k)
   const ownOf = (b: Bleep): number[] => {
     let lo = 0
-    let hi = byMid.length
+    let hi = words.length
     while (lo < hi) {
       const m = (lo + hi) >> 1
-      if (byMid[m].mid < b.start) lo = m + 1
+      if (middle(words[nth(m)]) < b.start) lo = m + 1
       else hi = m
     }
     const out: number[] = []
-    for (let k = lo; k < byMid.length && byMid[k].mid <= b.end; k++) if (ownWord(b, words[byMid[k].i])) out.push(byMid[k].i)
+    for (let k = lo; k < words.length && middle(words[nth(k)]) <= b.end; k++) if (ownWord(b, words[nth(k)])) out.push(nth(k))
     return out
   }
   const phrases = new Set<string>()
@@ -155,11 +171,13 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
       // A number is read in the run it was said in, as the spoken rules read it (fillers, "oh", "double", every
       // language's number words), so every number they find has its digits; and every other reading of the run, so a
       // typed copy is masked however the number reads ("Four. Eight. Two. Nine. Two more steps" gives 48292 and 4829).
-      const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : [...new Set(said.map((i) => runOf.get(i)).filter((r) => !!r))]
+      const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : runsOf(said)
       if (runs.length) {
-        for (const r of runs) {
+        // Every way the run reads (variantsOf: its pairs as one number or as two).
+        for (const r of runs.flatMap(variantsOf)) {
           // The tokens of the run the saying holds a word of.
           const held = r.spans.flatMap(([a, b], k) => (said.some((i) => i >= a && i <= b) ? [k] : []))
+          if (!held.length) continue
           for (const d of runForms(r, held[0], held[held.length - 1])) for (const g of groupings(d)) digits.add(g)
         }
         continue
@@ -218,13 +236,39 @@ function matcherOf(forms: SpokenForms): { phrase: RegExp | null; digits: Readonl
 }
 
 /** A space, a dash or a no-break space between the digits of one number. */
-const SEP = /^[\s \-‐‑‒–—]$/u
+const SEP = /^[\s \-‐‑‒–—]$/u
+/** Those, brackets or a dot between the digits of a number written as a phone number is ("(213) 373-4253", "213.373.4253"). */
+const SEP_WRITTEN = /^[\s \-‐‑‒–—().]$/u
+
+/**
+ * The end of the run of digits from `i` and its digits (§7.3): digits joined by at most `gap` separators (`sep`)
+ * between each, and how many of the joins hold a dot.
+ */
+function runFrom(chars: readonly string[], i: number, sep: RegExp, gap: number, dots: boolean): { end: number; digits: string; dotJoins: number } {
+  let end = i + 1
+  let digits = String(digitOf(chars[i]))
+  let dotJoins = 0
+  for (;;) {
+    let k = end
+    let dot = false
+    while (k < chars.length && k - end < gap && sep.test(chars[k]) && (dots || chars[k] !== '.')) dot = chars[k++] === '.' || dot
+    if (k >= chars.length || digitOf(chars[k]) < 0) break
+    digits += String(digitOf(chars[k]))
+    end = k + 1
+    if (dot) dotJoins++
+  }
+  return { end, digits, dotJoins }
+}
 
 /**
  * `text` with every occurrence of a spoken form masked (§7.3): '•' for each letter and digit, spaces
  * and punctuation kept. Phrase forms match on word boundaries, case-insensitively; digit forms on the
- * digit view (spaces and dashes between digits ignored) and only as a whole digit run, never part of
- * a longer one; a form of fewer than 4 digits only as a whole word. `text` itself when nothing matched.
+ * digit view and only as a whole digit run, never part of a longer one. A run is digits joined by spaces
+ * or dashes, or also by brackets and dots as a phone number is written ("(213) 373-4253", "213.373.4253";
+ * one dot alone is a decimal point, "$48.29"), and after "+" its digits without a country code of one to
+ * three digits, with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678"), and eleven digits
+ * starting with 1 without it ("1-213-373-4253"), are compared too. A form of fewer than 4 digits matches
+ * only as a whole word. `text` itself when nothing matched.
  */
 export function maskPrivate(text: string, forms: SpokenForms | null): string {
   if (!text || !forms || (!forms.phrases.length && !forms.digits.length)) return text
@@ -239,40 +283,44 @@ export function maskPrivate(text: string, forms: SpokenForms | null): string {
   }
   if (m.digits.size || m.short.size) {
     const chars = [...out]
+    /** Whether the digits of a run starting at `start` are a form: as they are, or as a phone number with its country code. */
+    const isForm = (digits: string, start: number): boolean => {
+      if (m.digits.has(digits)) return true
+      if (start > 0 && chars[start - 1] === '+') for (let cc = 1; cc <= 3; cc++) if (m.digits.has(digits.slice(cc)) || m.digits.has(`0${digits.slice(cc)}`)) return true
+      return digits.length === 11 && digits[0] === '1' && m.digits.has(digits.slice(1))
+    }
+    const mask = (start: number, end: number): void => {
+      for (let k = start; k < end; k++) if (digitOf(chars[k]) >= 0) chars[k] = '•'
+      changed = true
+    }
     let i = 0
     while (i < chars.length) {
       if (digitOf(chars[i]) < 0) {
         i++
         continue
       }
-      // A run: digits joined by at most two spaces or dashes between each.
-      const start = i
-      let end = i + 1
-      let digits = String(digitOf(chars[i]))
-      let j = end
-      for (;;) {
-        let k = j
-        let gap = 0
-        while (k < chars.length && SEP.test(chars[k]) && gap < 2) {
-          k++
-          gap++
-        }
-        if (k < chars.length && digitOf(chars[k]) >= 0) {
-          digits += String(digitOf(chars[k]))
-          end = k + 1
-          j = end
+      // The run as a phone number is written (brackets and dots too, but not one dot alone), else the runs inside it
+      // joined by spaces and dashes only.
+      let written = runFrom(chars, i, SEP_WRITTEN, 3, true)
+      if (written.dotJoins === 1) written = runFrom(chars, i, SEP_WRITTEN, 3, false)
+      if (isForm(written.digits, i)) {
+        mask(i, written.end)
+        i = written.end
+        continue
+      }
+      for (let j = i; j < written.end; ) {
+        if (digitOf(chars[j]) < 0) {
+          j++
           continue
         }
-        break
+        const { end, digits } = runFrom(chars, j, SEP, 2, false)
+        const before = j > 0 ? chars[j - 1] : ''
+        const after = end < chars.length ? chars[end] : ''
+        const wordEdge = !/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)
+        if (isForm(digits, j) || (m.short.has(digits) && wordEdge)) mask(j, end)
+        j = end
       }
-      const before = start > 0 ? chars[start - 1] : ''
-      const after = end < chars.length ? chars[end] : ''
-      const wordEdge = !/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)
-      if (m.digits.has(digits) || (m.short.has(digits) && wordEdge)) {
-        for (let k = start; k < end; k++) if (digitOf(chars[k]) >= 0) chars[k] = '•'
-        changed = true
-      }
-      i = end
+      i = written.end
     }
     if (changed) out = chars.join('')
   }

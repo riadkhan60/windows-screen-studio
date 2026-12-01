@@ -7,7 +7,7 @@
  */
 import { asciiDigits } from '../../captions/numbers'
 import { captionWordTimes } from '../../editor/transcript'
-import type { CaptionWord, Transcript } from '../../types'
+import type { CaptionSegment, CaptionWord, Transcript } from '../../types'
 import { DIGIT_TOKEN, SAID_DIGITS, SAID_FILLERS, SAID_REPEAT, SAID_TENS, SAID_TENS_HYPHEN, VERSION_TOKEN, WORD_EDGES, ZERO_INSIDE_ONLY } from './tables'
 
 export interface DigitRun {
@@ -22,6 +22,10 @@ export interface DigitRun {
   spans: [number, number][]
   /** Whether each token was said in words ("four", "twenty five", "double five", চার) rather than written in digits ("4829", ৪৮২৯). */
   spelled: boolean[]
+  /** Whether each token is one digit said with "double" or "triple" ("double four": 44), so its digits are said one by one. */
+  repeated: boolean[]
+  /** Whether each token is written as an amount: a decimal ("48.29", "72.4") or with a currency sign ("$15.99", "€20"). */
+  amount: boolean[]
   /**
    * The tokens a sentence or a clause ends before (a word with `.`, `!`, `?`, `।`, `…`, `,`, `;` or `:`
    * at its end, the token's own or a filler's) or a new caption starts at, in order: where the run may
@@ -30,12 +34,21 @@ export interface DigitRun {
   breaks: number[]
   /** Those of the breaks where a sentence ended or a new caption started (not only a clause). */
   stops: number[]
+  /**
+   * The tokens k that, with token k + 1, also read as one number: a tens number and the ones word said right after it
+   * that a mark written on the tens word or a new caption parts, a tens number written in digits, or a ones word of
+   * another script ("thirty… two", "thirty || two", "30 two", "forty এক": 30 and 2, or 32). The run is read both ways
+   * (variantsOf).
+   */
+  pairs: number[]
 }
 
 /** A pause that ends a run of digits (seconds). */
 export const RUN_PAUSE = 2.0
 /** The longest number any rule reads (an ID, 20 digits): no longer stretch of a run is a reading. */
 export const MAX_RULE_DIGITS = 20
+/** A number written with one decimal point and one or two digits after it ("48.29", "72.4"): an amount, a score or a time, never a code. */
+const AMOUNT = /^\d+\.\d{1,2}$/
 /** A word that ends a sentence, and one that ends a clause, before closing quotes or brackets. */
 export const SENTENCE_STOP = /[.!?।…]["'”’»)\]]*$/u
 const CLAUSE_END = /[,;:]["'”’»)\]]*$/u
@@ -72,12 +85,12 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     repeat = 0
     from = -1
   }
-  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], breaks: [], stops: [] })
+  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], repeated: [], amount: [], breaks: [], stops: [], pairs: [] })
   /**
    * Adds a token said by words a..b to the open run (`spelled`: said in words, not written in digits),
    * with a break before it when a sentence, a clause or a caption ended since the last one.
    */
-  const push = (run: DigitRun, d: string, a: number, b: number, spelled: boolean): void => {
+  const push = (run: DigitRun, d: string, a: number, b: number, spelled: boolean, repeated = false, amount = false): void => {
     const prev = run.spans[run.spans.length - 1]
     if (prev) {
       let clause = false
@@ -94,6 +107,8 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     run.tokens.push(d)
     run.spans.push([a, b])
     run.spelled.push(spelled)
+    run.repeated.push(repeated)
+    run.amount.push(amount)
     run.last = b
   }
   for (let i = 0; i < words.length; i++) {
@@ -106,26 +121,45 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
       continue
     }
     let d = wordDigits(w)
-    if (ZERO_INSIDE_ONLY.has(w) && !cur) d = ''
-    // "twenty five": a tens word said in words and a ones word make one number, unless a mark written on the tens word
-    // parts them ("thirty… two" is two numbers, as "30… Two" and "ten five" are).
-    if (Object.hasOwn(SAID_TENS, w) && i + 1 < words.length && !SENTENCE_STOP.test(words[i].text.trim()) && !CLAUSE_END.test(words[i].text.trim())) {
+    // "oh" is zero inside a run, and starts one ("oh seven seven nine one …", a PIN "oh four eight two") when it is
+    // English "oh" with no mark written on it and the next word, said within the 2.0 s that end a run, says digits
+    // ("double" too): "Oh, four people came", "oh well" and Spanish "o" ("or") stay out.
+    if (ZERO_INSIDE_ONLY.has(w) && !cur) {
+      const next = i + 1 < words.length ? saidWord(words[i + 1].text) : ''
+      const text = words[i].text.trim()
+      const starts = w === 'oh' && !SENTENCE_STOP.test(text) && !CLAUSE_END.test(text) && (!!wordDigits(next) || Object.hasOwn(SAID_REPEAT, next)) && words[i + 1].start - words[i].end <= RUN_PAUSE
+      if (!starts) d = ''
+    }
+    // "twenty five": a tens number and the ones word said right after it. Said in English words with nothing written
+    // between them they are one number. A mark written on the tens word or a new caption between them may part them, and
+    // a tens number written in digits or a ones word of another script may be one of its own ("thirty… two", "thirty ||
+    // two", "30 two", "forty এক"): the words cannot tell 30 and 2 from 32, so such a pair is read both ways (pairs,
+    // variantsOf). "ten five" is never fifteen.
+    let pair = false
+    if ((Object.hasOwn(SAID_TENS, w) || /^[2-9]0$/.test(w)) && i + 1 < words.length) {
       const next = saidWord(words[i + 1].text)
       const ones = Object.hasOwn(SAID_DIGITS, next) ? SAID_DIGITS[next] : ''
-      if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && /^[a-z]+$/.test(next) && words[i + 1].start - words[i].end <= RUN_PAUSE) {
-        push(open(i), d[0] + ones, from < 0 ? i : from, i + 1, true)
-        repeat = 0
-        from = -1
-        i++
-        continue
+      if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && words[i + 1].start - words[i].end <= RUN_PAUSE) {
+        const text = words[i].text.trim()
+        const parted = !Object.hasOwn(SAID_TENS, w) || !/^[a-z]+$/.test(next) || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || captionStarts.has(i + 1)
+        if (!parted) {
+          push(open(i), d[0] + ones, from < 0 ? i : from, i + 1, true)
+          repeat = 0
+          from = -1
+          i++
+          continue
+        }
+        pair = true
       }
     }
     if (d) {
       const run = open(i)
       // Said in words: a number word, or digits after "double" or "triple"; written: a digit token in any script.
       const spelled = from >= 0 || !/^\d/.test(w)
-      if (repeat && d.length === 1) d = d.repeat(repeat)
-      push(run, d, from < 0 ? i : from, i, spelled)
+      const repeated = repeat > 0 && d.length === 1
+      if (repeated) d = d.repeat(repeat)
+      push(run, d, from < 0 ? i : from, i, spelled, repeated, AMOUNT.test(w) || /\p{Sc}/u.test(words[i].text))
+      if (pair) run.pairs.push(run.tokens.length - 1)
       repeat = 0
       from = -1
     } else if (cur && SAID_FILLERS.has(w)) {
@@ -136,22 +170,65 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
   return runs
 }
 
+/** Each caption's words with their times (captionWordTimes), once per caption object: an edit makes a new object for the caption it changes only. */
+const captionWords = new WeakMap<CaptionSegment, CaptionWord[]>()
+
+/**
+ * A caption's words with their times, as captionWordTimes gives them. When its stored words are its text word for word,
+ * none guessed or cut, inside the caption's time and each ending after it starts (most captions), they are those words'
+ * texts and times as stored: captionWordTimes matches them one to one and gives exactly these, without its alignment.
+ */
+export function timedWords(seg: CaptionSegment): CaptionWord[] {
+  const ws = seg.words
+  const plain =
+    !!ws?.length &&
+    ws.every((w) => w.text && !/\s/.test(w.text) && !w.estimated && !w.deleted && !w.fromSound && w.start >= seg.start && w.end >= w.start && w.end <= seg.end) &&
+    ws.map((w) => w.text).join(' ') === seg.text
+  return plain ? ws!.map(({ text, start, end }) => ({ text, start, end })) : captionWordTimes(seg)
+}
+
 /**
  * Every caption word in time order (guessed times where the caption has none, as the rules read them), and the indices
- * of the words that start a caption.
+ * of the words that start a caption. A caption's words are read once per caption object, so after an edit only the
+ * caption it changed is read again.
  */
 export function wordsInTime(transcript: Pick<Transcript, 'segments'> | null | undefined): { words: CaptionWord[]; starts: Set<number> } {
   const out: CaptionWord[] = []
   const firsts = new Set<CaptionWord>()
   for (const seg of transcript?.segments ?? []) {
-    const ws = captionWordTimes(seg)
+    let ws = captionWords.get(seg)
+    if (!ws) captionWords.set(seg, (ws = timedWords(seg)))
     if (ws.length) firsts.add(ws[0])
-    out.push(...ws)
+    for (const w of ws) out.push(w)
   }
-  const words = out.map((w, i) => ({ w, i })).sort((a, b) => a.w.start - b.w.start || a.i - b.i).map(({ w }) => w)
+  // Captions are kept in time order, so their words usually are: sorted only when they are not (the same order).
+  let inOrder = true
+  for (let i = 1; i < out.length && inOrder; i++) inOrder = out[i].start >= out[i - 1].start
+  const words = inOrder ? out : out.map((w, i) => ({ w, i })).sort((a, b) => a.w.start - b.w.start || a.i - b.i).map(({ w }) => w)
   const starts = new Set<number>()
   words.forEach((w, i) => void (firsts.has(w) && starts.add(i)))
   return { words, starts }
+}
+
+/** Whether a word as compared (saidWord) can be inside a run of digits: a number word or token ("oh" and "o" too), a filler, "double" or "triple". */
+const inRun = (w: string): boolean => !!wordDigits(w) || Object.hasOwn(SAID_REPEAT, w) || SAID_FILLERS.has(w)
+
+/**
+ * The runs of digits said around word `i` (§7.3), as digitRuns reads them over every word: from the word after the
+ * nearest one before `i` that ends every run (a word that is none of a number word, a filler, "double", "triple" or
+ * "oh", or a pause over 2.0 s) to the word before the nearest one after it. The spoken forms of a private bleep are read
+ * from these, so their cost follows the bleeps, not the length of the captions. `starts`: the indices of the words that
+ * start a caption.
+ */
+export function runsNear(words: readonly CaptionWord[], starts: ReadonlySet<number>, i: number): DigitRun[] {
+  if (i < 0 || i >= words.length || !inRun(saidWord(words[i].text))) return []
+  let a = i
+  while (a > 0 && words[a].start - words[a - 1].end <= RUN_PAUSE && inRun(saidWord(words[a - 1].text))) a--
+  let b = i
+  while (b + 1 < words.length && words[b + 1].start - words[b].end <= RUN_PAUSE && inRun(saidWord(words[b + 1].text))) b++
+  const local = new Set<number>()
+  for (let k = a + 1; k <= b; k++) if (starts.has(k)) local.add(k - a)
+  return digitRuns(words.slice(a, b + 1), local).map((r) => ({ ...r, first: r.first + a, last: r.last + a, spans: r.spans.map(([x, y]): [number, number] => [x + a, y + a]) }))
 }
 
 /**
@@ -203,6 +280,49 @@ export function edgesOf(r: Pick<DigitRun, 'tokens' | 'spans' | 'spelled' | 'brea
   return [...new Set([...edges, ...sayingsOf(r, [...edges, 1])])].sort((a, b) => a - b)
 }
 
+/** A run read with some of its pairs as one number each, and the first token of the run (as digitRuns reads it) that each of its tokens starts at. */
+export type Variant = DigitRun & { from: number[] }
+
+/** The most pairs of one run read in every combination; a run with more is read with all of them joined and with none. */
+export const MAX_PAIRS = 3
+
+/**
+ * The ways run `r` reads (§7.2): itself, and with its pairs (a tens number and a ones word a mark, a new caption or
+ * digits part) read as one number each, in every combination of them, or with more than MAX_PAIRS pairs all of them
+ * at once. Each way is a run of its own, read with the same rules; `from` maps its tokens back to `r`'s.
+ */
+export function variantsOf(r: DigitRun): Variant[] {
+  const self: Variant = { ...r, from: r.tokens.map((_t, k) => k) }
+  const p = r.pairs
+  if (!p.length) return [self]
+  const sets = p.length <= MAX_PAIRS ? Array.from({ length: 2 ** p.length - 1 }, (_v, m) => p.filter((_k, i) => ((m + 1) >> i) & 1)) : [p]
+  return [self, ...sets.map((set) => joined(r, set))]
+}
+
+/** Run `r` with the pairs `set` read as one number each: the tens digit and the ones digit, with no break between them. */
+function joined(r: DigitRun, set: readonly number[]): Variant {
+  const join = new Set(set)
+  const out: Variant = { digits: '', first: r.first, last: r.last, tokens: [], spans: [], spelled: [], repeated: [], amount: [], breaks: [], stops: [], pairs: [], from: [] }
+  for (let k = 0; k < r.tokens.length; k++) {
+    if (r.breaks.includes(k)) out.breaks.push(out.tokens.length)
+    if (r.stops.includes(k)) out.stops.push(out.tokens.length)
+    out.from.push(k)
+    out.spelled.push(r.spelled[k])
+    out.repeated.push(r.repeated[k] && !join.has(k))
+    out.amount.push(r.amount[k])
+    if (join.has(k)) {
+      out.tokens.push(r.tokens[k][0] + r.tokens[k + 1])
+      out.spans.push([r.spans[k][0], r.spans[k + 1][1]])
+      k++
+    } else {
+      out.tokens.push(r.tokens[k])
+      out.spans.push(r.spans[k])
+    }
+  }
+  out.digits = out.tokens.join('')
+  return out
+}
+
 /**
  * The digit forms of a number said in run `r` (§7.3), its tokens `from`..`to` (the whole run by default): the run's
  * digits, and every stretch of the run between two of its edges (edgesOf) that holds one of those tokens, of 4 to 20
@@ -231,21 +351,14 @@ export function runForms(r: Pick<DigitRun, 'digits' | 'tokens' | 'spans' | 'spel
 }
 
 /**
- * The digit string `texts` say when they are one run from the first word to the last, as digitRuns
- * reads them (fillers inside it skipped, "oh" read as zero inside it, "double" and "triple", the
- * number words of every language the rules read); null when they are not (§7.3).
- */
-export function runDigitsOf(texts: readonly string[]): string | null {
-  return runReadingsOf(texts)?.[0] ?? null
-}
-
-/**
- * The digit forms (runForms) of `texts` when they are one run from the first word to the last, as runDigitsOf reads
- * them, its digits first; null when they are not. `starts`: the indices of the words that start a caption.
+ * The digit forms (runForms) of `texts` when they are one run from the first word to the last, as digitRuns reads them
+ * (fillers inside it skipped, "oh" read as zero inside it, "double" and "triple", the number words of every language
+ * the rules read), its digits first; null when they are not (§7.3). `starts`: the indices of the words that start a
+ * caption.
  */
 export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<number> = new Set()): string[] | null {
   if (!texts.length) return null
   const runs = digitRuns(texts.map((text, i) => ({ text, start: i, end: i + 0.5 })), starts)
   if (runs.length !== 1 || runs[0].first !== 0 || runs[0].last !== texts.length - 1) return null
-  return runForms(runs[0])
+  return [...new Set(variantsOf(runs[0]).flatMap((v) => runForms(v)))]
 }
