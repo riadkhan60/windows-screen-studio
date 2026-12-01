@@ -30,25 +30,14 @@ function digitOf(ch: string): number {
 /** A word without the punctuation and symbols around it, NFC (vowel signs and the nukta kept). */
 const bare = (w: string): string => w.normalize('NFC').replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '')
 
-/** The usual written groupings of a digit string: 4-4-4-4, 3-3-4, 3-2-4 (and the string alone), spaced and dashed. */
+/**
+ * A digit string with its grouping in fours (and the string alone), spaced and dashed. maskPrivate compares the digits
+ * only, so a typed copy in any grouping is masked; the fours are the form a card is written in.
+ */
 function groupings(digits: string): string[] {
-  const out = new Set<string>([digits])
-  const group = (sizes: number[]): void => {
-    if (sizes.reduce((s, n) => s + n, 0) !== digits.length) return
-    const parts: string[] = []
-    let at = 0
-    for (const n of sizes) {
-      parts.push(digits.slice(at, at + n))
-      at += n
-    }
-    out.add(parts.join(' '))
-    out.add(parts.join('-'))
-  }
-  if (digits.length % 4 === 0) group(Array.from({ length: digits.length / 4 }, () => 4))
-  if (digits.length === 15) group([4, 6, 5])
-  group([3, 3, 4])
-  group([3, 2, 4])
-  return [...out]
+  if (digits.length % 4) return [digits]
+  const fours = Array.from({ length: digits.length / 4 }, (_v, k) => digits.slice(4 * k, 4 * k + 4))
+  return [...new Set([digits, fours.join(' '), fours.join('-')])]
 }
 
 const AT_WORDS = new Set(['at', 'অ্যাট', 'এট', 'arroba', 'एट'].map((w) => w.normalize('NFC')))

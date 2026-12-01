@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { maskedSegments } from '../src/shared/captions/cleanup'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, digitRuns, saidBleeps, transcriptWords } from '../src/shared/privacy/detect/said'
@@ -9,6 +9,12 @@ import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
 import type { CaptionSegment, PrivateKind, Project, Transcript } from '../src/shared/types'
 import { base } from './autoBlurFixtures'
 import { speechTranscript } from './autoBlurRulesFixtures'
+
+// captionWordTimes as it is, counted: a caption whose stored words are its text word for word is read without it.
+vi.mock('../src/shared/editor/transcript', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/shared/editor/transcript')>()
+  return { ...actual, captionWordTimes: vi.fn(actual.captionWordTimes) }
+})
 
 /*
  * Auto-blur §7.2-7.3: every reading of a number said aloud. A run is read at each of its edges (a break, a filler
@@ -576,8 +582,10 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       return performance.now() - t0
     }
     const before = spokenForms({ transcript, bleeps })!
-    // What every keystroke cost before: aligning the words of every caption with its text once.
-    const aligned = median(Array.from({ length: 5 }, () => timed(() => segments.forEach((s) => captionWordTimes(s)))))
+    // What every keystroke cost before: aligning the words of every caption with its text once (the function itself, not
+    // the count of its calls this file keeps).
+    const align = vi.mocked(captionWordTimes).getMockImplementation()!
+    const aligned = median(Array.from({ length: 5 }, () => timed(() => segments.forEach((s) => align(s)))))
     // Each keystroke in the captions panel makes a new captions array with a new object for the caption it changes.
     let project: Pick<Project, 'transcript' | 'bleeps'> = { transcript, bleeps }
     const edits: number[] = []
@@ -618,6 +626,94 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     }
   })
 
+  it('the conditions of the tens pair read both ways, each pinned: up to three pairs in every combination, the breaks and stops a joined way keeps, a zero never a ones word, the 2.0 s bound on the ones word (found by check round 2 after the rebuild: no test failed with any of them taken out)', () => {
+    // The first two pairs joined and the third apart is a combination only MAX_PAIRS = 3 reads.
+    expect(found('the code is sixty… eight thirty… two forty… two more steps').mask('Code 683240')).toBe('Code ••••••')
+    // The joined way keeps the run's breaks (the stop before "One") and its stops (as the value, a stop may part pairs).
+    expect(found('my PIN is forty… eight twenty nine. One three and then press enter').mask('PIN 4829')).toBe('PIN ••••')
+    expect(kinds('my PIN is forty… eight. twenty nine')).toEqual(['code: forty… eight. twenty nine'])
+    // "forty zero" is never 40 and a zero: the tens word swallows no zero.
+    expect(kinds('the code is forty zero nine one')).toEqual(['code: forty zero nine one'])
+    expect(found('the code is forty zero nine one').mask('Code 40091')).toBe('Code •••••')
+    // A ones word said 1.5 s after the tens word is within the 2.0 s that end a run: the pair is read both ways.
+    expect(kinds('my PIN is forty <pause 1.5> eight twenty nine')).toEqual(['code: forty eight twenty nine'])
+  })
+
+  it('the conditions of a leading "oh", an amount and a list read aloud, each pinned: "oh" starts a run when the next word is said within 2.0 s and no full stop is written on it, one digit after the point is an amount, and a list item has a number of two digits or more on both sides (found by check round 2 after the rebuild: no test failed with any of them taken out or loosened)', () => {
+    expect(kinds('my PIN is oh <pause 1.5> four eight two')).toEqual(['code: oh four eight two'])
+    expect(found('my PIN is oh <pause 1.5> four eight two').mask('PIN 0482')).toBe('PIN ••••')
+    expect(kinds('call me back. Oh. seven seven nine one two three four five six seven')).toEqual(['phone: seven seven nine one two three four five six seven'])
+    expect(kinds('the code build took 1234.5 seconds today')).toEqual([])
+    // "seventeen" has a break on either side but one digit after it: no list, so the card is a card without its word,
+    // also where it is cut out of a longer run.
+    for (const words of ['pay with forty nine, seventeen, six one two three four five six seven eight nine zero four', 'pay with forty nine, seventeen, six one two three four five six seven eight nine zero four, twelve'])
+      expect(kinds(words)[0], words).toMatch(/^card: forty nine, seventeen, six one two three four five six seven eight nine zero four,?$/)
+  })
+
+  it('a hit of readings joined takes its best reading\'s kind, the higher score and then the more digits, so a card that ties with a phone read before it is a card (found by check round 2 after the rebuild: no test failed without the length tie-break)', () => {
+    const tr = speechTranscript('my card number one two three four five six seven 4917612345678905')
+    expect(detectSaid(tr, { kinds: SAID_KINDS, regions: ['US', 'BD'], names: NO_NAMES }).map((h) => `${h.kind} ${h.score}`)).toEqual(['card 0.85'])
+  })
+
+  it('the label context is the 12 words or 10 s before a run, and a code word right before the value may be as far back as that context reaches; a code shape of groups of three or four digits is a code (found by check round 2 after the rebuild: no test failed with the context cut to 8 words or 5 s or widened to 30 s, or with the groups shape taken out)', () => {
+    // The second half of a card said after a 2.1 s pause is a run of its own: "number", 12 words back, is in its context.
+    expect(kinds('my card number is four nine one seven six one two three <pause 2.1> || four five six seven eight nine zero four')).toEqual([
+      'phone: four nine one seven six one two three',
+      'phone: four five six seven eight nine zero four'
+    ])
+    // A code word more than 10 s before the number is out of its context, however few the words between.
+    expect(kinds('Here is the code. <pause 12> 4829 people came')).toEqual([])
+    // Right before the value, past nine fillers; past eleven the code word is out of the 12 words.
+    expect(kinds('the code is um, uh, um, uh, um, uh, um, uh, um, 48 29')).toEqual(['code: 48 29'])
+    expect(kinds('the code is um uh um uh um uh um uh um uh um 48 29')).toEqual([])
+    // An adverb on either side of "is".
+    expect(kinds('the code now is 48 29')).toEqual(['code: 48 29'])
+    // Groups of three or four digits.
+    expect(kinds('the code is 482 913')).toEqual(['code: 482 913'])
+    expect(kinds('the verification code is 482. || 913.')).toEqual(['code: 482. 913.'])
+    expect(found('the code is 482 913').mask('Code 482-913')).toBe('Code •••-•••')
+  })
+
+  it('a break between two numbers written in digits is a list\'s, and no stretch is cut out at it, only when both are written in digits: a number word beside digits leaves the code whole (found by check round 2 after the rebuild: no test failed with one side enough)', () => {
+    for (const [words, want, typed] of [
+      ['the PIN for card one... 5... 1... 5… 4… 0... 3 ten minutes later it expired', 'code: one... 5... 1... 5… 4… 0... 3 ten', 'Code 515403'],
+      ['Here is the code for step two... 37... 76, 38 Two more steps.', 'code: 37... 76, 38 Two', 'Code 377638']
+    ]) {
+      expect(kinds(words), words).toEqual([want])
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
+    }
+  })
+
+  it('a saying is the own words of a group that follow one another, and the words of an address, a name or a password are never read as digits: an address said twice is masked as itself, and a password with a number word is masked as its words (found by check round 2 after the rebuild: no test failed with either taken out)', () => {
+    const email = found('my email is jsmith@gmail.com and we talked for a while about the weather and the trains until I said write to jsmith@gmail.com again')
+    expect(email.mask('Mail jsmith@gmail.com')).toBe('Mail ••••••@•••••.•••')
+    const password = found('the password is hunter two. Then log in')
+    expect(password.mask('Password hunter two')).toBe('Password •••••• •••')
+    expect(password.mask('Page 2 of 4')).toBe('Page 2 of 4')
+    expect(password.digits).toEqual([])
+    // A digit form of fewer than 4 digits (none is made from speech) masks only a whole word.
+    expect(maskPrivate('abc123, 123 and 1234', { phrases: [], digits: ['123'] })).toBe('abc123, ••• and 1234')
+  })
+
+  it('the spoken forms follow a caption corrected after Find under the same private bleeps, and a caption whose stored words are its text word for word is read as stored, without aligning it (found by check round 2 after the rebuild: no test failed with the forms cached by the bleeps alone, or with every caption aligned again)', () => {
+    const transcript = speechTranscript('the code is 48 29 || and then press enter')
+    const bleeps = saidBleeps(detectSaid(transcript, { kinds: SAID_KINDS, regions: ['US'], names: NO_NAMES }), [], sequence(3)).bleeps
+    expect(spokenForms({ transcript, bleeps })!.digits).toContain('4829')
+    // The user corrects what the transcriber misheard: a new captions array, the same bleeps array.
+    const [first, ...rest] = transcript.segments
+    const corrected = { ...transcript, segments: [{ ...first, text: 'the code is 48 39', words: first.words!.map((w) => (w.text === '29' ? { ...w, text: '39' } : w)) }, ...rest] }
+    const after = spokenForms({ transcript: corrected, bleeps })!
+    expect(after.digits).toContain('4839')
+    expect(maskPrivate('Code 4839', after)).toBe('Code ••••')
+    // Stored words read as stored; a caption whose words no longer match its text is aligned.
+    const align = vi.mocked(captionWordTimes)
+    align.mockClear()
+    wordsInTime(speechTranscript('my PIN is 4829 || and then press enter'))
+    expect(align).not.toHaveBeenCalled()
+    wordsInTime({ segments: [{ id: 'e', start: 0, end: 2, text: 'my PIN is 4830', words: [{ text: 'my', start: 0, end: 0.3 }, { text: 'PIN', start: 0.4, end: 0.7 }, { text: 'is', start: 0.8, end: 1 }, { text: '4829', start: 1.1, end: 2 }] }] })
+    expect(align).toHaveBeenCalledTimes(1)
+  })
+
   it('a caption read as stored gives the words and times aligning it with its text gives, and any other caption is aligned', () => {
     const w = (text: string, start: number, end: number, more: object = {}) => ({ text, start, end, ...more })
     const captions: CaptionSegment[] = [
@@ -629,7 +725,8 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       { id: 'guessed', start: 1, end: 3, text: 'my PIN', words: [w('my', 1, 1.3, { estimated: true }), w('PIN', 1.4, 2)] },
       { id: 'cut', start: 1, end: 3, text: 'my PIN', words: [w('my', 1, 1.3, { deleted: true }), w('PIN', 1.4, 2)] },
       { id: 'none', start: 1, end: 3, text: 'my PIN is 4829' },
-      { id: 'spaces', start: 1, end: 3, text: 'my  PIN', words: [w('my', 1, 1.3), w('PIN', 1.4, 2)] }
+      { id: 'spaces', start: 1, end: 3, text: 'my  PIN', words: [w('my', 1, 1.3), w('PIN', 1.4, 2)] },
+      { id: 'inner', start: 1, end: 3, text: 'New York 4829', words: [w('New York', 1, 1.6), w('4829', 1.7, 3)] }
     ]
     for (const seg of captions) expect(timedWords(seg), seg.id).toEqual(captionWordTimes(seg))
   })

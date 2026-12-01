@@ -134,22 +134,23 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   }
   /**
    * Whether what is said from word `first` is said as a code's value: right after a code's word, in one sentence (an
-   * ellipsis is a pause, not its end), past fillers and the word for "number" ("my PIN is …", "code: …", "the code is,
-   * um, …", "আমার পিন নম্বর হলো …"); with an `is` between, an adverb or article may follow it ("the code is now …", "el
-   * código es el …") and a phrase of at most three words may come before it that starts with a pronoun or a preposition
-   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …").
+   * ellipsis is a pause, not its end), past fillers, adverbs and articles and the word for "number" ("my PIN is …",
+   * "code: …", "the code is, um, …", "the code is now …", "el código es el …", "আমার পিন নম্বর হলো …"); with an `is`
+   * between, a phrase of at most three words may come before it that starts with a pronoun, a preposition or a modal
+   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …"). How far back the code
+   * word is said is bounded by the label context, which the code rule needs it in.
    */
   const codeRightBefore = (first: number): boolean => {
     let afterIs = false
     let phrase = 0
     let lead = ''
-    for (let k = first - 1; k >= 0 && k >= first - 8; k--) {
+    for (let k = first - 1; k >= 0; k--) {
       const text = words[k].text.normalize('NFC').trim()
       if (SENTENCE_STOP.test(text) && !ELLIPSIS.test(text)) return false
       if (SAID_LABELS.code.test(text)) return !phrase || SAID_CODE_PHRASE.has(lead)
       const w = saidWord(text)
       if (SAID_IS.has(w)) afterIs = true
-      else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || (!afterIs && SAID_BEFORE_VALUE.has(w))) continue
+      else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || SAID_BEFORE_VALUE.has(w)) continue
       else if (afterIs && phrase < 3) {
         phrase++
         lead = w

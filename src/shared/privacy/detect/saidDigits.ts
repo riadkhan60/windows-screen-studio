@@ -165,7 +165,7 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
       const next = saidWord(words[k].text)
       const ones = Object.hasOwn(SAID_DIGITS, next) ? SAID_DIGITS[next] : ''
       const gap = words[i + 1].start - words[i].end
-      if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && gap <= RUN_PAUSE) {
+      if (ones.length === 1 && ones !== '0' && gap <= RUN_PAUSE) {
         const text = words[i].text.trim()
         const parted = k > i + 1 || gap > PAIR_PAUSE || !Object.hasOwn(SAID_TENS, w) || !/^[a-z]+$/.test(next) || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || captionStarts.has(i + 1)
         if (!parted) {
@@ -208,7 +208,7 @@ export function timedWords(seg: CaptionSegment): CaptionWord[] {
   const ws = seg.words
   const plain =
     !!ws?.length &&
-    ws.every((w) => w.text && !/\s/.test(w.text) && !w.estimated && !w.deleted && !w.fromSound && w.start >= seg.start && w.end >= w.start && w.end <= seg.end) &&
+    ws.every((w) => w.text && !/\s/.test(w.text) && !w.estimated && !w.deleted && w.start >= seg.start && w.end >= w.start && w.end <= seg.end) &&
     ws.map((w) => w.text).join(' ') === seg.text
   return plain ? ws!.map(({ text, start, end }) => ({ text, start, end })) : captionWordTimes(seg)
 }
@@ -339,7 +339,7 @@ function joined(r: DigitRun, set: readonly number[]): Variant {
     if (r.stops.includes(k)) out.stops.push(out.tokens.length)
     out.from.push(k)
     out.spelled.push(r.spelled[k])
-    out.repeated.push(r.repeated[k] && !join.has(k))
+    out.repeated.push(r.repeated[k])
     out.notCode.push(r.notCode[k])
     if (join.has(k)) {
       out.tokens.push(r.tokens[k][0] + r.tokens[k + 1])
