@@ -45,6 +45,8 @@ export interface DigitRun {
 
 /** A pause that ends a run of digits (seconds). */
 export const RUN_PAUSE = 2.0
+/** A pause inside a tens number and the ones word after it ("thirty <1.2 s> two"): a hesitation, as a mark written on it is (seconds). */
+export const PAIR_PAUSE = 0.5
 /** The longest number any rule reads (an ID, 20 digits): no longer stretch of a run is a reading. */
 export const MAX_RULE_DIGITS = 20
 /** A number written with one decimal point and one or two digits after it ("48.29", "72.4"): an amount, a score or a time, never a code. */
@@ -130,18 +132,22 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
       const starts = w === 'oh' && !SENTENCE_STOP.test(text) && !CLAUSE_END.test(text) && (!!wordDigits(next) || Object.hasOwn(SAID_REPEAT, next)) && words[i + 1].start - words[i].end <= RUN_PAUSE
       if (!starts) d = ''
     }
-    // "twenty five": a tens number and the ones word said right after it. Said in English words with nothing written
-    // between them they are one number. A mark written on the tens word or a new caption between them may part them, and
-    // a tens number written in digits or a ones word of another script may be one of its own ("thirty… two", "thirty ||
-    // two", "30 two", "forty এক"): the words cannot tell 30 and 2 from 32, so such a pair is read both ways (pairs,
-    // variantsOf). "ten five" is never fifteen.
+    // "twenty five": a tens number and the ones word said right after it. Said in English words with nothing between them
+    // they are one number. A speaker hesitating inside the pair may part them: a mark written on the tens word, a new
+    // caption, a filler said between them or a pause of over 0.5 s ("thirty… two", "thirty || two", "forty, um, eight",
+    // "thirty <1.2 s> two"); and a tens number written in digits or a ones word of another script may be one of its own
+    // ("30 two", "forty এক"). The words cannot tell 30 and 2 from 32, so such a pair is read both ways (pairs, variantsOf).
+    // The ones word is said within the 2.0 s that end a run, past the fillers. "ten five" is never fifteen.
     let pair = false
     if ((Object.hasOwn(SAID_TENS, w) || /^[2-9]0$/.test(w)) && i + 1 < words.length) {
-      const next = saidWord(words[i + 1].text)
+      let k = i + 1
+      while (k + 1 < words.length && SAID_FILLERS.has(saidWord(words[k].text)) && words[k + 1].start - words[k].end <= RUN_PAUSE) k++
+      const next = saidWord(words[k].text)
       const ones = Object.hasOwn(SAID_DIGITS, next) ? SAID_DIGITS[next] : ''
-      if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && words[i + 1].start - words[i].end <= RUN_PAUSE) {
+      const gap = words[i + 1].start - words[i].end
+      if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && gap <= RUN_PAUSE) {
         const text = words[i].text.trim()
-        const parted = !Object.hasOwn(SAID_TENS, w) || !/^[a-z]+$/.test(next) || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || captionStarts.has(i + 1)
+        const parted = k > i + 1 || gap > PAIR_PAUSE || !Object.hasOwn(SAID_TENS, w) || !/^[a-z]+$/.test(next) || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || captionStarts.has(i + 1)
         if (!parted) {
           push(open(i), d[0] + ones, from < 0 ? i : from, i + 1, true)
           repeat = 0

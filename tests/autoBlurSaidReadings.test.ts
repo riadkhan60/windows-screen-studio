@@ -142,6 +142,35 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(found('my PIN is ten five six seven').mask('PIN 10567')).toBe('PIN •••••')
   })
 
+  it('a filler said between a tens number and the ones word, or a pause of over 0.5 s between them, is a hesitation inside the pair as a mark is: the pair is read both ways (found by check round 2 after the rebuild: a filler read them only as two numbers, so "my PIN is forty, um, eight twenty nine" gave no hit, and a pause with no mark only as one, so "Code 6830" stayed readable)', () => {
+    const ways = (words: string): string[][] => {
+      const { words: ws, starts } = wordsInTime(speechTranscript(words))
+      return variantsOf(digitRuns(ws, starts)[0]).map((v) => v.tokens)
+    }
+    for (const words of ['forty um eight', 'forty, um, eight', 'forty… uh… eight', 'forty um uh eight']) expect(ways(words), words).toEqual([['40', '8'], ['48']])
+    expect(ways('sixty eight thirty <pause 0.6> two')).toEqual([['68', '30', '2'], ['68', '32']])
+    // A pause under 0.5 s is no hesitation, and a filler is skipped only within the 2.0 s that end a run.
+    expect(ways('sixty eight thirty <pause 0.3> two')).toEqual([['68', '32']])
+    const { words: paused, starts } = wordsInTime(speechTranscript('forty um <pause 2.5> eight'))
+    expect(digitRuns(paused, starts).map((r) => [r.tokens, r.pairs])).toEqual([[['40'], []], [['8'], []]])
+    for (const [words, hit, typed] of [
+      ['my PIN is forty, um, eight twenty nine', 'code: forty, um, eight twenty nine', ['PIN 4829', 'PIN 48 29']],
+      ['my PIN is forty um eight twenty nine', 'code: forty um eight twenty nine', ['PIN 4829']],
+      ['my PIN is forty… uh… eight twenty nine', 'code: forty… uh… eight twenty nine', ['PIN 4829']],
+      ['your code is sixty uh eight thirty two seventy one', 'code: sixty uh eight thirty two seventy one', ['Code 683271', 'Code 68 32 71', 'Code 683 271']],
+      ['call me on two one three, three seven three, forty uh two fifty three', 'phone: two one three, three seven three, forty uh two fifty three', ['Call 213-373-4253', 'Call (213) 373-4253']],
+      ['my card number is forty nine seventeen sixty um one twenty three forty five sixty seven eighty nine zero four', 'card: forty nine seventeen sixty um one twenty three forty five sixty seven eighty nine zero four', ['Card 4917 6123 4567 8904']],
+      ['the code is sixty eight thirty <pause 1.2> two more steps', 'code: sixty eight thirty two', ['Code 6830', 'Code 68 30', 'Code 6832']],
+      ['the code is sixty eight thirty <pause 0.8> two more steps', 'code: sixty eight thirty two', ['Code 6830']],
+      ['my PIN is forty <pause 1.2> eight twenty nine', 'code: forty eight twenty nine', ['PIN 4829']],
+      ['call me on 213 373 forty two fifty <pause 1.0> three more things', 'phone: 213 373 forty two fifty three', ['Call 213 373 4250', 'Call 213-373-4250']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([hit])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    expect(kinds('we had twenty, um, five people at the meetup')).toEqual([])
+  })
+
   it('a number said again and again is found from any place in its run where a number may start, its sayings ending where the copies end; a place inside sayings found starts none (found by the judge of this round: after a lone number word, or with one after it, no saying was read)', () => {
     expect(sayingsOf({ tokens: ['2', '4', '8', '2', '9', '4', '8', '2', '9'] }, [0, 1])).toEqual([1, 5, 9])
     expect(sayingsOf({ tokens: ['4829', '4829', '4829', '2'] })).toEqual([0, 1, 2, 3])
@@ -444,6 +473,8 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
   it('the runs read around a word are the runs the whole stream gives there, so the spoken forms read only around the bleeps read what the rules read', () => {
     for (const said of [
       'my PIN is forty… eight twenty nine and then press enter',
+      'my PIN is forty, um, eight twenty nine and forty uh <pause 2.5> two',
+      'the code is sixty eight thirty <pause 1.2> two more steps',
       'call me on oh seven seven nine one two three four five six seven tomorrow',
       'my card number is 4917 6123 4567 8904 || 213 373 4253 is my phone',
       'the code is oh <pause 2.5> four eight two nine',

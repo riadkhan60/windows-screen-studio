@@ -3021,12 +3021,17 @@ just made (decision 11).
   a pause over 2.0 s or any other word. `and` ends a run: as a filler it turned "400, 300 and 1500, 800"
   into a Luhn-valid card. So "4917 6123 4567 eight nine zero four" across two captions is one run (finding
   10). Runs are read in `saidDigits.ts`, which the spoken forms (§7.3) read too.
-- **A tens number and a ones word are read both ways** where the words cannot tell 32 from 30 and 2: a mark
-  written on the tens word or a new caption between them ("thirty… two", "thirty, two", "thirty || two", a
-  speaker hesitating inside a pair or a list), a tens number written in digits ("30 two", "20… nine"), or a
-  ones word of another script ("forty এক"); the ones word is said within the 2.0 s that end a run. A
-  run that holds such pairs is read once with each pair as two numbers (a break or a place where digits meet
-  words between them, as the rule below reads any) and once with it as one number (`variantsOf` in
+- **A tens number and a ones word are read both ways** where the words cannot tell 32 from 30 and 2: a
+  speaker hesitating inside a pair or a list, which a mark written on the tens word, a new caption, a filler
+  said between them or a pause of over 0.5 s between them shows ("thirty… two", "thirty, two", "thirty ||
+  two", "forty, um, eight", "sixty uh eight", "thirty <1.2 s> two": most transcribers write no mark for a
+  pause), a tens number written in digits ("30 two", "20… nine"), or a ones word of another script ("forty
+  এক"); the ones word is said within the 2.0 s that end a run, past the fillers. A filler or a pause read
+  only one way left codes, cards and phones said with one heard or their typed copies readable ("my PIN is
+  forty, um, eight twenty nine" gave no hit, "the code is sixty eight thirty <1.2 s> two more steps" no form
+  `6830`; check round 2 after the rebuild: 9 vectors, 12 words heard and 19 typed copies unmasked, the same
+  at `1907446`). A run that holds such pairs is read once with each pair as two numbers (a break or a place
+  where digits meet words between them, as the rule below reads any) and once with it as one number (`variantsOf` in
   `saidDigits.ts`), in every combination of up to three such pairs, or with more of them all one way and all
   the other; every reading of every way is a reading of the run. So "my PIN is forty… eight twenty nine" is
   the code 4829, and "the code is sixty eight thirty… two more steps" bleeps "two" with the code and keeps
