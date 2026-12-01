@@ -410,6 +410,21 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     for (const none of ['The code review could be ten thirty.', 'The code reviews might be at ten thirty.']) expect(kinds(none), none).toEqual([])
   })
 
+  it('a year, or pairs that say a year, is a code as the code word\'s value, where the words cannot tell a PIN from a birth year; away from it a year is none (found by check round 2 after the rebuild: "my PIN is 1985" and "my PIN is nineteen eighty five" were heard, and so were codes in pairs any two of which read 19xx or 20xx)', () => {
+    for (const [words, want, typed] of [
+      ['my PIN is 1985', 'code: 1985', ['PIN 1985']],
+      ['my PIN is nineteen eighty five', 'code: nineteen eighty five', ['PIN 1985']],
+      ['my PIN is nineteen forty five', 'code: nineteen forty five', ['PIN 1945']],
+      ['your verification code is twenty eighty one ninety three', 'code: twenty eighty one ninety three', ['Code 208193', 'Code 20 81 93']],
+      ['the code is, um, 20 || 77 then tap verify', 'code: 20 77', ['Code 2077']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    for (const none of ['the code shipped in twenty twenty-four', 'the code was released in nineteen ninety nine and rewritten later', 'the code from 1985 still runs', 'The code shipped in twenty twenty three. We moved on.', 'The code shipped in twenty twenty three fifteen days late'])
+      expect(kinds(none), none).toEqual([])
+  })
+
   it('pairs are a code word\'s value after the translations of "was" and "be", as after those of "is", and after a Spanish modal before "ser"; a noun the code word qualifies still parts them (found by check round 2 after the rebuild: §7.2 said "is, was, be or their translations" but the tables held only those of "is", so "el código era 48 29" or "मेरा पिन था 48 29" was heard)', () => {
     for (const [words, want, typed] of [
       ['el código era 48 29', 'code: 48 29', ['Código 4829', 'Código 48 29']],

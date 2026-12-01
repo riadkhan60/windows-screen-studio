@@ -248,14 +248,14 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     for (const none of ['In step one. Two more steps.', 'Call me at five. Six thirty works too.', 'The code is in chapter twelve. Thirty four tests cover it.', 'I have two cats. Three dogs, four birds.']) expect(kinds(none), none).toEqual([])
   })
 
-  it('codes and PINs said in two or three pairs are found; pairs that say a year, or that a sentence end parts, are not (second review, finding [16])', () => {
+  it('codes and PINs said in two or three pairs are found; pairs that say a year away from the code word\'s value, or that a sentence end parts, are not (second review, finding [16])', () => {
     expect(kinds('my PIN is forty eight twenty nine')).toEqual(['code: forty eight twenty nine'])
     expect(kinds('my PIN is forty-eight twenty-nine')).toEqual(['code: forty-eight twenty-nine'])
     expect(kinds('my PIN is 48 29')).toEqual(['code: 48 29'])
     expect(kinds('the verification code is twenty five forty eight ninety one')).toEqual(['code: twenty five forty eight ninety one'])
     expect(kinds('the verification code is 25 48 91')).toEqual(['code: 25 48 91'])
     expect(formsOf('my PIN is forty eight twenty nine').forms!.digits).toContain('4829')
-    // A year said in pairs is never a code, nor are pairs without a code word.
+    // A year said in pairs away from the code word's value is no code, nor are pairs without a code word.
     for (const none of ['the code shipped in twenty twenty-four', 'the code shipped in twenty twenty four and more', 'the code from nineteen ninety nine', 'we had forty eight twenty nine times', 'The code is in chapter twelve. Thirty four tests cover it.']) expect(kinds(none), none).toEqual([])
   })
 
