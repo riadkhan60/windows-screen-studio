@@ -143,8 +143,9 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
   }
   /**
    * Whether a push settles: within LIFE[0] of the push at frame `gone`, the notice's box (where the next toast now shows) has
-   * two analysed frames in a row with no change along its column touching it, or the recording ends first. The next toast
-   * slides in within SLIDE_S; changes going on there longer are a video playing in its place, no push.
+   * two analysed frames in a row with no change along its column touching it, or the recording ends first. A video playing in
+   * its place never settles; nor does a real push while something behind the see-through toasts keeps changing, which the
+   * next toast seen sliding in shows instead (slidesIn).
    */
   const settles = (gone: number, box: TileBox): boolean => {
     let still = 0
@@ -158,7 +159,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
   /**
    * Whether the next toast is seen sliding into the notice's box at its going at frame `gone`: within SLIDE_S of it, a row of
    * the box changes as a strip at the right edge (narrower than the column, reaching its last tile), as a toast sliding in
-   * from there does and a video playing in its place does not.
+   * from there does; a video playing in its place does not, unless its motion reaches the frame's right edge (§6.13).
    */
   const slidesIn = (gone: number, box: TileBox): boolean => {
     let k = gone
