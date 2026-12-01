@@ -3047,7 +3047,14 @@ just made (decision 11).
 
 `spokenForms(project): SpokenForms`, computed once per `transcript` and `bleeps` array (WeakMap), holds
 for each group of private bleeps, **from the hit's own words, never from the padded span** (finding
-11 applied to speech):
+11 applied to speech). Its cost follows the private bleeps, not the length of the captions: each caption's
+words are read once per caption object (`wordsInTime`; an edit makes a new object for the caption it
+changes only, and a caption whose stored words are its text word for word is read as stored), and the runs
+of digits only around each saying's own words (`runsNear`, which reads them as `digitRuns` reads the whole
+stream). Each keystroke in the captions panel makes a new captions array, so the preview's `privateView`
+and the graphics' `maskDrawn` compute the forms again: on a two-hour transcript (20,105 words, 12 private
+bleeps) that costs about 1.5-3 ms a keystroke, against 3-4.5 ms at `1907446` and 31-39 ms when every
+caption and every run were read again (check round 1 after the rebuild):
 
 - **Own words**: the caption words whose **midpoint** lies inside the bleep shrunk back by its
   widening (0.05 s, or 0.15 s for estimated times), read in time order as the rules read them, with

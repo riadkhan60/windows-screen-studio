@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { maskedSegments } from '../src/shared/captions/cleanup'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, digitRuns, saidBleeps, transcriptWords } from '../src/shared/privacy/detect/said'
-import { runForms, runReadingsOf, sayingsOf } from '../src/shared/privacy/detect/saidDigits'
+import { runForms, runReadingsOf, sayingsOf, timedWords } from '../src/shared/privacy/detect/saidDigits'
+import { captionWordTimes } from '../src/shared/editor/transcript'
 import { SAID_KINDS } from '../src/shared/privacy/kinds'
 import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
-import type { PrivateKind, Project, Transcript } from '../src/shared/types'
+import type { CaptionSegment, PrivateKind, Project, Transcript } from '../src/shared/types'
 import { base } from './autoBlurFixtures'
 import { speechTranscript } from './autoBlurRulesFixtures'
 
@@ -208,5 +209,63 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     ])
       expect(kinds(words), words).toEqual([want])
     for (const none of ['The code review would be ten thirty.', 'The code looks like 48 29', 'I have 2 like 3 cats and the code is in my head']) expect(kinds(none), none).toEqual([])
+  })
+
+  it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
+    // About 20,000 words in captions of 12, numbers said at 12 places.
+    const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']
+    const secrets = ['my PIN is four eight two nine one three and then', 'call me on 213 373 4253 tomorrow', 'my card number is 4917 6123 4567 8904 thanks', 'the verification code is 48 29 13 okay']
+    const texts: string[] = []
+    for (let i = 0; texts.length < 20000; i++) {
+      if (i % 1650 === 800) texts.push(...secrets[Math.floor(i / 1650) % secrets.length].split(' '))
+      texts.push(filler[(i * 7) % filler.length])
+    }
+    const segments: CaptionSegment[] = []
+    for (let i = 0; i < texts.length; i += 12) {
+      const ws = texts.slice(i, i + 12).map((text, j) => ({ text, start: (i + j) * 0.36, end: (i + j) * 0.36 + 0.3 }))
+      segments.push({ id: `s${i / 12}`, start: ws[0].start, end: ws[ws.length - 1].end, text: ws.map((w) => w.text).join(' '), words: ws })
+    }
+    const transcript = { provider: 'local', model: 'm', createdAt: '2026-12-01T00:00:00.000Z', language: 'en', segments } as Transcript
+    const bleeps = saidBleeps(detectSaid(transcript, { kinds: SAID_KINDS, regions: ['US', 'BD'], names: NO_NAMES }), [], sequence(3)).bleeps
+    expect(bleeps.length).toBe(12)
+    const median = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+    const timed = (f: () => unknown): number => {
+      const t0 = performance.now()
+      f()
+      return performance.now() - t0
+    }
+    const before = spokenForms({ transcript, bleeps })!
+    // What every keystroke cost before: aligning the words of every caption with its text once.
+    const aligned = median(Array.from({ length: 5 }, () => timed(() => segments.forEach((s) => captionWordTimes(s)))))
+    // Each keystroke in the captions panel makes a new captions array with a new object for the caption it changes.
+    let project: Pick<Project, 'transcript' | 'bleeps'> = { transcript, bleeps }
+    const edits: number[] = []
+    for (let k = 0; k < 15; k++) {
+      const next = project.transcript!.segments.map((s, j) => (j === 40 + k ? { ...s, text: `${s.text}x` } : s))
+      project = { transcript: { ...project.transcript!, segments: next }, bleeps }
+      const p = project
+      edits.push(timed(() => spokenForms(p)))
+    }
+    // The words of a caption the edit left alone are the ones read before.
+    expect(transcriptWords(project.transcript)[0]).toBe(transcriptWords(transcript)[0])
+    expect(median(edits)).toBeLessThan(aligned / 2)
+    expect([...spokenForms(project)!.digits].sort()).toEqual([...before.digits].sort())
+    expect(before.digits).toEqual(expect.arrayContaining(['482913', '2133734253', '4917612345678904']))
+  })
+
+  it('a caption read as stored gives the words and times aligning it with its text gives, and any other caption is aligned', () => {
+    const w = (text: string, start: number, end: number, more: object = {}) => ({ text, start, end, ...more })
+    const captions: CaptionSegment[] = [
+      { id: 'plain', start: 1, end: 3, text: 'my PIN is 4829', words: [w('my', 1, 1.3), w('PIN', 1.4, 1.7), w('is', 1.8, 2), w('4829', 2.1, 3)] },
+      { id: 'twice', start: 0, end: 2, text: 'a a b', words: [w('a', 0, 0.5), w('a', 0.6, 1), w('b', 1.1, 2)] },
+      { id: 'edited', start: 1, end: 3, text: 'my PIN is 4830', words: [w('my', 1, 1.3), w('PIN', 1.4, 1.7), w('is', 1.8, 2), w('4829', 2.1, 3)] },
+      { id: 'added', start: 1, end: 3, text: 'so my PIN is 4829', words: [w('my', 1, 1.3), w('PIN', 1.4, 1.7), w('is', 1.8, 2), w('4829', 2.1, 3)] },
+      { id: 'outside', start: 1, end: 3, text: 'my PIN', words: [w('my', 0.8, 1.3), w('PIN', 1.4, 3.2)] },
+      { id: 'guessed', start: 1, end: 3, text: 'my PIN', words: [w('my', 1, 1.3, { estimated: true }), w('PIN', 1.4, 2)] },
+      { id: 'cut', start: 1, end: 3, text: 'my PIN', words: [w('my', 1, 1.3, { deleted: true }), w('PIN', 1.4, 2)] },
+      { id: 'none', start: 1, end: 3, text: 'my PIN is 4829' },
+      { id: 'spaces', start: 1, end: 3, text: 'my  PIN', words: [w('my', 1, 1.3), w('PIN', 1.4, 2)] }
+    ]
+    for (const seg of captions) expect(timedWords(seg), seg.id).toEqual(captionWordTimes(seg))
   })
 })

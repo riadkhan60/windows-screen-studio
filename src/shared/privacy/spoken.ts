@@ -6,7 +6,7 @@
  */
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
-import { digitRuns, runForms, wordsInTime } from './detect/saidDigits'
+import { runForms, runsNear, wordsInTime, type DigitRun } from './detect/saidDigits'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -82,18 +82,26 @@ const ownWord = (bleep: Bleep, w: CaptionWord): boolean => {
 const NO_FORMS: SpokenForms = Object.freeze({ phrases: Object.freeze([]), digits: Object.freeze([]) })
 const formsCache = new WeakMap<readonly Bleep[], { segments: readonly CaptionSegment[]; forms: SpokenForms | null }>()
 
-type Run = ReturnType<typeof digitRuns>[number]
-/** The caption words in time order, the run each word is in, and the words by their middles, once per segments array. */
-const wordsCache = new WeakMap<readonly CaptionSegment[], { words: CaptionWord[]; runOf: Map<number, Run>; byMid: { mid: number; i: number }[] }>()
-function wordsOf(transcript: Project['transcript']): { words: CaptionWord[]; runOf: Map<number, Run>; byMid: { mid: number; i: number }[] } {
+interface Words {
+  /** The caption words in time order, as the rules read them. */
+  words: CaptionWord[]
+  /** The indices of the words that start a caption. */
+  starts: Set<number>
+  /** The indices of the words by their middles, or null when the words are in that order already (as they usually are). */
+  byMid: number[] | null
+}
+const middle = (w: CaptionWord): number => (w.start + w.end) / 2
+/** The caption words, once per segments array. */
+const wordsCache = new WeakMap<readonly CaptionSegment[], Words>()
+function wordsOf(transcript: Project['transcript']): Words {
   const segments = transcript?.segments ?? []
   const hit = wordsCache.get(segments)
   if (hit) return hit
   const { words, starts } = wordsInTime(transcript)
-  const runOf = new Map<number, Run>()
-  for (const r of digitRuns(words, starts)) for (let k = r.first; k <= r.last; k++) runOf.set(k, r)
-  const byMid = words.map((w, i) => ({ mid: (w.start + w.end) / 2, i })).sort((a, b) => a.mid - b.mid)
-  const out = { words, runOf, byMid }
+  let inOrder = true
+  for (let i = 1; i < words.length && inOrder; i++) inOrder = middle(words[i]) >= middle(words[i - 1])
+  const byMid = inOrder ? null : words.map((w, i) => ({ mid: middle(w), i })).sort((a, b) => a.mid - b.mid).map(({ i }) => i)
+  const out = { words, starts, byMid }
   wordsCache.set(segments, out)
   return out
 }
@@ -121,18 +129,26 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
     const key = privateGroupOf(b) ?? `#${lone++}`
     groups.set(key, [...(groups.get(key) ?? []), b])
   }
-  // The words in time order as the rules read them, the run of digits each is in, and the words by their middles.
-  const { words, runOf, byMid } = wordsOf(project.transcript)
+  // The words in time order as the rules read them, and the words by their middles.
+  const { words, starts, byMid } = wordsOf(project.transcript)
+  /** The runs of digits that hold the words `said` (runsNear: read from the words around them only). */
+  const runsOf = (said: readonly number[]): DigitRun[] => {
+    const runs: DigitRun[] = []
+    for (const i of said) if (!runs.some((r) => i >= r.first && i <= r.last)) runs.push(...runsNear(words, starts, i).filter((r) => i >= r.first && i <= r.last))
+    return runs
+  }
+  /** The k-th word by its middle. */
+  const nth = (k: number): number => (byMid ? byMid[k] : k)
   const ownOf = (b: Bleep): number[] => {
     let lo = 0
-    let hi = byMid.length
+    let hi = words.length
     while (lo < hi) {
       const m = (lo + hi) >> 1
-      if (byMid[m].mid < b.start) lo = m + 1
+      if (middle(words[nth(m)]) < b.start) lo = m + 1
       else hi = m
     }
     const out: number[] = []
-    for (let k = lo; k < byMid.length && byMid[k].mid <= b.end; k++) if (ownWord(b, words[byMid[k].i])) out.push(byMid[k].i)
+    for (let k = lo; k < words.length && middle(words[nth(k)]) <= b.end; k++) if (ownWord(b, words[nth(k)])) out.push(nth(k))
     return out
   }
   const phrases = new Set<string>()
@@ -155,7 +171,7 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
       // A number is read in the run it was said in, as the spoken rules read it (fillers, "oh", "double", every
       // language's number words), so every number they find has its digits; and every other reading of the run, so a
       // typed copy is masked however the number reads ("Four. Eight. Two. Nine. Two more steps" gives 48292 and 4829).
-      const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : [...new Set(said.map((i) => runOf.get(i)).filter((r) => !!r))]
+      const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : runsOf(said)
       if (runs.length) {
         for (const r of runs) {
           // The tokens of the run the saying holds a word of.

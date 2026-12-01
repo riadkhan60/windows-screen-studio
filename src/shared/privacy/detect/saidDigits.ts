@@ -7,7 +7,7 @@
  */
 import { asciiDigits } from '../../captions/numbers'
 import { captionWordTimes } from '../../editor/transcript'
-import type { CaptionWord, Transcript } from '../../types'
+import type { CaptionSegment, CaptionWord, Transcript } from '../../types'
 import { DIGIT_TOKEN, SAID_DIGITS, SAID_FILLERS, SAID_REPEAT, SAID_TENS, SAID_TENS_HYPHEN, VERSION_TOKEN, WORD_EDGES, ZERO_INSIDE_ONLY } from './tables'
 
 export interface DigitRun {
@@ -136,22 +136,65 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
   return runs
 }
 
+/** Each caption's words with their times (captionWordTimes), once per caption object: an edit makes a new object for the caption it changes only. */
+const captionWords = new WeakMap<CaptionSegment, CaptionWord[]>()
+
+/**
+ * A caption's words with their times, as captionWordTimes gives them. When its stored words are its text word for word,
+ * none guessed or cut, inside the caption's time and each ending after it starts (most captions), they are those words'
+ * texts and times as stored: captionWordTimes matches them one to one and gives exactly these, without its alignment.
+ */
+export function timedWords(seg: CaptionSegment): CaptionWord[] {
+  const ws = seg.words
+  const plain =
+    !!ws?.length &&
+    ws.every((w) => w.text && !/\s/.test(w.text) && !w.estimated && !w.deleted && !w.fromSound && w.start >= seg.start && w.end >= w.start && w.end <= seg.end) &&
+    ws.map((w) => w.text).join(' ') === seg.text
+  return plain ? ws!.map(({ text, start, end }) => ({ text, start, end })) : captionWordTimes(seg)
+}
+
 /**
  * Every caption word in time order (guessed times where the caption has none, as the rules read them), and the indices
- * of the words that start a caption.
+ * of the words that start a caption. A caption's words are read once per caption object, so after an edit only the
+ * caption it changed is read again.
  */
 export function wordsInTime(transcript: Pick<Transcript, 'segments'> | null | undefined): { words: CaptionWord[]; starts: Set<number> } {
   const out: CaptionWord[] = []
   const firsts = new Set<CaptionWord>()
   for (const seg of transcript?.segments ?? []) {
-    const ws = captionWordTimes(seg)
+    let ws = captionWords.get(seg)
+    if (!ws) captionWords.set(seg, (ws = timedWords(seg)))
     if (ws.length) firsts.add(ws[0])
-    out.push(...ws)
+    for (const w of ws) out.push(w)
   }
-  const words = out.map((w, i) => ({ w, i })).sort((a, b) => a.w.start - b.w.start || a.i - b.i).map(({ w }) => w)
+  // Captions are kept in time order, so their words usually are: sorted only when they are not (the same order).
+  let inOrder = true
+  for (let i = 1; i < out.length && inOrder; i++) inOrder = out[i].start >= out[i - 1].start
+  const words = inOrder ? out : out.map((w, i) => ({ w, i })).sort((a, b) => a.w.start - b.w.start || a.i - b.i).map(({ w }) => w)
   const starts = new Set<number>()
   words.forEach((w, i) => void (firsts.has(w) && starts.add(i)))
   return { words, starts }
+}
+
+/** Whether a word as compared (saidWord) can be inside a run of digits: a number word or token, a filler, "double" or "triple", "oh" or "o". */
+const inRun = (w: string): boolean => !!wordDigits(w) || Object.hasOwn(SAID_REPEAT, w) || SAID_FILLERS.has(w) || ZERO_INSIDE_ONLY.has(w)
+
+/**
+ * The runs of digits said around word `i` (§7.3), as digitRuns reads them over every word: from the word after the
+ * nearest one before `i` that ends every run (a word that is none of a number word, a filler, "double", "triple" or
+ * "oh", or a pause over 2.0 s) to the word before the nearest one after it. The spoken forms of a private bleep are read
+ * from these, so their cost follows the bleeps, not the length of the captions. `starts`: the indices of the words that
+ * start a caption.
+ */
+export function runsNear(words: readonly CaptionWord[], starts: ReadonlySet<number>, i: number): DigitRun[] {
+  if (i < 0 || i >= words.length || !inRun(saidWord(words[i].text))) return []
+  let a = i
+  while (a > 0 && words[a].start - words[a - 1].end <= RUN_PAUSE && inRun(saidWord(words[a - 1].text))) a--
+  let b = i
+  while (b + 1 < words.length && words[b + 1].start - words[b].end <= RUN_PAUSE && inRun(saidWord(words[b + 1].text))) b++
+  const local = new Set<number>()
+  for (let k = a + 1; k <= b; k++) if (starts.has(k)) local.add(k - a)
+  return digitRuns(words.slice(a, b + 1), local).map((r) => ({ ...r, first: r.first + a, last: r.last + a, spans: r.spans.map(([x, y]): [number, number] => [x + a, y + a]) }))
 }
 
 /**
