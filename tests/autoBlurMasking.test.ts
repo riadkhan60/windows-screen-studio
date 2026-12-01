@@ -5,7 +5,7 @@ import { languageSubtitleFile, spokenSegments } from '../src/shared/captions/sub
 import { trackCues } from '../src/shared/captions/trackCues'
 import { readCaptionTracks } from '../src/shared/captions/studioData'
 import { textPrompts } from '../src/shared/captions/transcriptText'
-import { namesRequestForChapters } from '../src/shared/chapters/names'
+import { chapterNames, namesRequestForChapters } from '../src/shared/chapters/names'
 import { outputChapters, youtubeChapters } from '../src/shared/render/chapters'
 import { descriptionText } from '../src/shared/render/exportBundle'
 import { publishSegments } from '../src/shared/publish/pack'
@@ -15,7 +15,10 @@ import { captionReviewItems, captionPendingCount } from '../src/shared/review/ca
 import { reviewItems } from '../src/shared/review/review'
 import { privateBleepWord } from '../src/shared/privacy/coverData'
 import { maskRequest } from '../src/shared/privacy/aiRequest'
-import { PRIVATE_TEXT_FIELDS, maskChars, maskPrivate, maskedForOf, privateView, spokenForms } from '../src/shared/privacy/spoken'
+import { PRIVATE_TEXT_FIELDS, maskChars, maskPrivate, maskedForOf, privateText, privateView, spokenForms } from '../src/shared/privacy/spoken'
+import { detectSaid, saidBleeps } from '../src/shared/privacy/detect/said'
+import { NO_NAMES } from '../src/shared/privacy/detect/names'
+import { SAID_KINDS } from '../src/shared/privacy/kinds'
 import type { AiTextRequest } from '../src/shared/api/ai'
 import type { Bleep, CaptionSegment, Project } from '../src/shared/types'
 import { base, oldFixtures, words } from './autoBlurFixtures'
@@ -226,5 +229,21 @@ describe('auto-blur contracts: captions and texts made from captions', () => {
     const text = 'Four ways to save weight, fourteen tips; is this it?'
     expect(maskPrivate(text, forms)).toBe(text)
     expect(maskPrivate('Priya called. Priya Raman too, and Raman.', forms)).toBe('Priya called. ••••• ••••• too, and Raman.')
+  })
+
+  it('a text made from the captions before Find that writes the secret in the number words it was said in is masked word by word, as its digits are: a chapter named from its first sentence and an AI summary (found by check round 3 after the rebuild: the forms were digits only, so "Type four eight two one to unlock it" stayed a chapter name while "Type 4821 to unlock it" was masked)', () => {
+    const segments = [words('c0', 0, 'Welcome to the setup.'), words('c1', 3, 'Now you will need the PIN of the phone.'), words('c2', 7, 'Type four eight two one to unlock it.'), words('c3', 11, 'And that is all.')]
+    const p: Project = { ...base('chapter-words', 20), transcript: { language: 'en', provider: 'local', model: 'm', createdAt: '2026-12-01T10:00:00.000Z', segments } }
+    // Polish names the chapters before its privacy step.
+    const names = chapterNames(p, [{ t: 0 }, { t: 7 }])
+    expect(names[1].title).toMatch(/four eight two one/i)
+    let x = 5
+    const hits = detectSaid(p.transcript, { kinds: SAID_KINDS, regions: ['US'], names: NO_NAMES })
+    const after: Project = { ...p, bleeps: saidBleeps(hits, [], () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32).bleeps, chapters: names.map((n, i) => ({ id: `ch${i}`, t: i ? 7 : 0, title: n.title })) }
+    const title = privateView(after).chapters![1].title
+    expect(title).toBe('Type •••• ••••• ••• ••• to unlock it')
+    expect(privateText(after, 'Summary: the speaker enters the code four eight two one, then saves.')).toBe('Summary: the speaker enters the code •••• ••••• ••• •••, then saves.')
+    // A single number word, and a run whose digits are no form, stay.
+    expect(privateText(after, 'Step four: type the PIN, then one more tap. Forty eight hours later, twenty one tips.')).toBe('Step four: type the PIN, then one more tap. Forty eight hours later, twenty one tips.')
   })
 })

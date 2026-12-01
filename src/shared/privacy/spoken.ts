@@ -6,7 +6,7 @@
  */
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
-import { runForms, runsNear, variantsOf, wordsInTime, type DigitRun } from './detect/saidDigits'
+import { digitRuns, edgesOf, MAX_RULE_DIGITS, runForms, runsNear, variantsOf, wordsInTime, type DigitRun } from './detect/saidDigits'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -278,6 +278,35 @@ function runFrom(chars: readonly string[], i: number, sep: RegExp, gap: number, 
 }
 
 /**
+ * The words of `text` (split at white space, with their places) that say a digit form in number words (§7.3): its
+ * runs of digits read as the spoken rules read a run (digitRuns: number words in every language they read, digits,
+ * fillers, "oh", "double" and "triple", hyphen words; variantsOf: each way of its tens pairs), and of each run that
+ * holds a number word, the run or a stretch of it between two of its edges (edgesOf) whose digits, 4 to 20, are a digit
+ * form or a home form ("Type four eight two one" when 4821 was said). A single number word, or a run whose digits are
+ * no form, is never one.
+ */
+function formWords(text: string, m: Matcher): { at: number; length: number }[] {
+  const tokens: { at: number; length: number; text: string }[] = []
+  for (const t of text.matchAll(/\S+/gu)) tokens.push({ at: t.index, length: t[0].length, text: t[0] })
+  const hide = new Set<number>()
+  for (const run of digitRuns(tokens.map((t, i) => ({ text: t.text, start: i, end: i + 0.5 })))) {
+    if (!run.spelled.some(Boolean)) continue
+    for (const v of variantsOf(run)) {
+      const edges = edgesOf(v)
+      for (let x = 0; x < edges.length; x++) {
+        for (let y = x + 1; y < edges.length; y++) {
+          const d = v.tokens.slice(edges[x], edges[y]).join('')
+          if (d.length > MAX_RULE_DIGITS) break
+          if (d.length < 4 || !(m.digits.has(d) || m.national.has(d))) continue
+          for (let k = v.spans[edges[x]][0]; k <= v.spans[edges[y] - 1][1]; k++) hide.add(k)
+        }
+      }
+    }
+  }
+  return [...hide].sort((a, b) => a - b).map((k) => tokens[k])
+}
+
+/**
  * `text` with every occurrence of a spoken form masked (§7.3): '•' for each letter and digit, spaces
  * and punctuation kept. Phrase forms match on word boundaries, case-insensitively; digit forms on the
  * digit view and only as a whole digit run, never part of a longer one. A run is digits joined by spaces
@@ -286,7 +315,8 @@ function runFrom(chars: readonly string[], i: number, sep: RegExp, gap: number, 
  * three digits, with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678"), eleven digits
  * starting with 1 without it ("1-213-373-4253"), and a run of 8 digits or more starting with a trunk 0 with a
  * country code of one to three digits in its place ("01712-345678" for "+880 1712 345678" said), are compared
- * too. A form of fewer than 4 digits matches only as a whole word. `text` itself when nothing matched.
+ * too. A form of fewer than 4 digits matches only as a whole word. A digit form written in the number words it
+ * was said in is masked word by word (formWords: "Type four eight two one"). `text` itself when nothing matched.
  */
 export function maskPrivate(text: string, forms: SpokenForms | null): string {
   if (!text || !forms || (!forms.phrases.length && !forms.digits.length)) return text
@@ -298,6 +328,19 @@ export function maskPrivate(text: string, forms: SpokenForms | null): string {
       changed = true
       return maskChars(hit)
     })
+  }
+  if (m.digits.size) {
+    const said = formWords(out, m)
+    if (said.length) {
+      let next = ''
+      let at = 0
+      for (const w of said) {
+        next += out.slice(at, w.at) + maskChars(out.slice(w.at, w.at + w.length))
+        at = w.at + w.length
+      }
+      out = next + out.slice(at)
+      changed = true
+    }
   }
   if (m.digits.size || m.short.size) {
     const chars = [...out]

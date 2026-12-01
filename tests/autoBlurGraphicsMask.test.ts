@@ -134,4 +134,28 @@ describe('auto-blur §7.5: graphics made from captions before Find', () => {
     expect(shown).toContain('Enter the verification code ••••')
     expect(shown).not.toMatch(SECRET)
   })
+
+  it('a list card made before Find from a step that says the secret in number words is drawn with those words masked, as the same step said in digits is (found by check round 3 after the rebuild: the spoken forms were digits only, so the card drew "Type four eight two one" in the preview and every export)', () => {
+    const segments = [
+      seg('c0', 0, 'There are three steps.'),
+      seg('c1', 2, 'First, open the app and find your PIN.'),
+      seg('c2', 5, 'Second, type four eight two one.'),
+      seg('c3', 8, 'Finally, click save.')
+    ]
+    const listed = planGraphics(studioProject({ segments, aspect: '9:16' }), { ...NONE, lists: true })
+    const list = (listed.graphics ?? []).find((g): g is ListGraphic => g.kind === 'list')
+    expect(list).toBeTruthy()
+    expect(list!.items.map((i) => i.text).join(' | ')).toMatch(/four eight two one/i)
+    const hits = detectSaid(listed.transcript, { kinds: SAID_KINDS, regions: ['US'], names: compileNames([], []) })
+    expect(hits.map((h) => h.kind)).toEqual(['code'])
+    let x = 9
+    const random = (): number => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 2 ** 32
+    const after: Project = { ...listed, bleeps: [...(listed.bleeps ?? []), ...saidBleeps(hits, listed.bleeps, random).bleeps] }
+    const view = privateView(after)
+    const drawn = [3, 6, 8.5, 9.5].map((t) => written(drawGraphicsLayer, view, t)).join(' | ')
+    expect(drawn).toContain('Type •••• ••••• ••• •••')
+    expect(drawn).not.toMatch(/four|eight|4821/i)
+    // The other steps are drawn as they were.
+    expect(drawn).toMatch(/Open the app and find/)
+  })
 })

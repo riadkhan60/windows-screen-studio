@@ -3267,7 +3267,7 @@ caption and every run were read again (check round 1 after the rebuild):
   in from its end, but that token is never a form alone ("… one six nine zero nine two more steps" gives
   `16909`; "my card number is 4917 6123 4567 8904" no `4917`). Each form comes with its grouping in fours,
   spaced and dashed (`maskPrivate` compares the digits only, so a typed copy in any grouping is masked; the
-  groupings 4-6-5, 3-3-4 and 3-2-4 this row listed changed nothing), never its number words: a card said "four nine one
+  groupings 4-6-5, 3-3-4 and 3-2-4 this row listed changed nothing), never a number word (a copy typed in the number words it was said in is masked as its digits are, below): a card said "four nine one
   seven …" gives `4917…`, not "four" or "nine". The run is read as the rules read it (fillers, "oh" inside
   it or starting it, "o" inside it, "double" and "triple", every language's number words, and each way of its tens pairs),
   so every number the rules find has
@@ -3307,7 +3307,20 @@ round, a phone said with its country code is typed as it is written at home: a r
 that starts with a trunk 0 is also compared with a country code of one to three digits in the 0's place
 ("01712-345678" and "07791 234567" for "+880 1712 345678" and "plus four four seven seven nine one …"
 said; check round 2 after the rebuild: 4 vectors, 8 typed copies unmasked, 9 at `1907446`). A form of fewer
-than 4 letters or digits is used only as a whole phrase. `maskPrivate` returns `text` itself when
+than 4 letters or digits is used only as a whole phrase. A text made from the captions before Find writes a
+number in the words it was said in (a list card or a pop-up Polish draws before its privacy step, a chapter
+named from its first sentence, an AI summary), so a text's number words are read as the rules read a run
+(§7.2: number words in every language they read, digits, fillers, "oh", "double" and "triple", hyphen
+words, each way of its tens pairs), and a run that holds a number word, or a stretch of it between two of
+its edges, whose digits (4 to 20) are a digit form, or a home form above, is masked word by word ("Type four
+eight two one" is drawn "Type •••• ••••• ••• •••" when 4821 was said); a single number word, or a run whose
+digits are no form, never is ("Forty eight hours later", "Top ten tips", "Step two of four"). Check round 3
+after the rebuild: the forms were digits only, so 5,990 of the speech corpus' 5,992 vectors that say a
+secret at least partly in words left a copy typed in those words readable (5,419 of 6,153 copies wholly,
+731 partly; the same 5,990 at `1907446`); read so, 210 do (89 wholly, 121 partly), most of them a secret the
+bleep leaves heard anyway where a limit is stated (a pause over 2.0 s inside it), and of 17 safe texts in
+words tried against every vector 7 are masked, each a year that is that vector's own form ("Twenty twenty
+four recap" where 2024 was said, as "Released in 2024" is). `maskPrivate` returns `text` itself when
 nothing matched, and when the project has no private bleeps it is never called.
 
 ### 7.4 Captions and translations
