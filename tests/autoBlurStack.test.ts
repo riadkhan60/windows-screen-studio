@@ -320,6 +320,17 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.end).toBeLessThan(r.last + 0.6)
   })
 
+  it("Toasts that slide in on this PC (the first was seen sliding in, though the strip of the toast pushing the stack hid in a change of the page) never appear at once: a window opening at once over the emptied slot toasts come to is no toast arriving, not covered 30 s (from a randomized comparison)", () => {
+    // fxE's scenario 11 as above: the fourth toast pushes the stack at 11.01 s and the page changes from 11.07 s, before
+    // its slide-in shows as a strip narrower than the column. A window the size of a toast opens at once over the bottom
+    // slot at 20 s, the toasts gone, and stays open.
+    const toasts = liftedAt(1, [[5.2251, 13.3049, 104], [5.3393, 13.0655, 104], [8.4126, 15.2634, 104], [11.0097, 14.7706, 104], [11.1508, 14.903, 104, true]])
+    const pages: [number, number][] = [[2.914, 3.8378], [6.0879, 6.8584], [8.3741, 9.2117], [11.0705, 11.9175], [17.6983, 18.4287], [21.4709, 22.0956], [24.9471, 25.3002], [28.6799, 28.8676], [30.504, 30.6824], [33.9075, 34.5237], [40.8764, 41.1408], [42.1182, 42.6809], [45.0619, 45.7977], [47.2768, 47.8604], [51.9877, 52.4457], [54.5571, 54.9128]]
+    const opens = (t: number): Box[] => (t >= 20 && t < 20.02 ? [[X, LOW, W, 104]] : [])
+    const r = run(toasts, 60, (t) => [...page(pages)(t), ...opens(t)])
+    expect(r.end).toBeLessThan(21)
+  })
+
   it('A toast held past its life is covered 30 s from the last frame of its coming, no longer (toasts shown for a minute, a Windows setting, go uncovered after that)', () => {
     // A from 10 s, pushed by B at 12 s (its slide-in and the push end by 12.3 s); both show for 60 s.
     const r = run([{ from: 10, to: 70, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 72, y0: LOW }], 100)
