@@ -410,6 +410,19 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     for (const none of ['The code review could be ten thirty.', 'The code reviews might be at ten thirty.']) expect(kinds(none), none).toEqual([])
   })
 
+  it('four or more numbers of one or two digits each are a code\'s shape across any break and anywhere in the label context, so a code said in four pairs is one, and so are two times, two years or a short list said near a code word (found by check round 2 after the rebuild: §7.2 called the shape "single digits")', () => {
+    expect(kinds('the code for step two is forty eight twenty nine thirteen fifty one')).toEqual(['code: forty eight twenty nine thirteen fifty one'])
+    expect(found('the code for step two is forty eight twenty nine thirteen fifty one').mask('Code 4829 1351')).toBe('Code •••• ••••')
+    for (const [words, want] of [
+      ["Let's review the code at ten thirty, eleven fifteen and noon", 'code: ten thirty, eleven fifteen'],
+      ['The code shipped in twenty twenty three. Twenty twenty four was better.', 'code: twenty twenty three. Twenty twenty four'],
+      ['Run the code. It prints four, eight, fifteen, sixteen.', 'code: four, eight, fifteen, sixteen.']
+    ])
+      expect(kinds(words), words).toEqual([want])
+    // Three such numbers are no code away from the code word's value, nor numbers of three digits or more.
+    for (const none of ['Run the code. It prints four, eight, fifteen.', 'Run the code. It prints 4, 8, 150, 16.']) expect(kinds(none), none).toEqual([])
+  })
+
   it('a year, or pairs that say a year, is a code as the code word\'s value, where the words cannot tell a PIN from a birth year; away from it a year is none (found by check round 2 after the rebuild: "my PIN is 1985" and "my PIN is nineteen eighty five" were heard, and so were codes in pairs any two of which read 19xx or 20xx)', () => {
     for (const [words, want, typed] of [
       ['my PIN is 1985', 'code: 1985', ['PIN 1985']],
