@@ -8,7 +8,7 @@
 import { asciiDigits } from '../../captions/numbers'
 import { captionWordTimes } from '../../editor/transcript'
 import type { CaptionSegment, CaptionWord, Transcript } from '../../types'
-import { DIGIT_TOKEN, SAID_DATE, SAID_DIGITS, SAID_FILLERS, SAID_REPEAT, SAID_TENS, SAID_TENS_HYPHEN, VERSION_TOKEN, WORD_EDGES, ZERO_INSIDE_ONLY } from './tables'
+import { DIGIT_TOKEN, SAID_DATE, SAID_DIGITS, SAID_FILLERS, SAID_REPEAT, SAID_TENS, VERSION_TOKEN, WORD_EDGES, ZERO_INSIDE_ONLY } from './tables'
 
 export interface DigitRun {
   /** The digits said. */
@@ -67,11 +67,10 @@ function wordDigits(w: string): string {
   if (VERSION_TOKEN.test(w)) return ''
   if (DIGIT_TOKEN.test(w)) return w.replace(/\D/g, '')
   if (Object.hasOwn(SAID_DIGITS, w)) return SAID_DIGITS[w]
-  const hy = SAID_TENS_HYPHEN.exec(w)
-  if (hy) return SAID_TENS[hy[1]] + SAID_DIGITS[hy[2]]
   if (Object.hasOwn(SAID_TENS, w)) return SAID_TENS[w] + '0'
-  // Number words a transcriber joined with hyphens ("four-eight-two-nine", "two-one-three", "forty-eight-twenty-nine"):
-  // the digits of each part in order, a tens word with the ones word after it one number; any other part, none.
+  // Number words a transcriber joined with hyphens ("forty-eight", "four-eight-two-nine", "two-one-three",
+  // "forty-eight-twenty-nine"): the digits of each part in order, a tens word with the ones word after it one number;
+  // any other part, none.
   if (w.includes('-')) {
     const parts = w.split('-')
     let out = ''
