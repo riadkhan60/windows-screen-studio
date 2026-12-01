@@ -391,6 +391,32 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     for (const none of ['The code review could be ten thirty.', 'The code reviews might be at ten thirty.']) expect(kinds(none), none).toEqual([])
   })
 
+  it('pairs are a code word\'s value after the translations of "was" and "be", as after those of "is", and after a Spanish modal before "ser"; a noun the code word qualifies still parts them (found by check round 2 after the rebuild: §7.2 said "is, was, be or their translations" but the tables held only those of "is", so "el código era 48 29" or "मेरा पिन था 48 29" was heard)', () => {
+    for (const [words, want, typed] of [
+      ['el código era 48 29', 'code: 48 29', ['Código 4829', 'Código 48 29']],
+      ['el pin fue 48 29', 'code: 48 29', ['PIN 4829']],
+      ['el código será 48 29', 'code: 48 29', ['Código 4829']],
+      ['el código debe ser 48 29', 'code: 48 29', ['Código 4829']],
+      ['el código debería ser 48 29', 'code: 48 29', ['Código 4829']],
+      ['el pin puede ser 48 29', 'code: 48 29', ['PIN 4829']],
+      ['el código podría ser 48 29', 'code: 48 29', ['Código 4829']],
+      ['el código tiene que ser 48 29', 'code: 48 29', ['Código 4829']],
+      ['el código va a ser 48 29', 'code: 48 29', ['Código 4829']],
+      ['আমার পিন ছিল ৪৮ ২৯', 'code: ৪৮ ২৯', ['পিন ৪৮২৯', 'PIN 4829']],
+      ['আমার পিন হবে ৪৮ ২৯', 'code: ৪৮ ২৯', ['পিন ৪৮২৯']],
+      ['मेरा पिन था 48 29', 'code: 48 29', ['PIN 4829', 'पिन ४८२९']],
+      ['मेरा पिन थी 48 29', 'code: 48 29', ['PIN 4829']],
+      ['मेरा पिन होगा 48 29', 'code: 48 29', ['PIN 4829']],
+      ['मेरा पिन होगी 48 29', 'code: 48 29', ['PIN 4829']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    // The password rule reads the same words.
+    expect(kinds('la contraseña era hunter dos. Luego entra')).toEqual(['password: hunter dos.'])
+    expect(kinds('la revisión del código fue a las 10 30')).toEqual([])
+  })
+
   it('a number written as an amount, with a decimal point and one or two digits after it or with a currency sign, is no code; one with three digits after the point is (4.829 is 4829 in many languages), and so is a code written in groups with dashes (found by check round 1: "The code coverage is 48.29 percent" and "The code costs $15.99 a month" were codes, bleeped and masked)', () => {
     for (const none of [
       'The code coverage is 48.29 percent now',
