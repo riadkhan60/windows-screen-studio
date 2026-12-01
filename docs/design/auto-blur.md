@@ -3034,7 +3034,7 @@ just made (decision 11).
   এক"); the ones word is said within the 2.0 s that end a run, past the fillers. A filler or a pause read
   only one way left codes, cards and phones said with one heard or their typed copies readable ("my PIN is
   forty, um, eight twenty nine" gave no hit, "the code is sixty eight thirty <1.2 s> two more steps" no form
-  `6830`; check round 2 after the rebuild: 9 vectors, 12 words heard and 19 typed copies unmasked, the same
+  `6830`; check round 2 after the rebuild: 9 vectors, 12 words heard and 34 typed copies unmasked, the same
   at `1907446`). A run that holds such pairs is read once with each pair as two numbers (a break or a place
   where digits meet words between them, as the rule below reads any) and once with it as one number (`variantsOf` in
   `saidDigits.ts`), in every combination of up to three such pairs, or with more of them all one way and all
