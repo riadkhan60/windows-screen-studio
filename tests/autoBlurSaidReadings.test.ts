@@ -211,6 +211,21 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     for (const none of ['The code review would be ten thirty.', 'The code looks like 48 29', 'I have 2 like 3 cats and the code is in my head']) expect(kinds(none), none).toEqual([])
   })
 
+  it('a list read aloud, two-digit numbers each parted from the next by a break, is no card or Bangladeshi mobile without its word; a card said digit by digit with one pair among its digits, or with its word, still is (found by a check: lists of scores and bingo calls gave card hits of up to 27 words)', () => {
+    const scores = 'Here are the scores. sixty five, fifty three, twenty one, ninety six, forty three, nineteen, sixty two, fifty three, five, seventy, one. That is all.'
+    const bingo = 'Next ball. Fifty four. Seven. Seventy two. Fifteen. Twenty eight. Eighty. Eighty. Seventy four. Seven. Bingo!'
+    for (const none of [scores, bingo, 'zero, thirteen, seventy two, fifteen, twenty four, forty seven, and that is the list']) expect(kinds(none), none).toEqual([])
+    // Its word makes it one: a card read in pairs, a mobile after "my number is".
+    expect(kinds('my card number is forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, zero four')).toEqual(['card: forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, zero four'])
+    expect(kinds('my number is zero, thirteen, seventy two, fifteen, twenty four, forty seven')).toEqual(['phone: zero, thirteen, seventy two, fifteen, twenty four, forty seven'])
+    // Groups of four written in digits are no list, and a list's number at either end of a card is no part of it.
+    expect(kinds('pay with 4917, 6123, 4567, 8904')).toEqual(['card: 4917, 6123, 4567, 8904'])
+    expect(kinds('it is twelve, forty nine, seventeen sixty one twenty three forty five sixty seven eighty nine zero four')).toEqual(['card: forty nine, seventeen sixty one twenty three forty five sixty seven eighty nine zero four'])
+    // A pair among single digits is no list: a card dictated with commas is a card without its word.
+    expect(kinds('pay with four, nine, seventeen, six, one, two, three, four, five, six, seven, eight, nine, zero, four')).toEqual(['card: four, nine, seventeen, six, one, two, three, four, five, six, seven, eight, nine, zero, four'])
+    expect(found('pay with four, nine, seventeen, six, one, two, three, four, five, six, seven, eight, nine, zero, four').mask('Card 4917 6123 4567 8904')).toBe('Card •••• •••• •••• ••••')
+  })
+
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
     // About 20,000 words in captions of 12, numbers said at 12 places.
     const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']

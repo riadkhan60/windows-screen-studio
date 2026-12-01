@@ -156,18 +156,23 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   const saidAt = new Map<string, number[]>()
   /** Whether a saying of code `d` ends in the label context of word `i` (the 12 words or 10 s before it). */
   const saidNear = (d: string, i: number): boolean => (saidAt.get(d) ?? []).some((e) => e < i && e >= i - CONTEXT_WORDS && words[e].start >= words[i].start - CONTEXT_SECONDS)
-  /** The rule a run said passes (§7.2's table, the first that holds), or null. */
-  const ruleOf = (r: DigitRun): { kind: PrivateKind; score: number } | null => {
+  /**
+   * The rule a run said passes (§7.2's table, the first that holds), or null. `inList`: the run holds a list read aloud
+   * (two-digit numbers each parted from the next by a break), where the two rules that need no label, a card and a
+   * Bangladeshi mobile, need their word: a list of scores or bingo calls has stretches of 13 to 19 digits that pass Luhn
+   * with an issuer prefix ("fifty four, seven, seventy two, fifteen, twenty eight, …"), and ones of 11 that start 01[3-9].
+   */
+  const ruleOf = (r: DigitRun, inList = false): { kind: PrivateKind; score: number } | null => {
     const d = r.digits
     const context = contextOf(r.first)
     const said = (k: keyof typeof SAID_LABELS): boolean => SAID_LABELS[k].test(context)
-    if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d)) return { kind: 'card', score: 0.96 }
+    if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d) && (!inList || said('card'))) return { kind: 'card', score: 0.96 }
     if (d.length >= 13 && d.length <= 19 && said('card')) return { kind: 'card', score: 0.85 }
     const again = (known.has(d) && saidInPairs(r)) || saidNear(d, r.first)
     if (d.length >= 4 && d.length <= 8 && (again || said('code')) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
-    if (d.length >= 7 && d.length <= 15 && (said('phone') || BD_MOBILE.test(d))) {
+    if (d.length >= 7 && d.length <= 15 && (said('phone') || (BD_MOBILE.test(d) && !inList))) {
       // The same check as on screen (§6.8): valid for one of the regions, or a Bangladeshi mobile.
       const valid = validPhone(d, options.regions) || (BD_MOBILE.test(d) && validPhone(d.startsWith('880') ? d : '880' + d.replace(/^0/, ''), [], true))
       return { kind: 'phone', score: valid ? 0.92 : 0.85 }
@@ -179,12 +184,13 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    * fillers, places where digits meet number words, and the sayings of a number said again), of up to 20 digits, that
    * pass a rule. Which reading the speaker meant the words cannot tell ("…nine. Two more steps" and "…one. Three and
    * then press enter" are written alike), so readings that overlap or meet are one hit, from the first word of the first
-   * to the last word of the last: its kind and score are its best reading's, its group its digits. Two conditions keep
-   * a reading from being a false hit, and only they tell one kind of break from another:
+   * to the last word of the last: its kind and score are its best reading's, its group its digits. Three conditions
+   * keep a reading from being a false hit, and only they tell one kind of break from another:
    * - a stretch is never cut out of a list of numbers written in digits at a break between two of them ("the colour
    *   code is 255, 128, 0": no part of it is a code), as no part of a list is a number of its own;
    * - a number word alone at a reading's end, beyond a break beside digits, never joins pairs that a comma parts ("the
-   *   code is 48, 29, 13. Two more tries" and "your code, step two: 25, 48, 91" are no code).
+   *   code is 48, 29, 13. Two more tries" and "your code, step two: 25, 48, 91" are no code);
+   * - a stretch holding a list read aloud is no card or Bangladeshi mobile without its word (listItem, ruleOf).
    * A code read labels the same number said again in the label context after it, as a code word does, so every saying
    * of a code said again and again is a code ("4829, 4829, 4829", "4829. I repeat, 4829. I repeat, 4829").
    */
@@ -196,6 +202,12 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
       /** Breaks between two numbers written in digits: a grouping pause ("4829, 1234") or the commas of a list ("rgb 100, 200, 15"). */
       const listed = r.breaks.filter((k) => !r.spelled[k - 1] && !r.spelled[k])
       const cutFromList = (a: number, b: number): boolean => listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1))
+      /**
+       * Whether tokens a..b hold a list read aloud: a number of two digits with a break on either side of it and a number
+       * of two digits or more beyond each break ("…, fifty three, twenty one, …", "… Fifty three. Twenty one. …").
+       */
+      const listItem = (a: number, b: number): boolean =>
+        r.tokens.some((t, k) => k > a && k < b && t.length === 2 && r.breaks.includes(k) && r.breaks.includes(k + 1) && r.tokens[k - 1].length >= 2 && r.tokens[k + 1].length >= 2)
       /** A number word alone at either end of tokens a..b beyond a break beside digits, the rest holding pairs a comma parts. */
       const loneOnPairs = (a: number, b: number): boolean => {
         const alone = (k: number, side: number): boolean => a < b && r.breaks.includes(Math.max(k, k + side)) && r.spelled[k] && !r.spelled[k + side]
@@ -211,7 +223,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
           const part = partOf(r, a, b)
           if (part.digits.length > MAX_RULE_DIGITS) break
           if (cutFromList(a, b) || loneOnPairs(a, b)) continue
-          const rule = ruleOf(part)
+          const rule = ruleOf(part, listItem(a, b))
           if (!rule || !kinds.has(rule.kind)) continue
           readings.push({ a, b, ...rule, digits: part.digits })
           if (rule.kind !== 'code') continue

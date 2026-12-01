@@ -2986,14 +2986,26 @@ just made (decision 11).
   bleeped with the code, and each keeps both readings as forms (`482913` and `4829`; `48292` and `4829`).
   A number word beside a number never hides it (second review, finding [4]): "4917 6123 4567 8904. One
   second" is a card, "my PIN is 2947 ten minutes later" a code.
-- **What a break decides**: only two things, both to keep false hits out. No stretch is cut out of a list
+- **What a break decides**: only three things, all to keep false hits out. No stretch is cut out of a list
   of numbers written in digits at a break between two of them ("the colour code is 255, 128, 0" is no
   code, whole or in part). A number word alone at a reading's end, beyond a break beside a number written
   in digits, never joins pairs that a comma parts ("the code is 48, 29, 13. Two more tries." is no code).
-  Beyond those, the rules' own limits hold: a pause over 2.0 s ends a run, and pairs are a code only as
-  the table says.
+  And a stretch that holds a list read aloud, a number of two digits with a break on either side of it and
+  a number of two digits or more beyond each break ("sixty five, fifty three, twenty one, …", "Fifty four.
+  Seven. Seventy two. Fifteen. …"), is no card and no Bangladeshi mobile without its word: those two rules
+  need no label, and a list of scores, bingo calls or a table read aloud holds stretches of 13 to 19 digits
+  that pass Luhn with an issuer prefix (check round 1 after the rebuild: they gave card hits of up to 27
+  words). A card dictated with a pair among its single digits ("four, nine, seventeen, six, …"), or written
+  in groups of four, holds no such list. Beyond those, the rules' own limits hold: a pause over 2.0 s ends a
+  run, and pairs are a code only as the table says.
 - **The cap**: a hit covers only the number words and fillers of one run that a reading holds; a reading
-  is at most 20 digits, a code 8. On the speech corpus (`rethink/speech-corpus`, 8,335 vectors, 1 December
+  is at most 20 digits, a code 8. Every word a hit bleeps is a word of a reading that passes a rule, or a
+  filler between two readings that meet: joining readings into one hit bleeps no word their readings would
+  not bleep on their own, so what bounds a hit is what makes a reading, and the list rule above keeps lists
+  read aloud from being chains of card readings. On check round 1's 64 long lists (scores, bingo calls, a
+  table read row by row, counting to fifty, a times table) there is no hit (47 hits and 737 words bleeped
+  before, 49 and 698 at `1907446`), and on 300 random lists of 40 numbers 6 hits of 81 words, the longest
+  16 words (279 hits of 4,694 words before, the longest 51; 294 of 4,290 at `1907446`, the longest 19). On the speech corpus (`rethink/speech-corpus`, 8,335 vectors, 1 December
   2026) the neighbouring number words bleeped that the words cannot tell from a digit are 4,295 (3,327 at
   `1907446`), at most 6 in one vector; words that must not be bleeped are reached only by false hits the
   rules made before (52 against 48: two lists said in words that the code rule takes for a code now lose
@@ -3012,9 +3024,9 @@ just made (decision 11).
 
   | Kind | Rule |
   |---|---|
-  | card | 13-19 digits with Luhn and an issuer prefix (no label needed), or with a card word |
+  | card | 13-19 digits with Luhn and an issuer prefix (no label needed, but in a list read aloud), or with a card word |
   | code | 4-8 digits with a code word (code, OTP, verification, passcode, PIN, কোড, ওটিপি, পিন, código, कोड, ओटीपी, पिन), said as one number, single digits (4 or more), groups of 3-4, or pairs; never a year or a version, nor pairs that say a year ("twenty twenty-four"). Two or three pairs are a code as the code word's **value**: right after it, past fillers and the word for "number" (number, নম্বর, নাম্বার, नंबर, número), with `is`, `was`, `be`, `:` or their translations between; after that `is` an adverb or article may come ("now", "just", "still", Spanish "el"), and before it a phrase of at most three words starting with a pronoun, a preposition or a modal ("you need", "for this account", "de verificación", "must") — "my PIN is forty eight twenty nine", "the code is, um, 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯", "el código de verificación es 48 29", "the code you need is 48 29", "the code must be 48 29". As the value, a sentence end, an ellipsis or a new caption may part the pairs ("my PIN is forty eight. twenty nine thirteen", a hesitation), never a clause end ("the code is 48, 29, 13" is a list). Three pairs said in one go are a code anywhere in the label context ("the code for step two. 48 29 13"). Pairs further from the code word are as often a time, a price, a score, a ratio or a list ("we meet at ten thirty", "fifteen ninety nine a month", "sixty forty", "Look at the code on line twelve. Fifteen. Twenty."), and so are pairs after a noun the code word qualifies ("the code review is ten thirty"). A code read labels the same number said again within the label context after it, as a code word does, so each saying of a code said again and again is a code ("my PIN is 4829. I repeat, 4829. I repeat, 4829"); and pairs whose digits are a code read are a code wherever they are said ("Type 48 29 when it asks. My PIN is 48 29.") |
-  | phone | 7-15 digits with a phone word (score 0.92 when valid for one of the user's regions by the same libphonenumber check as the screen, §6.8, and 0.85 when not: a number said after a phone word is covered either way), or a Bangladeshi mobile `01[3-9]` + 8 digits (or `8801…`) with no label |
+  | phone | 7-15 digits with a phone word (score 0.92 when valid for one of the user's regions by the same libphonenumber check as the screen, §6.8, and 0.85 when not: a number said after a phone word is covered either way), or a Bangladeshi mobile `01[3-9]` + 8 digits (or `8801…`) with no label (but in a list read aloud) |
   | id | 6-20 digits with an ID word (social security, SSN, account, routing, passport, licence, national insurance, Aadhaar, NID, অ্যাকাউন্ট, হিসাব, পাসপোর্ট, এনআইডি, cuenta, खाता, आधार) |
   | password | a password word followed at once by `is`, `was`, `=`, `:`, হলো, হল, হচ্ছে, `es`, है, `it's`; then up to 6 words, ending at a pause over 1.0 s or the sentence's end. "it skips password boxes" gives nothing |
   | email | `<1-4 words> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`; and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email, key and link rules and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below) |
