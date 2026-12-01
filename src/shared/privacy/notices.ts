@@ -18,8 +18,8 @@ export interface Notice {
 
 /** A notice's changed tiles fill this much of its box. */
 const FILL = 0.8
-/** Width and height as shares of the frame. */
-const WIDTH = [0.12, 0.3]
+/** Width and height as shares of the frame (a toast's box is up to 35% of it at the display scales laptops ship at, 300% at 3840x2400). */
+const WIDTH = [0.12, 0.35]
 const HEIGHT = [0.05, 0.35]
 /** Or as wide as a Windows toast (364 px at 100% display scale) from 100% to 200%, its box rounded out to tiles. */
 const TOAST_PX = [352, 840]
@@ -57,7 +57,7 @@ interface TileBox {
 
 /**
  * The notifications of a recording (§6.13): each changed region that appears in one analysed frame
- * from still surroundings (its tiles filling 80% or more of its box), is 12-30% of the frame's width
+ * from still surroundings (its tiles filling 80% or more of its box), is 12-35% of the frame's width
  * or as wide as a Windows toast at 100-200% display scale (352-840 px) and 5-35% of its height, sits
  * within 3% of the right edge and 15% of the top or bottom, stays still (no moves, under 10% of its
  * tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its

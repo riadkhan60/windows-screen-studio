@@ -2765,9 +2765,12 @@ kind's checkbox is hidden for them (§2.5). A **notice** is a changed region tha
 
 - appears in one analysed frame from still surroundings, rectangular (its changed tiles fill 80% or
   more of its box);
-- is 12-30% of the frame's width, or 352-840 px wide (a Windows toast is 364 px wide at 100% display
+- is 12-35% of the frame's width, or 352-840 px wide (a Windows toast is 364 px wide at 100% display
   scale and 728 px at 200%, its box rounded out to tiles: narrower than 12% on frames 3840 px wide or
-  more at 100%, wider than 30% at 1080p from 175% and at 1440p at 200%), and 5-35% of its height;
+  more at 100% and 5120 px wide up to 150%, wider than 35% at 1080p at 200%, at 1920x1200 from 175% and
+  at 150% on frames 1366-1600 px wide; wider than 840 px but within 35% at the scales laptops ship at
+  above 200%: 300% at 3840x2400 and 3456x2160, 250% at 2736x1824 to 3000x2000, 225% at 1440p and
+  2560x1600), and 5-35% of its height;
 - has its right edge within 3% of the frame's right edge, and its top within 15% of the top or its
   bottom within 15% of the bottom (Windows' and browsers' notification corners);
 - is still inside (no moves, fewer than 10% of its tiles change per second) while it shows;
@@ -2896,20 +2899,22 @@ control a tile short of it is none):
 **Bounds no case tells apart.** The rule's lengths are the slide's 0.5 s and a toast's 30 s life, its
 widths a tile or two of slack, and these values of them pass every stack test when moved: a strip in the
 push four tiles (not two) inside the column as a sign that toasts slide; two rows (not one) beside the
-rows a toast left leaving with it; a change with the page counting in a row at 90% (not 80%) of its
-tiles; equal row ratios read as a drop; the one-frame read over rows of no toast-like track; a strip at
-the edge cut by the page within two frames (not the next); a push's box settling within 3 s (not 2), and
-its slide-in looked for 1 s (not 0.5) before or after its going; a toast seen going after a misread going
-covered back 40 s (not 30), and one appearing at once in rows a going emptied likewise; a box 380 px
-(not 352) at the least as wide as a toast, below any Windows toast's box (384 px at 100%); own changes
-three frames (not two) apart as one stretch, and runs waiting only while the next change is a frame away;
-a toast that came unseen covered from 40 s (not 30) before the change that shows it; and "right before a
-change of the stack" taken as 0.8 s (not 0.5). Four bounds on the privacy side are pinned each by a case
+rows a toast left leaving with it; a change with the page counting in a row at 90% (not 80%) of its tiles;
+equal row ratios read as a drop; the one-frame read over rows of no toast-like track; a strip at the edge
+cut by the page within two frames (not the next); a push's box settling within 3 s (not 2), and its
+slide-in looked for 1 s (not 0.5) before or after its going; a toast seen going after a misread going
+covered back 40 s (not 30), and one appearing at once in rows a going emptied likewise; a box 380 px (not
+352) at the least as wide as a toast, below any Windows toast's box (384 px at 100%); own changes three
+frames (not two) apart as one stretch, and runs waiting only while the next change is a frame away; a
+toast that came unseen covered from 40 s (not 30) before the change that shows it; and "right before a
+change of the stack" taken as 0.8 s (not 0.5). Five bounds on the privacy side are pinned each by a case
 that leaks when it is moved: a row in doubt covered up to 30 s from its toast's coming (25 s leaves a
 toast shown 28 s uncovered), a tall going covered back 30 s (20 s leaves toasts that stayed 25 s after
-it), boxes up to 840 px wide (800 px misses a toast at 1440p and a custom 220%, its box 816 px and 32% of
-the frame) and 0.5 s right before a change of the stack (0.3 s empties the rows of toasts still showing
-when a change behind them in one frame comes 0.4 s after the page scrolled).
+it), boxes up to 840 px wide (800 px misses a toast at 1080p and a custom 215%, its box 832 px and 43% of
+the frame), boxes up to 35% of the frame's width (30% misses a toast at 3840x2400 and 300%, its box 1,176
+px and 30.6% of the frame, and 34% one at 2736x1824 and 250%) and 0.5 s right before a change of the stack
+(0.3 s empties the rows of toasts still showing when a change behind them in one frame comes 0.4 s after
+the page scrolled).
 
 **What stays uncovered.** A toast shown longer than 30 s (Windows' *Dismiss notifications after* runs up
 to 5 minutes) is covered for 30 s from its coming and not after: the cap is a toast's life, and the price
@@ -2920,29 +2925,31 @@ surroundings, so a first toast or a push the page hides, and a lone toast clicke
 the page as it goes), are not found. A lone toast replaced in its slot at once by a newer one of its app
 ends its notice there (a going is never an appearance), and the newer one goes uncovered. On a frame 5120
 px wide at 100% a toast (104 px) is less than two tiles (64 px each) high, and its move a slot up reaches
-one tile beyond its box, less than half the three rows the box spans: no push is found, and a pushed
-stack goes uncovered after its first toast's notice. A toast wider than 840 px (more than 200% display
-scale) is a notice only while it is 12-30% of the frame's width: at 4K from 225% to 300%, at 5120x2880 at
-250% and at 2880x1800 at 225% it is; at 1440p and 225% (its box 864 px, 34% of the frame) it is not, and
-goes uncovered. At 1080p and 200%, and from 150% with toasts 160 px tall at 100%, three toasts stacked
-reach past 60% of the frame's height, so the top one's moves are no change of the stack's own and are
-read as changes with the page (a 70% cap would cover them, reading a 570x840 panel behind a stack at
-1440p and 150% as the stack's own instead). At 1080p and 150% with animations off, the first toast moving
-up a slot at once and the next appearing under it are one region of 11 rows, of which the first toast's
-box is 5, under half: its going is never its own, no push is found, and once a third toast pushes both
-up, the two go uncovered. Where toasts slide, a change across held rows in one frame alone is read as
-toasts going, clicked or closed. A list in a page's panel behind the see-through toasts that highlights
-its items under the pointer changes across the column in one frame at each item the pointer crosses, and
-so empties the rows of toasts still showing: they are covered back when they are later seen going
-(above), but toasts then clicked open as their apps open (one region with the page) or still showing when
-the recording ends go uncovered from the last such change (2,799 of the corpus' toast frames in 12 cases,
-as by the counting rule). Taking a second change in one frame from rows such a change emptied within 30 s
-as a sign the first was misread covers them, but holds a window opening at once over a slot that toasts
-sliding in had emptied as a toast for 30 s, and leaves uncovered a toast whose slide-in the page hides
-after a stack was pushed again. The pointer moving over the column for more than 2 s (in the video with
-Chromium capture) is a stretch of own changes going long: a toast arriving meanwhile is read as a change
-with the page, covered only once it is seen going, so one still showing when the recording ends goes
-uncovered.
+one tile beyond its box, less than half the three rows the box spans: no push is found, and a pushed stack
+goes uncovered after its first toast's notice. A toast wider than 840 px (more than 200% display scale) is
+a notice only while it is 12-35% of the frame's width: it is at every scale above 200% laptops and
+monitors ship at (4K from 225% to 300%, 3840x2400 and 3456x2160 at 300%, 2736x1824 to 3000x2000 and
+5120x2880 at 250%, 1440p, 2560x1600 and 2880x1800 at 225%); at custom scales from 225% on frames up to
+2560 px wide (1080p and 1920x1200 from 225%, 2256x1504 at 225%, 1440p and 2560x1600 at 250%: its box
+864-976 px, 38-50% of the frame) it is not, and goes uncovered. At 1080p and 200%, and from 150% with
+toasts 160 px tall at 100%, three toasts stacked reach past 60% of the frame's height, so the top one's
+moves are no change of the stack's own and are read as changes with the page (a 70% cap would cover them,
+reading a 570x840 panel behind a stack at 1440p and 150% as the stack's own instead). At 1080p and 150%
+with animations off, the first toast moving up a slot at once and the next appearing under it are one
+region of 11 rows, of which the first toast's box is 5, under half: its going is never its own, no push is
+found, and once a third toast pushes both up, the two go uncovered. Where toasts slide, a change across
+held rows in one frame alone is read as toasts going, clicked or closed. A list in a page's panel behind
+the see-through toasts that highlights its items under the pointer changes across the column in one frame
+at each item the pointer crosses, and so empties the rows of toasts still showing: they are covered back
+when they are later seen going (above), but toasts then clicked open as their apps open (one region with
+the page) or still showing when the recording ends go uncovered from the last such change (2,799 of the
+corpus' toast frames in 12 cases, as by the counting rule). Taking a second change in one frame from rows
+such a change emptied within 30 s as a sign the first was misread covers them, but holds a window opening
+at once over a slot that toasts sliding in had emptied as a toast for 30 s, and leaves uncovered a toast
+whose slide-in the page hides after a stack was pushed again. The pointer moving over the column for more
+than 2 s (in the video with Chromium capture) is a stretch of own changes going long: a toast arriving
+meanwhile is read as a change with the page, covered only once it is seen going, so one still showing when
+the recording ends goes uncovered.
 
 **What is covered with no toast.** Two things look as a toast does. A window closing at once over a video
 that played in the corner, within 30 s of the recording's end, is a box appearing at once and staying

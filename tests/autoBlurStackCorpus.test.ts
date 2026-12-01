@@ -515,8 +515,8 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
       }
   })
 
-  it("check-r1: toasts whose box falls outside 12-30% of the frame's width at their display setup are found by their width in pixels, a Windows toast's from 100% to 200%: a lone toast and a pushed stack at 4K and 3840x1080 at 100%, 1080p at 175%, 1440p at 200%", () => {
-    const setups: [Size, number][] = [[{ width: 3840, height: 2160 }, 1], [{ width: 3840, height: 1080 }, 1], [HD, 1.75], [QHD, 2]]
+  it("check-r1: toasts whose box falls outside 12-30% of the frame's width at their display setup are found, by their width in pixels where it is outside 12-35% too, a Windows toast's from 100% to 200%: a lone toast and a pushed stack at 4K and 3840x1080 at 100%, 1080p at 175% and 200%, 1440p at 200%", () => {
+    const setups: [Size, number][] = [[{ width: 3840, height: 2160 }, 1], [{ width: 3840, height: 1080 }, 1], [HD, 1.75], [HD, 2], [QHD, 2]]
     for (const [size, s] of setups) {
       const gs = geoOf(size, s)
       const lone = run({ size, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
@@ -526,12 +526,35 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     }
   })
 
-  it("A box up to 840 px wide is a toast's where it is over 30% of the frame's width: at 1440p and a custom 220% display scale (a toast 801 px wide, its box 816 px, 32% of the frame), a lone toast and a pushed stack are found", () => {
-    const gs = geoOf(QHD, 2.2)
-    const lone = run({ size: QHD, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
-    expect(lone.bad).toEqual([])
-    const stack = run({ size: QHD, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
-    expect(stack.bad).toEqual([])
+  it("A box up to 840 px wide is a toast's where it is over 35% of the frame's width: at 1080p and a custom 215% display scale (a toast 783 px wide, its box 832 px, 43% of the frame), and at 1440p and a custom 220% (a toast 801 px wide, its box 816 px, 32% of the frame), a lone toast and a pushed stack are found", () => {
+    for (const [size, s] of [[HD, 2.15], [QHD, 2.2]] as [Size, number][]) {
+      const gs = geoOf(size, s)
+      const lone = run({ size, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
+      expect(lone.bad, `a lone toast, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+      const stack = run({ size, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
+      expect(stack.bad, `a pushed stack, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+    }
+  })
+
+  it("A box up to 35% of the frame's width is a toast's where it is over 840 px: at the display scales laptops ship at whose toast box is over 840 px and 30% of the frame (3840x2400 and 3456x2160 at 300%, 2736x1824, 2880x1800, 2880x1920 and 3000x2000 at 250%, 2560x1600 and 1440p at 225%), a lone toast and a pushed stack are found", () => {
+    // At 3840x2400 and 300% the tile is 72 px: a toast 1,092 px wide slides in through a box of 1,176 px, 30.6% of the frame.
+    const setups: [Size, number][] = [
+      [{ width: 3840, height: 2400 }, 3],
+      [{ width: 3456, height: 2160 }, 3],
+      [{ width: 2736, height: 1824 }, 2.5],
+      [{ width: 2880, height: 1800 }, 2.5],
+      [{ width: 2880, height: 1920 }, 2.5],
+      [{ width: 3000, height: 2000 }, 2.5],
+      [{ width: 2560, height: 1600 }, 2.25],
+      [QHD, 2.25]
+    ]
+    for (const [size, s] of setups) {
+      const gs = geoOf(size, s)
+      const lone = run({ size, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
+      expect(lone.bad, `a lone toast, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+      const stack = run({ size, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
+      expect(stack.bad, `a pushed stack, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+    }
   })
 
   /** A random2 session: its setup, toasts ([from, to, height, vanishes]) and page changes ([from, to, 0: the page, 1: its right half]). */
