@@ -641,6 +641,11 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     }
   })
 
+  it('the runs read around a word reach no further than a pause over 2.0 s on either side, so the spoken forms of a bleep read its own run, not every number said around it (found by check round 2 after the rebuild: no test failed with the pause before the word taken out)', () => {
+    const { words, starts } = wordsInTime(speechTranscript('four eight two nine <pause 2.5> one three five seven <pause 2.5> two four six eight'))
+    for (const i of [4, 5, 7]) expect(runsNear(words, starts, i).map((r) => r.tokens.join('')), `word ${i}`).toEqual(['1357'])
+  })
+
   it('the conditions of the tens pair read both ways, each pinned: up to three pairs in every combination, the breaks and stops a joined way keeps, a zero never a ones word, the 2.0 s bound on the ones word (found by check round 2 after the rebuild: no test failed with any of them taken out)', () => {
     // The first two pairs joined and the third apart is a combination only MAX_PAIRS = 3 reads.
     expect(found('the code is sixty… eight thirty… two forty… two more steps').mask('Code 683240')).toBe('Code ••••••')
