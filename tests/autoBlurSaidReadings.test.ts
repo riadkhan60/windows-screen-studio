@@ -302,6 +302,22 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('the code review took double the time, four eight hours')).toEqual([])
   })
 
+  it('pairs are a code word\'s value after every modal before "be", and after "has to", "needs to" and "is going to"; a noun the code word qualifies still parts them (found by check round 1: §7.2 said "a modal" but the code took only will, would, should and must, so "the code could be 48 29" was heard)', () => {
+    for (const [words, want] of [
+      ['the code could be 48 29 and then you press enter', 'code: 48 29'],
+      ['your PIN might be forty eight twenty nine. Thanks.', 'code: forty eight twenty nine.'],
+      ['the code may be 48 29', 'code: 48 29'],
+      ['your PIN can be forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['the code shall be 48 29', 'code: 48 29'],
+      ['the code has to be forty eight twenty nine', 'code: forty eight twenty nine'],
+      ['the PIN needs to be 48 29', 'code: 48 29'],
+      ['the code is going to be 48 29', 'code: 48 29']
+    ] as const)
+      expect(kinds(words), words).toEqual([want])
+    expect(found('the code could be 48 29 and then you press enter').mask('Code 4829')).toBe('Code ••••')
+    for (const none of ['The code review could be ten thirty.', 'The code reviews might be at ten thirty.']) expect(kinds(none), none).toEqual([])
+  })
+
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
     // About 20,000 words in captions of 12, numbers said at 12 places.
     const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']
