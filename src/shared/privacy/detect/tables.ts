@@ -505,6 +505,8 @@ export const ZERO_INSIDE_ONLY: ReadonlySet<string> = new Set(['oh', 'o'])
 export const VERSION_TOKEN = /^\d{1,6}\.\d{1,6}\.\d/
 /** A digit token with dashes or dots between groups ("4111-1111", "4111."). */
 export const DIGIT_TOKEN = /^\d{1,30}(?:[-.]\d{1,30}){0,8}[.,]?$/
+/** A date written as one token, year, month and day ("2021-05-05"): a date, never a code. */
+export const SAID_DATE = /^(?:19|20)\d\d-[01]\d-[0-3]\d$/
 
 /** Label words said before a run (the 12 words or 10 s before it), per kind. */
 export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'password', RegExp>> = Object.freeze({
@@ -570,7 +572,7 @@ export function everyPattern(): { name: string; pattern: RegExp }[] {
     NOT_A_KEY_VALUE, OTP_SECRET, KEY_LABEL_BOX, PASSWORD_LABEL_BOX, CVV_LABEL_LINE, CVV_AFTER, CVV_VALUE_LINE, PRODUCT_KEY, LICENCE_VALUE, PLACEHOLDER_PAYLOAD, PEM_END, JWT_HEAD, SPACED_KEY,
     TOKEN_AT_END, TOKEN_AT_START, SHORT_TAIL, PLAIN_WORD, SECRET_PARAM, PARAM_PLACEHOLDER, ISO_DATE, CLI_SECRET_FLAG, P_FLAG_COMMANDS, FLAG_NOT_SECRET, P_FLAG, ASSIGNMENT, NAME_WORD, NAME_LIKE, QR_SECRET,
     QR_PERSONAL, WIFI_PASSWORD, STREET, STREET_FIRST, BLOCK_ADDRESS, POSTCODE, PASSWORD_DOTS, RANDOM_STRING, PHONE_CANDIDATE, PHONE_NOT, DECIMAL, NOT_PHONE_LINE, CARD_CANDIDATE, IBAN_CANDIDATE, SSN, NINO, ID_VALUE,
-    SAID_TENS_HYPHEN, VERSION_TOKEN, DIGIT_TOKEN, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
+    SAID_TENS_HYPHEN, VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
   }
   for (const [name, p] of Object.entries(own)) if (p instanceof RegExp) out.push({ name, pattern: p })
   for (const [k, p] of Object.entries(LABELS)) out.push({ name: `LABELS.${k}`, pattern: p })

@@ -468,6 +468,22 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('the verification code is 25-48-91')).toEqual(['code: 25-48-91'])
   })
 
+  it('a date written year, month and day as one token is no code, so a code word near it bleeps nothing, and no other saying of the date in the recording is labelled by it; a token that cannot be a date stays a number (found by check round 2 after the rebuild: read one file a recording, dates in changelogs were codes and every other saying of each was bleeped too)', () => {
+    for (const none of [
+      'the code freeze is on 2021-05-05 this year',
+      'version 2.1.0 of the code was released 2021-05-05. Then on 2021-05-05 we tagged it.',
+      'the code from 1999-12-31 still runs'
+    ])
+      expect(kinds(none), none).toEqual([])
+    // Only a date: a year of 19xx or 20xx, a month and a day.
+    for (const [words, want] of [
+      ['the code is 4829-12-25', 'code: 4829-12-25'],
+      ['the code is 2024-48-29', 'code: 2024-48-29'],
+      ['the code is 2024-12-48', 'code: 2024-12-48']
+    ])
+      expect(kinds(words), words).toEqual([want])
+  })
+
   it('a typed copy of a phone number said aloud is masked in its usual written forms: with brackets, with dots, after "+" and its country code with or without the trunk 0, and as eleven digits starting with 1; one dot alone is a decimal point (found by check round 1: "(213) 373-4253" kept its area code and "+1 213 373 4253" or "+880 1712-345678" stayed unmasked)', () => {
     const us = found('call me on 213 373 4253 tomorrow')
     for (const t of ['Tel (213) 373-4253', 'Tel 213.373.4253', 'Tel +1 213 373 4253', 'Tel +1 (213) 373-4253', 'Tel 1-213-373-4253', 'Tel 213 373 4253']) expect(us.mask(t), t).toBe(hidden(t))

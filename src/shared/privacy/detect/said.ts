@@ -98,7 +98,7 @@ function partOf(r: DigitRun, a: number, b: number): DigitRun {
     spans: r.spans.slice(a, b + 1),
     spelled: r.spelled.slice(a, b + 1),
     repeated: r.repeated.slice(a, b + 1),
-    amount: r.amount.slice(a, b + 1),
+    notCode: r.notCode.slice(a, b + 1),
     breaks: r.breaks.filter(inside).map((k) => k - a),
     stops: r.stops.filter(inside).map((k) => k - a),
     pairs: []
@@ -176,8 +176,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d) && (!inList || said('card'))) return { kind: 'card', score: 0.96 }
     if (d.length >= 13 && d.length <= 19 && said('card')) return { kind: 'card', score: 0.85 }
     const again = known.has(d)
-    // An amount written with a decimal point or a currency sign ("The code coverage is 48.29 percent", "$15.99") is no code.
-    if (d.length >= 4 && d.length <= 8 && (again || said('code')) && !r.amount.includes(true) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
+    // An amount written with a decimal point or a currency sign ("The code coverage is 48.29 percent", "$15.99"), or a
+    // date written year, month and day ("2021-05-05"), is no code.
+    if (d.length >= 4 && d.length <= 8 && (again || said('code')) && !r.notCode.includes(true) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
     if (d.length >= 7 && d.length <= 15 && (said('phone') || (BD_MOBILE.test(d) && !inList))) {
