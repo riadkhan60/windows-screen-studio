@@ -488,6 +488,12 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(run({ size: HD, fps: 30, seconds: 300, toasts: [], extra: pip(V, 20, 260, 5) }).found).toEqual([])
   })
 
+  it("check-r1: with no toast, a picture-in-picture video in the corner makes no notice though its motion reaches near the frame's right edge: only a strip reaching the column's last tile, narrower than the column, is a toast sliding in that makes a push whose box never settles one", () => {
+    // A 400x225 window (its right edge 16 px from the frame's): the talking head's motion reaches the tile before the last.
+    const V: Box = [1920 - 16 - 400, 1080 - 48 - 16 - 225, 400, 225]
+    for (const cadence of [5, 6]) expect(run({ size: HD, fps: 30, seconds: 300, toasts: [], extra: pip(V, 20, 260, cadence) }).found, `every ${cadence}th frame repeating`).toEqual([])
+  })
+
   it("random2: a lone row a toast swept as it closed up still counts as one it left, though no toast held it: the lone row held next to it is that toast's and goes with it (session 79, 1920x1200)", () => {
     const g12 = geoOf({ width: 1920, height: 1200 }, 1)
     const ts: [number, number, number, boolean][] = [[6.626, 13.2651, 104, false], [7.9499, 12.9499, 160, false], [10.3956, 16.5695, 104, false], [18.0803, 23.0803, 104, false], [50.1117, 55.1117, 104, false], [53.7194, 58.7194, 104, false], [60.1298, 65.1298, 104, false]]
@@ -518,6 +524,14 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
       const stack = run({ size, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
       expect(stack.bad, `a pushed stack, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
     }
+  })
+
+  it("A box up to 840 px wide is a toast's where it is over 30% of the frame's width: at 1440p and a custom 220% display scale (a toast 801 px wide, its box 816 px, 32% of the frame), a lone toast and a pushed stack are found", () => {
+    const gs = geoOf(QHD, 2.2)
+    const lone = run({ size: QHD, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
+    expect(lone.bad).toEqual([])
+    const stack = run({ size: QHD, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
+    expect(stack.bad).toEqual([])
   })
 
   /** A random2 session: its setup, toasts ([from, to, height, vanishes]) and page changes ([from, to, 0: the page, 1: its right half]). */

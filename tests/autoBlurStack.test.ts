@@ -128,12 +128,30 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(pushed.bad).toEqual([])
   })
 
+  it('A toast read in doubt both ways, its change right before a change with the page, is covered from the first source frame that change can show in too, not from the analysed frame that saw it', () => {
+    // Animations off: A pushed by B at 12 s, gone at 14 and 16 s; C appears at once at 20.0167 s, a source frame between
+    // analysed ones (seen at 20.033 s), and the page changes from the next analysed frame, 20.067 s, to 20.35 s.
+    const r = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 16, y0: LOW, ...OFF }, { from: 20.016, to: 30, y0: LOW, ...OFF }], 40, page([[20.05, 20.35]]))
+    expect(r.bad).toEqual([])
+  })
+
   it("The first toast's notice ends where its stack's cover starts: the two never overlap, so no union of them lasting a microsecond becomes a cover item of its own", () => {
     // A pushed by B at 12 s (every second frame analysed at 60 fps, so the push's first source frame is worked out).
     const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 30)
     expect(r.bad).toEqual([])
     expect(r.found.filter((n) => n.stacked)).toEqual([])
     expect(r.found.every((n) => n.end - n.start >= 1 / 60)).toBe(true)
+  })
+
+  it("The newer toast's first strip, seen in its slot an analysed frame before the push shows, is the push's: it makes no notice of its own, so no union of it with the stack becomes a cover item, and the stack is covered from it", () => {
+    // A pushed by B from 11.9999 s: B's first strip, a tile wide at the frame's edge, shows at 12.0 s, before A's move
+    // (still under half a pixel then) shows at 12.033 s. B as tall as A, then taller (its strip reaching above A's box).
+    for (const h of [104, 150]) {
+      const r = run([{ from: 10, to: 16, y0: LOW, moves: [[11.9999, low(h) - 8 - 104]] }, { from: 11.9999, to: 18, y0: low(h), h }], 30)
+      expect(r.bad).toEqual([])
+      expect(r.found.filter((n) => n.stacked)).toEqual([])
+      expect(r.found.length).toBe(2)
+    }
   })
 
   it('A toast the page hid moving into a row beyond the stack is covered when it is later seen going from there (the column holds every row the stack may reach, not only those it reached)', () => {
@@ -203,6 +221,33 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     const late = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 16, y0: LOW, ...OFF }, { from: 38, to: 43, y0: LOW, ...OFF }, { from: 55, to: 60, y0: LOW, ...OFF }], 90)
     expect(late.bad).toEqual([])
     expect(coversIn(late.found, 43.03, 55)).toBe(false)
+  })
+
+  it('Animations off: a toast of the stack replaced in its slot at once by a newer one of its app, or redrawn at once, reads as a vanish; the newer one vanishing later reads as a toast appearing in the rows that vanish emptied, and, never seen vanishing itself, is covered back to it', () => {
+    const redraw = (at: number, y: number) => (t: number): Box[] => (Math.abs(t - at) < 0.01 ? [[X, y, W, 104]] : [])
+    // A pushed by B at 12 s and gone at 14 s; B replaced at once in its slot at 15 s by B2, which vanishes at 20 s.
+    const r = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 15, y0: LOW, ...OFF }, { from: 15, to: 20, y0: LOW, ...OFF }], 60, redraw(15, LOW))
+    expect(r.bad).toEqual([])
+    // A replaced at once in its slot at 14 s by A2, which vanishes at 22 s; B vanishes at 18 s.
+    const up = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 18, y0: LOW, ...OFF }, { from: 14, to: 22, y0: HIGH, ...OFF }], 60, redraw(14, HIGH))
+    expect(up.bad).toEqual([])
+    // B's whole box redrawn at once at 14 s (a hover's highlight); A vanishes at 16 s and B at 20 s.
+    const lit = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 20, y0: LOW, ...OFF }], 60, redraw(14, LOW))
+    expect(lit.bad).toEqual([])
+  })
+
+  it('Animations off: an appearance read into rows a going emptied is covered back to that going up to 30 s before (a toast replaced in its slot shows that long), and a toast seen appearing there keeps its own start when the stack moves up over it', () => {
+    const redraw = (at: number, y: number) => (t: number): Box[] => (Math.abs(t - at) < 0.01 ? [[X, y, W, 104]] : [])
+    // A pushed by B at 12 s and gone at 14 s; B replaced at once in its slot at 15 s by B2, which shows 25 s, to 40 s.
+    const long = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 15, y0: LOW, ...OFF }, { from: 15, to: 40, y0: LOW, ...OFF }], 60, redraw(15, LOW))
+    expect(long.bad).toEqual([])
+    // A pushed by B at 12 s, gone at 13 and 14 s; E appears at 30 s and vanishes at 31 s; C appears at 45 s, a taskbar icon
+    // under it lighting in that frame (so it is no notice of its own), and is pushed up a slot at once by D at 50 s; D
+    // vanishes at 55 s and C at 57 s.
+    const C: Spec = { from: 45, to: 57, y0: LOW, moves: [[50, HIGH]], ...OFF }
+    const icon = (t: number): Box[] => (Math.abs(t - 45) < 0.01 ? [[1690, 1060, 30, 20]] : [])
+    const pushed = run([{ from: 10, to: 13, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 14, y0: LOW, ...OFF }, { from: 30, to: 31, y0: LOW, ...OFF }, C, { from: 50, to: 55, y0: LOW, ...OFF }], 70, icon)
+    expect(pushed.bad).toEqual([])
   })
 
   it('Animations off: a change across held rows higher than a slot in one frame alone is in doubt (two slots closing up at once), never a toast going', () => {
@@ -329,6 +374,34 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     const opens = (t: number): Box[] => (t >= 20 && t < 20.02 ? [[X, LOW, W, 104]] : [])
     const r = run(toasts, 60, (t) => [...page(pages)(t), ...opens(t)])
     expect(r.end).toBeLessThan(21)
+  })
+
+  it('A row in doubt is covered to its last change that could have been its going up to 30 s after its toast came, no less: a toast shown 28 s, its rows put in doubt by a change with the page, is covered to its going hidden in another', () => {
+    // A pushed by B at 12 s (the push over by 12.3 s), A gone at 16 s; the page changes 14-14.3 s across both, and again
+    // 40.2-40.6 s as B is clicked open, 28 s after it came.
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 40.2, y0: LOW, vanish: true }], 70, page([[14, 14.3], [40.2, 40.6]]))
+    expect(r.bad).toEqual([])
+  })
+
+  it('Animations off: rows a going taller than a toast emptied are covered back to it up to 30 s later, no less: toasts that stayed 25 s after a panel behind them closed toward the right edge, then vanishing at once, the first right after a change with the page, are covered', () => {
+    // A pushed by B at 12 s; the chat panel behind them closes toward the right edge 15-15.3 s (read as toasts sliding out);
+    // the page changes 39.7-39.9 s, A vanishes at 40 s and B at 41 s.
+    const right = (t: number): Box[] => {
+      if (t < 15 || t > 15.3 + 1 / 30) return []
+      const x = (u: number): number => 1536 + ease01(u / 0.3) * 384
+      const left = Math.min(x(t - 15), x(t - 15 - 1 / 30))
+      return left < 1920 ? [[left, 488, 1920 - left, 520]] : []
+    }
+    const r = run([{ from: 10, to: 40, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 41, y0: LOW, ...OFF }], 60, (t) => [...right(t), ...page([[39.7, 39.9]])(t)])
+    expect(r.bad).toEqual([])
+  })
+
+  it('A change with the page counts as right before a change of the stack within 0.5 s of it, no less: a change across held rows in one frame 0.4 s after the page scrolled is read in doubt both ways, so toasts still showing when the recording ends stay covered', () => {
+    // A pushed by B at 12 s, both still showing when the recording ends at 25 s; the page scrolls 20-20.2 s, and something
+    // behind the see-through toasts is redrawn across both slots in one frame at 20.6 s.
+    const behind: Box = [1536, HIGH, 384, LOW + 104 - HIGH]
+    const r = run([{ from: 10, to: 40, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 40, y0: LOW }], 25, (t) => [...page([[20, 20.2]])(t), ...(Math.abs(t - 20.6) < 0.01 ? [behind] : [])])
+    expect(r.bad).toEqual([])
   })
 
   it('A toast held past its life is covered 30 s from the last frame of its coming, no longer (toasts shown for a minute, a Windows setting, go uncovered after that)', () => {
@@ -592,6 +665,22 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(coversIn(r.found, 29, 90)).toBe(false)
   })
 
+  it('A toast pushed up into rows holding none by a newer one is a toast seen arriving: a stack pushed again is followed 30 s after that push, so a toast whose slide-in the page hides there is covered when it is seen going', () => {
+    // A pushed by B at 12 s; C pushes both up at 30 s; A goes at 35 s, B at 38 s, C at 50 s. D slides in at 55 s while the
+    // page changes (54.9-55.4 s) and slides out at 59 s.
+    const r = run(
+      [
+        { from: 10, to: 35, y0: LOW, moves: [[12, HIGH], [30, TOP3]] },
+        { from: 12, to: 38, y0: LOW, moves: [[30, HIGH]] },
+        { from: 30, to: 50, y0: LOW },
+        { from: 55, to: 59, y0: LOW },
+      ],
+      70,
+      page([[54.9, 55.4]]),
+    )
+    expect(r.bad).toEqual([])
+  })
+
   it('A stack is followed 30 s after its last change that could have brought a toast, no longer: with nothing else changing, a panel opening at once over the slot toasts come to 33 s after the push is no toast of it', () => {
     // Animations off: A pushed by B at 12 s (the push's change is over by the next analysed frame), gone at 16 and 18 s; a
     // panel as wide as a toast opens at once at 45 s and closes at once at 46 s (too short a life for a notice of its own).
@@ -662,6 +751,21 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     // A pushed by B 0.25 s before the recording ends: no frame left to settle in, it is a push.
     const late = run([{ from: 10, to: 30, y0: LOW, moves: [[19.75, HIGH]] }, { from: 19.75, to: 30, y0: LOW }], 20)
     expect(late.bad).toEqual([])
+  })
+
+  it("A push whose slot keeps changing behind the see-through toasts for seconds after it (a web chat widget's messages scrolling, a spinner turning) is a push when the next toast is seen sliding in from the frame's right edge, though the slot does not settle", () => {
+    // A pushed by B at 12 s; behind them a chat widget's message list (360x420 at the bottom right) scrolls 12.2-15.2 s, or
+    // a spinner (40x40) in the bottom slot turns 12.3-17 s.
+    const list: Box = [1530, 512, 360, 420]
+    const spinner: Box = [X + 150, LOW + 30, 40, 40]
+    for (const [what, box, a, b] of [['the list', list, 12.2, 15.2], ['a spinner', spinner, 12.3, 17]] as const) {
+      const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 40, (t) => (t >= a && t < b ? [box] : []))
+      expect(r.bad, what).toEqual([])
+    }
+    // The list scrolled by the mouse wheel from before the push, 11-14.5 s (a notch every 0.25 s, scrolling 0.2 s each): A's
+    // going shows only when the list pauses, at 12.2 s, after the next toast's strip slid in at the edge.
+    const wheel = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 40, (t) => (t >= 11 && t < 14.5 && (t - 11) % 0.25 < 0.2 ? [list] : []))
+    expect(wheel.bad.filter((x) => Number(x.slice(2)) >= 12.25)).toEqual([])
   })
 
   it("A toast arriving as the stack's follow ends is the stack's: its slide-in, waiting for its stretch to end, keeps the stack followed until it is read (a toast dismissed within 2 s, too short a life for a notice of its own)", () => {
