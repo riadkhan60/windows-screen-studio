@@ -24,6 +24,8 @@ export interface DigitRun {
   spelled: boolean[]
   /** Whether each token is one digit said with "double" or "triple" ("double four": 44), so its digits are said one by one. */
   repeated: boolean[]
+  /** Whether each token is written as an amount: a decimal ("48.29", "72.4") or with a currency sign ("$15.99", "€20"). */
+  amount: boolean[]
   /**
    * The tokens a sentence or a clause ends before (a word with `.`, `!`, `?`, `।`, `…`, `,`, `;` or `:`
    * at its end, the token's own or a filler's) or a new caption starts at, in order: where the run may
@@ -44,6 +46,8 @@ export interface DigitRun {
 export const RUN_PAUSE = 2.0
 /** The longest number any rule reads (an ID, 20 digits): no longer stretch of a run is a reading. */
 export const MAX_RULE_DIGITS = 20
+/** A number written with one decimal point and one or two digits after it ("48.29", "72.4"): an amount, a score or a time, never a code. */
+const AMOUNT = /^\d+\.\d{1,2}$/
 /** A word that ends a sentence, and one that ends a clause, before closing quotes or brackets. */
 export const SENTENCE_STOP = /[.!?।…]["'”’»)\]]*$/u
 const CLAUSE_END = /[,;:]["'”’»)\]]*$/u
@@ -80,12 +84,12 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     repeat = 0
     from = -1
   }
-  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], repeated: [], breaks: [], stops: [], pairs: [] })
+  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], repeated: [], amount: [], breaks: [], stops: [], pairs: [] })
   /**
    * Adds a token said by words a..b to the open run (`spelled`: said in words, not written in digits),
    * with a break before it when a sentence, a clause or a caption ended since the last one.
    */
-  const push = (run: DigitRun, d: string, a: number, b: number, spelled: boolean, repeated = false): void => {
+  const push = (run: DigitRun, d: string, a: number, b: number, spelled: boolean, repeated = false, amount = false): void => {
     const prev = run.spans[run.spans.length - 1]
     if (prev) {
       let clause = false
@@ -103,6 +107,7 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     run.spans.push([a, b])
     run.spelled.push(spelled)
     run.repeated.push(repeated)
+    run.amount.push(amount)
     run.last = b
   }
   for (let i = 0; i < words.length; i++) {
@@ -151,7 +156,7 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
       const spelled = from >= 0 || !/^\d/.test(w)
       const repeated = repeat > 0 && d.length === 1
       if (repeated) d = d.repeat(repeat)
-      push(run, d, from < 0 ? i : from, i, spelled, repeated)
+      push(run, d, from < 0 ? i : from, i, spelled, repeated, AMOUNT.test(w) || /\p{Sc}/u.test(words[i].text))
       if (pair) run.pairs.push(run.tokens.length - 1)
       repeat = 0
       from = -1
@@ -295,13 +300,14 @@ export function variantsOf(r: DigitRun): Variant[] {
 /** Run `r` with the pairs `set` read as one number each: the tens digit and the ones digit, with no break between them. */
 function joined(r: DigitRun, set: readonly number[]): Variant {
   const join = new Set(set)
-  const out: Variant = { digits: '', first: r.first, last: r.last, tokens: [], spans: [], spelled: [], repeated: [], breaks: [], stops: [], pairs: [], from: [] }
+  const out: Variant = { digits: '', first: r.first, last: r.last, tokens: [], spans: [], spelled: [], repeated: [], amount: [], breaks: [], stops: [], pairs: [], from: [] }
   for (let k = 0; k < r.tokens.length; k++) {
     if (r.breaks.includes(k)) out.breaks.push(out.tokens.length)
     if (r.stops.includes(k)) out.stops.push(out.tokens.length)
     out.from.push(k)
     out.spelled.push(r.spelled[k])
     out.repeated.push(r.repeated[k] && !join.has(k))
+    out.amount.push(r.amount[k])
     if (join.has(k)) {
       out.tokens.push(r.tokens[k][0] + r.tokens[k + 1])
       out.spans.push([r.spans[k][0], r.spans[k + 1][1]])

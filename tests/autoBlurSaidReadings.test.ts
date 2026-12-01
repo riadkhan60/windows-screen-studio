@@ -318,6 +318,23 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     for (const none of ['The code review could be ten thirty.', 'The code reviews might be at ten thirty.']) expect(kinds(none), none).toEqual([])
   })
 
+  it('a number written as an amount, with a decimal point and one or two digits after it or with a currency sign, is no code; one with three digits after the point is (4.829 is 4829 in many languages), and so is a code written in groups with dashes (found by check round 1: "The code coverage is 48.29 percent" and "The code costs $15.99 a month" were codes, bleeped and masked)', () => {
+    for (const none of [
+      'The code coverage is 48.29 percent now',
+      'Code coverage went from 72.4 to 85.31 percent',
+      'The code costs $15.99 a month',
+      'Our code review took 12.75 hours this week',
+      'The PIN pad costs $49.99 at the store',
+      'The code runs in 13.37 seconds on my laptop',
+      'The PIN pad costs $4999 at the store'
+    ])
+      expect(kinds(none), none).toEqual([])
+    expect(kinds('the code is 4829, it costs $15.99 a month')).toEqual(['code: 4829,'])
+    expect(kinds('the code is 4.829')).toEqual(['code: 4.829'])
+    expect(kinds('the code is 48-29')).toEqual(['code: 48-29'])
+    expect(kinds('the verification code is 25-48-91')).toEqual(['code: 25-48-91'])
+  })
+
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
     // About 20,000 words in captions of 12, numbers said at 12 places.
     const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']
