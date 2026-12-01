@@ -3020,13 +3020,17 @@ just made (decision 11).
   read aloud from being chains of card readings. On check round 1's 64 long lists (scores, bingo calls, a
   table read row by row, counting to fifty, a times table) there is no hit (47 hits and 737 words bleeped
   before, 49 and 698 at `1907446`), and on 300 random lists of 40 numbers 6 hits of 81 words, the longest
-  16 words (279 hits of 4,694 words before, the longest 51; 294 of 4,290 at `1907446`, the longest 19). On the speech corpus (`rethink/speech-corpus`, 8,335 vectors, 1 December
-  2026) the neighbouring number words bleeped that the words cannot tell from a digit are 4,295 (3,327 at
-  `1907446`), at most 6 in one vector; words that must not be bleeped are reached only by false hits the
-  rules made before (52 against 48: two lists said in words that the code rule takes for a code now lose
-  their last number too), and the hard false hits are the same 14. Flown's docs read as speech give the
-  same 10 hits as before; read the same way, the README and changelog files of the installed packages
-  (`node_modules`, 514 files, 437,298 words) give the same 97, hit for hit.
+  16 words (279 hits of 4,694 words before, the longest 51; 294 of 4,290 at `1907446`, the longest 19).
+  On the speech corpus (`rethink/speech-corpus`, 8,860 vectors with the 525 of check round 1 after the
+  rebuild, 1 December 2026) the neighbouring number words bleeped that the words cannot tell from a digit
+  are 4,299 (3,327 at `1907446`), at most 6 in one vector; words that must not be bleeped are 53 (796
+  before check round 1's fixes, 753 at `1907446`): 52 are reached only by false hits the rules made before
+  (two lists said in words that the code rule takes for a code lose their last number too), and one is the
+  score "48-29" said after a code word; the hard false hits are 15 (68 before, 70 at `1907446`). Flown's
+  docs read as speech give 9 hits (one of the 10 before was a decimal after "code"); read the same way,
+  the README and changelog files of the installed packages (`node_modules`, 514 files, 437,298 words) give
+  96 (97 before: three decimals are no codes now, and two second sayings of numbers already taken for
+  codes are hits).
 - **What the earlier rules got wrong**: they kept one reading per number and sorted every break into a
   "strong" one, which parts two numbers, or a pause inside one, by what was written around it (a sentence
   end before speech going on, an ellipsis before a capital, stops between digits said one by one, a new
@@ -3061,7 +3065,8 @@ just made (decision 11).
   prototype. With the rules as built (24 November 2026, `docs/**/*.md` without this design, which
   quotes the spoken vectors and alone gives 14 hits, every one its own examples): 10 hits in 456,506
   words, 0.22 per 10,000, two of them the one-word rule finding `anna.li@acme.de`, a sample address
-  in a doc. A 20-minute talk is about 3,000 words.
+  in a doc; 9 since check round 1 after the rebuild, as a decimal after "code" is no code. A 20-minute
+  talk is about 3,000 words.
 - **Each hit becomes a private bleep** (§4.4) from its first word's start − 0.05 s to its last word's
   end + 0.05 s (0.15 s for estimated times, as `Bleep` widens), `auto: true`, kind and group in
   `word`. Hits of the same said text (the same digit string, or the same folded words) share one
@@ -3114,9 +3119,10 @@ caption and every run were read again (check round 1 after the rebuild):
   "Twenty twenty-four was the year." gives no `2024`). Where a hit reaches a number said right after the
   secret with no word between, that number is a stretch of the hit's run and a form: "Call me at 213 373
   4253. Twenty twenty-four was a good year." bleeps the year with the phone (a reading of the phone rule)
-  and masks "Released in 2024". On the speech corpus 4 of its 8,335 vectors mask a safe text (2 at
+  and masks "Released in 2024". On the speech corpus 4 of its 8,860 vectors mask a safe text (2 at
   `1907446`): this one, a code read in "two zero two four", the false hit on two years said in pairs, and
-  a vector whose secret is 2024; 873 typed copies stay unmasked against 9,351.
+  a vector whose secret is 2024; 873 typed copies stay unmasked against 9,424 at `1907446` (2,866 before
+  check round 1's fixes, none of them in that round's family now).
 - For emails said aloud, the address as written (`name@domain.tld`).
 
 `maskPrivate(text, forms): string` replaces every occurrence of a form in `text` with `•` for each of
