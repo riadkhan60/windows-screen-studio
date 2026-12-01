@@ -3089,8 +3089,13 @@ just made (decision 11).
   more ("double 48", "double forty-eight" and "double forty eight" are each 48);
   Bangla শূন্য … নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero`
   … `nueve` (`o` is zero inside a run only: it is "or");
-  Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`, `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`,
-  `dash`, `hyphen`, `space`, `comma`, `is`, উম, মানে, আর, ড্যাশ, `y`, `guion`, `guión`, उम. A run ends at
+  Hindi शून्य … नौ, and the English digits a Hindi transcript writes in Devanagari for digits said in English (ज़ीरो or
+  जीरो, वन, टू, थ्री, फोर, फाइव, सिक्स, सेवन, एट, नाइन; check round 3 after the rebuild: read as no number, a phone, a PIN or
+  an OTP said so was heard and its typed copies readable, 4 vectors, 30 words heard and 21 typed copies, the same at
+  `1907446`; one such word alone says one digit, as every digit word does, so वन "forest", सेवन "taking" and एट, also an
+  address's "at", which the email rule reads apart, are no number alone). Fillers inside a run: `um`, `umm`,
+  `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`, `dash`, `hyphen`, `space`, `comma`, `is`, উম, মানে, আর, ড্যাশ,
+  `y`, `guion`, `guión`, उम. A run ends at
   a pause over 2.0 s or any other word. `and` ends a run: as a filler it turned "400, 300 and 1500, 800"
   into a Luhn-valid card. So "4917 6123 4567 eight nine zero four" across two captions is one run (finding
   10). Runs are read in `saidDigits.ts`, which the spoken forms (§7.3) read too.

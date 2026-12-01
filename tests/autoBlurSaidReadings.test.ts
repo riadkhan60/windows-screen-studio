@@ -786,4 +786,24 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(found('jsmith at gmail dot com').mask('Write to jsmith@gmail.com')).toBe('Write to ••••••@•••••.•••')
     expect(found('my email is jane dot doe at example dot com okay').mask('Jane will see the doe at the example')).toBe('Jane will see the doe at the example')
   })
+
+  it('English digits a Hindi transcript writes in Devanagari are digits, as those written in Bangla script are: a phone, a PIN or an OTP said so is found and its typed copies are masked; one such word alone is no number, and एट still says "at" in an address (found by check round 3 after the rebuild: "मेरा पिन फोर एट टू नाइन है" gave no hit)', () => {
+    for (const [words, want, typed] of [
+      ['मेरा नंबर नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो है', 'phone: नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो', ['Call 9876543210', 'Call +91 98765 43210', 'कॉल ९८७६५४३२१०']],
+      ['मेरा पिन फोर एट टू नाइन है', 'code: फोर एट टू नाइन', ['PIN 4829', 'पिन ४८२९']],
+      ['ओटीपी है फोर एट टू नाइन वन थ्री', 'code: फोर एट टू नाइन वन थ्री', ['OTP 482913']],
+      ['मेरा नंबर नाइन आठ सेवन छह फाइव चार थ्री दो वन शून्य है', 'phone: नाइन आठ सेवन छह फाइव चार थ्री दो वन शून्य', ['Call 9876543210']],
+      // With the nukta written apart or as one character (ज़, फ़ are composition exclusions), and the spellings without it.
+      ['मेरा पिन ज़ीरो फ़ोर फ़ाइव एइट है', 'code: ज़ीरो फ़ोर फ़ाइव एइट', ['PIN 0458']],
+      ['मेरा पिन जीरो फोर फाइव एट है', 'code: जीरो फोर फाइव एट', ['PIN 0458']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${words}: ${t}`).toBe(hidden(t))
+    }
+    // One word alone says one digit, no number: "वन विभाग" (the forest department), "सेवन" (taking a medicine).
+    expect(kinds('मेरा नंबर वन विभाग में है')).toEqual([])
+    expect(kinds('दवा का सेवन दिन में दो बार करें')).toEqual([])
+    // एट is "at" in an address said aloud, as it was.
+    expect(kinds('मेरा ईमेल riad एट gmail डॉट com है')).toEqual(['email: riad एट gmail डॉट com'])
+  })
 })

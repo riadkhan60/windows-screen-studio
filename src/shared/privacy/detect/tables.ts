@@ -472,7 +472,10 @@ export const LANGUAGE_REGION: Readonly<Record<string, string>> = Object.freeze({
 
 /* ---------- speech (§7.2) ---------- */
 
-/** Words that say one digit or one number, in English, Bangla (and English digits in Bangla script), Spanish and Hindi. */
+/**
+ * Words that say one digit or one number, in English, Bangla (and English digits in Bangla script), Spanish and Hindi (and
+ * English digits in Devanagari, as a Hindi transcript writes digits said in English: "नाइन एट सेवन …").
+ */
 export const SAID_DIGITS: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(
     (
@@ -482,7 +485,8 @@ export const SAID_DIGITS: Readonly<Record<string, string>> = Object.freeze(
         ['শূন্য', '0'], ['এক', '1'], ['দুই', '2'], ['দু', '2'], ['তিন', '3'], ['চার', '4'], ['পাঁচ', '5'], ['ছয়', '6'], ['ছ', '6'], ['সাত', '7'], ['আট', '8'], ['নয়', '9'],
         ['জিরো', '0'], ['ওয়ান', '1'], ['টু', '2'], ['থ্রি', '3'], ['ফোর', '4'], ['ফাইভ', '5'], ['সিক্স', '6'], ['সেভেন', '7'], ['এইট', '8'], ['নাইন', '9'],
         ['cero', '0'], ['uno', '1'], ['una', '1'], ['dos', '2'], ['tres', '3'], ['cuatro', '4'], ['cinco', '5'], ['seis', '6'], ['siete', '7'], ['ocho', '8'], ['nueve', '9'],
-        ['शून्य', '0'], ['एक', '1'], ['दो', '2'], ['तीन', '3'], ['चार', '4'], ['पांच', '5'], ['पाँच', '5'], ['छह', '6'], ['छः', '6'], ['सात', '7'], ['आठ', '8'], ['नौ', '9']
+        ['शून्य', '0'], ['एक', '1'], ['दो', '2'], ['तीन', '3'], ['चार', '4'], ['पांच', '5'], ['पाँच', '5'], ['छह', '6'], ['छः', '6'], ['सात', '7'], ['आठ', '8'], ['नौ', '9'],
+        ['ज़ीरो', '0'], ['जीरो', '0'], ['वन', '1'], ['टू', '2'], ['थ्री', '3'], ['फोर', '4'], ['फ़ोर', '4'], ['फाइव', '5'], ['फ़ाइव', '5'], ['सिक्स', '6'], ['सेवन', '7'], ['एट', '8'], ['एइट', '8'], ['नाइन', '9']
       ] as const
     ).map(([w, d]) => [w.normalize('NFC'), d])
   )
