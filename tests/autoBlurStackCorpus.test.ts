@@ -509,6 +509,17 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
       }
   })
 
+  it("check-r1: toasts whose box falls outside 12-30% of the frame's width at their display setup are found by their width in pixels, a Windows toast's from 100% to 200%: a lone toast and a pushed stack at 4K and 3840x1080 at 100%, 1080p at 175%, 1440p at 200%", () => {
+    const setups: [Size, number][] = [[{ width: 3840, height: 2160 }, 1], [{ width: 3840, height: 1080 }, 1], [HD, 1.75], [QHD, 2]]
+    for (const [size, s] of setups) {
+      const gs = geoOf(size, s)
+      const lone = run({ size, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
+      expect(lone.bad, `a lone toast, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+      const stack = run({ size, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
+      expect(stack.bad, `a pushed stack, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+    }
+  })
+
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {
     const c = realLook('a1')
     expect(findNotices(c.look, screen(c.fps))).toEqual([])

@@ -2765,7 +2765,9 @@ kind's checkbox is hidden for them (§2.5). A **notice** is a changed region tha
 
 - appears in one analysed frame from still surroundings, rectangular (its changed tiles fill 80% or
   more of its box);
-- is 12-30% of the frame's width and 5-35% of its height;
+- is 12-30% of the frame's width, or 352-840 px wide (a Windows toast is 364 px wide at 100% display
+  scale and 728 px at 200%, its box rounded out to tiles: narrower than 12% on frames 3840 px wide or
+  more at 100%, wider than 30% at 1080p from 175% and at 1440p at 200%), and 5-35% of its height;
 - has its right edge within 3% of the frame's right edge, and its top within 15% of the top or its
   bottom within 15% of the bottom (Windows' and browsers' notification corners);
 - is still inside (no moves, fewer than 10% of its tiles change per second) while it shows;
@@ -2872,6 +2874,10 @@ or, when a change with the page hides its appearance, not found. Notices are fou
 appear from still surroundings, so a first toast or a push the page hides, and a lone toast clicked open
 (one region with the page as it goes), are not found. A lone toast replaced in its slot at once by a newer
 one of its app ends its notice there (a going is never an appearance), and the newer one goes uncovered.
+On a frame 5120 px wide at 100% a toast (104 px) is less than two tiles (64 px each) high, and its move a
+slot up reaches one tile beyond its box, less than half the three rows the box spans: no push is found,
+and a pushed stack goes uncovered after its first toast's notice. Toasts wider than 840 px (more than 200%
+display scale) are no notice.
 
 **What is covered with no toast.** Two things look as a toast does. A window closing at once over a video
 that played in the corner, within 30 s of the recording's end, is a box appearing at once and staying

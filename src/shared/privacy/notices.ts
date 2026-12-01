@@ -21,6 +21,8 @@ const FILL = 0.8
 /** Width and height as shares of the frame. */
 const WIDTH = [0.12, 0.3]
 const HEIGHT = [0.05, 0.35]
+/** Or as wide as a Windows toast (364 px at 100% display scale) from 100% to 200%, its box rounded out to tiles. */
+const TOAST_PX = [352, 840]
 /** Its right edge this near the frame's right edge; its top or bottom this near the frame's. */
 const RIGHT_EDGE = 0.03
 const TOP_BOTTOM = 0.15
@@ -56,9 +58,9 @@ interface TileBox {
 /**
  * The notifications of a recording (§6.13): each changed region that appears in one analysed frame
  * from still surroundings (its tiles filling 80% or more of its box), is 12-30% of the frame's width
- * and 5-35% of its height, sits within 3% of the right edge and 15% of the top or bottom, stays still
- * (no moves, under 10% of its tiles changing a second) and goes 2-30 s later or at the recording's
- * end. Each is covered for its whole life from the frame it starts sliding in; the union of a stack
+ * or as wide as a Windows toast at 100-200% display scale (352-840 px) and 5-35% of its height, sits
+ * within 3% of the right edge and 15% of the top or bottom, stays still (no moves, under 10% of its
+ * tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its whole life from the frame it starts sliding in; the union of a stack
  * is covered while two or more show. Nothing for an imported video or an area or window recording.
  */
 export function findNotices(look: LookData, project: Pick<Project, 'capture' | 'source'>): Notice[] {
@@ -99,7 +101,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const nearRight = W - (b[0] + b[2]) <= RIGHT_EDGE * W
     const nearTop = b[1] <= TOP_BOTTOM * H
     const nearBottom = H - (b[1] + b[3]) <= TOP_BOTTOM * H
-    return w >= WIDTH[0] && w <= WIDTH[1] && h >= HEIGHT[0] && h <= HEIGHT[1] && nearRight && (nearTop || nearBottom)
+    const wide = (w >= WIDTH[0] || b[2] >= TOAST_PX[0]) && (w <= WIDTH[1] || b[2] <= TOAST_PX[1])
+    return wide && h >= HEIGHT[0] && h <= HEIGHT[1] && nearRight && (nearTop || nearBottom)
   }
   const moved = (i: number, b: Box): boolean => frames[i].moves.some((m) => (m.dx || m.dy) && m.box[0] < b[0] + b[2] && b[0] < m.box[0] + m.box[2] && m.box[1] < b[1] + b[3] && b[1] < m.box[1] + m.box[3])
 
