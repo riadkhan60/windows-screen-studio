@@ -3046,9 +3046,15 @@ just made (decision 11).
   `said.ts`). A run's **edges** are its ends; its breaks, where a sentence or a clause ends (`.`, `!`,
   `?`, `।`, `…`, `,`, `;` or `:` on the word before a number or on a filler after it) or a new caption
   starts between two of its numbers; a filler said between two of its numbers; a place where a number
-  written in digits meets one said in words; and where a number said two or more times in a row starts and
-  ends (each saying 4 to 20 digits, the later ones whole copies of the first, looked for from every other
-  edge and from one token in). Every stretch of the run between two edges, of up to 20 digits, that passes
+  written in digits meets one said in words; a place where a number of one or two digits meets one of three
+  or more ("the code is 4829 2 more steps", "my PIN is 2947 10 minutes later", "the code for step 2 4829": a
+  number's groups are of three or four digits, so the short one may be the next or the last phrase's; check
+  round 2 after the rebuild: with no edge there the whole run fit no rule, and 5 codes, cards and phones
+  written so were heard with every typed copy readable; the one false hit it adds on the speech corpus is
+  "the code listens on port 8080 3 times", as "the code listens on port 8080" is one at every version); and
+  where a number said two or more times in a row starts and ends (each saying 4 to 20 digits, the later ones
+  whole copies of the first, looked for from every other edge and from one token in). Every stretch of the
+  run between two edges, of up to 20 digits, that passes
   a rule of the table below is a **reading**; a reading of a kind that is off is none. Readings that
   overlap or meet are **one hit**, from the first word of the first to the last word of the last, with its
   best reading's kind and score (the higher score, then the longer) and its digits as its group.

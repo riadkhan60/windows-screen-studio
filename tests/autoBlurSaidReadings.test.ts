@@ -78,6 +78,25 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(sayingsOf({ tokens: [...long, ...long] })).toEqual([])
   })
 
+  it('a number of one or two digits right beside one of three or more, with no mark between, is an edge of the readings: a code, card or phone written in digits with a count after it, or a step number before it, is found and masked (found by check round 2 after the rebuild: with no edge the whole run fit no shape, so nothing was bleeped or masked)', () => {
+    for (const [words, want, typed] of [
+      ['my PIN is 2947 10 minutes later I got a text', 'code: 2947', ['PIN 2947']],
+      ['the code is 4829 2 more steps', 'code: 4829', ['Code 4829']],
+      ['your code is 482913 2 more tries', 'code: 482913', ['Code 482913', 'Code 482 913']],
+      ['your code is 482 913 2 more tries', 'code: 482 913', ['Code 482913', 'Code 482 913']],
+      ['pay with 4917 6123 4567 8904 1 more thing', 'card: 4917 6123 4567 8904', ['Card 4917 6123 4567 8904', 'Card 4917612345678904']],
+      ['the verification code is 5521 3 attempts left', 'code: 5521', ['Code 5521']],
+      ['the code for step 2 4829 then press enter', 'code: 4829', ['Code 4829']],
+      ['my PIN is four-eight-two-nine two more steps', 'code: four-eight-two-nine', ['PIN 4829']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    // Two numbers of three or more digits are no such place, nor two short ones: ports and a count written in digits stay
+    // whole, as does a number with no code word.
+    for (const none of ['the code uses ports 8080 8443 9090 for this', 'Run the code. It prints 1 2 3 4 5 6 7 8 9 10 and stops', 'we shipped 4500 2 days ago']) expect(kinds(none), none).toEqual([])
+  })
+
   it('only two conditions read what a break is, and only to keep false hits out: no stretch is cut out of a list of numbers written in digits, and a number word alone beyond a break beside digits never joins pairs that a comma parts', () => {
     for (const none of ['the colour code is 255, 128, 0', 'the code style is rgb 100, 200, 15', 'the code is 48, 29, 13. Two more tries.', 'Your code, step two: 25, 48, 91']) expect(kinds(none), none).toEqual([])
     // Pairs no comma parts, or that stops and ellipses part, take a number word beyond a break like any reading.

@@ -291,14 +291,19 @@ export function sayingsOf(r: Pick<DigitRun, 'tokens'>, from: readonly number[] =
 
 /**
  * The edges of a run's readings (§7.2): its ends, its breaks, every place where a filler is said between two of its
- * numbers ("4829 um 13") or a number written in digits meets one said in words ("2947 ten minutes later"), and where a
- * number said again starts and ends (sayingsOf, from any of those places or one token in, as the run's first number may
- * be the last phrase's: "step two four eight two nine four eight two nine"). The words cannot tell whether the run says
- * one number across such a place or more than one, so every stretch between two edges is a reading the rules try.
+ * numbers ("4829 um 13"), a number written in digits meets one said in words ("2947 ten minutes later") or a number of
+ * one or two digits meets one of three or more ("4829 2 more steps", "step 2 4829", "four-eight-two-nine two more
+ * steps": a number's groups are of three or four digits, so the short one may be the next or the last phrase's), and
+ * where a number said again starts and ends (sayingsOf, from any of those places or one token in, as the run's first
+ * number may be the last phrase's: "step two four eight two nine four eight two nine"). The words cannot tell whether
+ * the run says one number across such a place or more than one, so every stretch between two edges is a reading the
+ * rules try.
  */
 export function edgesOf(r: Pick<DigitRun, 'tokens' | 'spans' | 'spelled' | 'breaks'>): number[] {
   const n = r.tokens.length
-  const places = r.tokens.flatMap((_t, k) => (k > 0 && (r.spelled[k - 1] !== r.spelled[k] || r.spans[k][0] > r.spans[k - 1][1] + 1) ? [k] : []))
+  /** Two numbers, one of one or two digits and the other of three or more. */
+  const shortBesideLong = (k: number): boolean => Math.min(r.tokens[k - 1].length, r.tokens[k].length) <= 2 && Math.max(r.tokens[k - 1].length, r.tokens[k].length) >= 3
+  const places = r.tokens.flatMap((_t, k) => (k > 0 && (r.spelled[k - 1] !== r.spelled[k] || r.spans[k][0] > r.spans[k - 1][1] + 1 || shortBesideLong(k)) ? [k] : []))
   const edges = [0, ...r.breaks, ...places, n]
   return [...new Set([...edges, ...sayingsOf(r, [...edges, 1])])].sort((a, b) => a - b)
 }
