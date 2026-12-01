@@ -3181,21 +3181,24 @@ just made (decision 11).
   table read row by row, counting to fifty, a times table) there is no hit (47 hits and 737 words bleeped
   before, 49 and 698 at `1907446`), and on 300 random lists of 40 numbers 6 hits of 81 words, the longest
   16 words (279 hits of 4,694 words before, the longest 51; 294 of 4,290 at `1907446`, the longest 19).
-  On the speech corpus (`rethink/speech-corpus`, 8,931 vectors with the 525 of check round 1 and the 71 of
-  check round 2 after the rebuild, 1 December 2026) 764 vectors leak, 1,501 secret words are heard and 868
-  typed copies stay readable (813, 1,666 and 1,055 before check round 2's fixes; 3,540, 4,447 and 9,563 at
-  `1907446`; 211 of the 764 where a limit is stated); the neighbouring number words bleeped that the words
-  cannot tell from a digit are 4,307 (3,332 at `1907446`), at most 6 in one vector; words that must not be
-  bleeped are 58 (758 at `1907446`): 57 are reached by false hits the rules made at `1907446` too (lists,
-  times and years said in words that the code or phone rule takes for a code lose their last number too,
-  and the score "48-29" said after a code word), and one by the false hit the edge beside a short number
-  adds ("the code listens on port 8080 3 times"); the hard false hits are 17 (16 before check round 2's
-  fixes, 72 at `1907446`). Flown's docs read as speech give 9 hits (one of the 10 before was a decimal
-  after "code"); read the same way, the README and changelog files of the installed packages
-  (`node_modules`, 514 files, 437,298 words) give 107 (96 before check round 3's fixes, whose 11 more are the
-  value of `password:` in code samples, which a colon now leads to; 97 before that: three decimals are no codes
-  now, and two second sayings of numbers already taken for codes are hits), and read one file a recording 162
-  (176 at `1907446`, 151 before check round 3's fixes, 191 before check round 2's).
+  On the speech corpus (`rethink/speech-corpus`, 9,015 vectors with the 525 of check round 1, the 71 of
+  check round 2 and the 84 of check round 3 after the rebuild, 1 December 2026) 768 vectors leak, 1,565
+  secret words are heard and 884 typed copies stay readable (806, 1,625 and 998 before check round 3's
+  fixes; 858, 1,793 and 1,190 before check round 2's; 3,592, 4,592 and 9,722 at `1907446`; 215 of the 768
+  where a limit is stated, 4 of them the cards above written with no mark); the neighbouring number words
+  bleeped that the words cannot tell from a digit are 4,518 (3,498 at `1907446`), at most 6 in one vector
+  but in check round 3's six lists of single digits read with commas, which give 199 of them, up to 74 in
+  one list of 100 (157 and 57 at `1907446`); words that must not be bleeped are 58 (758 at `1907446`): 57
+  are reached by false hits the rules made at `1907446` too (lists, times and years said in words that the
+  code or phone rule takes for a code lose their last number too, and the score "48-29" said after a code
+  word), and one by the false hit the edge beside a short number adds ("the code listens on port 8080 3
+  times"); the hard false hits are 17 (16 before check round 2's fixes, 72 at `1907446`). Flown's docs
+  read as speech give 9 hits (one of the 10 before was a decimal after "code"); read the same way, the
+  README and changelog files of the installed packages (`node_modules`, 514 files, 437,298 words) give 107
+  (96 before check round 3's fixes, whose 11 more are the value of `password:` in code samples, which a
+  colon now leads to; 97 before that: three decimals are no codes now, and two second sayings of numbers
+  already taken for codes are hits), and read one file a recording 162 (176 at `1907446`, 151 before check
+  round 3's fixes, 191 before check round 2's).
 - **What the earlier rules got wrong**: they kept one reading per number and sorted every break into a
   "strong" one, which parts two numbers, or a pause inside one, by what was written around it (a sentence
   end before speech going on, an ellipsis before a capital, stops between digits said one by one, a new
@@ -3310,10 +3313,11 @@ caption and every run were read again (check round 1 after the rebuild):
   "Twenty twenty-four was the year." gives no `2024`). Where a hit reaches a number said right after the
   secret with no word between, that number is a stretch of the hit's run and a form: "Call me at 213 373
   4253. Twenty twenty-four was a good year." bleeps the year with the phone (a reading of the phone rule)
-  and masks "Released in 2024". On the speech corpus 4 of its 8,931 vectors mask a safe text (2 at
+  and masks "Released in 2024". On the speech corpus 4 of its 9,015 vectors mask a safe text (2 at
   `1907446`): this one, a code read in "two zero two four", the false hit on two years said in pairs, and
-  a vector whose secret is 2024; 868 typed copies stay unmasked against 9,563 at `1907446` (1,055 before
-  check round 2's fixes, none of them in that round's family now).
+  a vector whose secret is 2024; 884 typed copies stay unmasked against 9,722 at `1907446` (998 before
+  check round 3's fixes, 1,190 before check round 2's; none of them in check round 2's family now, and in
+  check round 3's only the 16 of the 4 cards written with no mark, a limit §7.2 states).
 - For emails said aloud, the address as written (`name@domain.tld`), its name written as its domain is: "dot" as `.`,
   "underscore" as `_`, "dash" or "hyphen" as `-`, and a top-level domain said in Bangla script in Latin letters (কম as
   `com`), so "jane dot doe at example dot com" gives `jane.doe@example.com` (check round 3 after the rebuild: the name's
