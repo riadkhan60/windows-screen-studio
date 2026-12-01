@@ -103,8 +103,12 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
   }
   const moved = (i: number, b: Box): boolean => frames[i].moves.some((m) => (m.dx || m.dy) && m.box[0] < b[0] + b[2] && b[0] < m.box[0] + m.box[2] && m.box[1] < b[1] + b[3] && b[1] < m.box[1] + m.box[3])
 
-  /** The first source frame a change seen at analysed frame `i` can show in: the one after the analysed frame before. */
-  const firstShown = (i: number): number => (i > 0 ? Math.min(frames[i].t, frames[i - 1].t + 1 / fps) : frames[i].t)
+  /**
+   * Where a cover of a change seen at analysed frame `i` starts: the first source frame it can show in (the one after the
+   * analysed frame before), a microsecond before it when that frame was not analysed (its time is worked out, and the look
+   * data's times are rounded).
+   */
+  const startOf = (i: number): number => (i > 0 && frames[i - 1].t + 1 / fps < frames[i].t - 1e-6 ? frames[i - 1].t + 1 / fps - 1e-6 : frames[i].t)
   /** The regions of frame `k` overlapping `b`, as tile boxes. */
   const touching = (k: number, b: TileBox): TileBox[] => regionsAt(look, k).map(toTiles).filter((g) => g.c0 <= b.c1 && b.c0 <= g.c1 && g.r0 <= b.r1 && b.r0 <= g.r1)
   const joined = (a: TileBox, b: TileBox): TileBox => ({ c0: Math.min(a.c0, b.c0), r0: Math.min(a.r0, b.r0), c1: Math.max(a.c1, b.c1), r1: Math.max(a.r1, b.r1) })
@@ -507,8 +511,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         if (life.until - frames[i].t < LIFE[0]) continue
         for (let k2 = i; k2 < j; k2++) used.add(`${k2}:${box.c0}:${box.r0}`)
         for (const s of slid) used.add(s)
-        found.push({ start: firstShown(i), end: firstShown(gone), box: px, stacked: false })
-        found.push({ start: firstShown(gone), end: life.until, box: boxOf(life.box), stacked: false })
+        found.push({ start: startOf(i), end: startOf(gone), box: px, stacked: false })
+        found.push({ start: startOf(gone), end: life.until, box: boxOf(life.box), stacked: false })
         continue
       }
       // Sliding out: the frames of half a second after it starts going. Its going is never an appearance.
@@ -520,7 +524,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (life < LIFE[0] || life > LIFE[1]) continue
       for (let k = i; k < j; k++) used.add(`${k}:${box.c0}:${box.r0}`)
       for (const s of slid) used.add(s)
-      found.push({ start: firstShown(i), end: until, box: px, stacked: false })
+      found.push({ start: startOf(i), end: until, box: px, stacked: false })
     }
   }
   found.sort((a, b) => a.start - b.start)
