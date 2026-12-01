@@ -341,7 +341,7 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     expect(formsOf('pay with 4917 6123 4567 eight nine zero || four').forms!.digits).toContain('4917612345678904')
   })
 
-  it('a number a new caption, full stops between its digits said one by one, or ellipses split is found whole when the speech goes on in words after it, as it usually does, and its typed copies are masked; a number word after a sentence end written in the captions is bleeped with it too, as the words cannot tell it from a last digit (found by a check: a new caption, or the last of those stops, then parted it, and its last digits were neither bleeped nor masked)', () => {
+  it('a number a new caption, full stops between its digits said one by one, or ellipses split is found whole, its last digits too, whatever is said after it, and its typed copies are masked; a number word after a sentence end written in the captions is bleeped with it too, as the words cannot tell it from a last digit (found by a check: a new caption, or the last of those stops, then parted it, and its last digits were neither bleeped nor masked)', () => {
     const vectors: { words: string; expect: string[] }[] = [
       // A new caption cut the number (its 12 words, or a 0.7 s pause) and the speech goes on after it.
       { words: 'my PIN is four eight two nine one || three and then I press enter', expect: ['code: four eight two nine one three'] },
@@ -544,7 +544,7 @@ describe('auto-blur §7.2-7.3: runs across sentence ends, codes in pairs, and th
     }
   })
 
-  it('a code dictated digit by digit with ellipses stays whole when its last stop is a full stop or an ellipsis before a capital and the speech goes on: every digit is bleeped and masked in the captions, and its typed copies are masked (found by a check: only stops written as a sentence end counted toward the series, so an ellipsis dictation lost its last digits, heard in every export)', () => {
+  it('a code dictated digit by digit with ellipses stays whole whatever its last stop is (a full stop, or an ellipsis before a capital) and whatever is said after it: every digit is bleeped and masked in the captions, and its typed copies are masked (found by a check: only stops written as a sentence end counted toward the series, so an ellipsis dictation lost its last digits, heard in every export)', () => {
     for (const [words, hit, last, typed] of [
       ['the code is four... eight... two... nine... one... Three and then press enter', 'code: four... eight... two... nine... one... Three', 'Three', 'Code 482913'],
       ['the code is four… eight… two… nine… one… Three, then tap verify', 'code: four… eight… two… nine… one… Three,', 'Three,', 'Code 482913'],
