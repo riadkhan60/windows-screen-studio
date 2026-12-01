@@ -50,6 +50,10 @@ const WIDEN_ESTIMATED = 0.15
 const MERGE_GAP = 1.0
 /** A word that ends in an ellipsis: a pause (Whisper writes one for a hesitation), never a sentence's end. */
 const ELLIPSIS = /(?:\.\.\.|…)["'”’»)\]]*$/u
+/** A colon or an equals sign written at a word's end ("account:", "password="), which says a value follows as "is" does. */
+const IS_MARK = /[:=]["'”’»)\]]*$/u
+/** A word that is only a colon or an equals sign ("the code : 48 29", "my password = 4829"): "is" too. */
+const IS_SIGN = /^[:=]+$/u
 
 /**
  * Two pairs or more ("forty eight twenty nine", "25 48 91"; four are also four numbers of one or two digits, a code's
@@ -139,8 +143,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    * ellipsis is a pause, not its end), past fillers, adverbs and articles and the word for "number" ("my PIN is …",
    * "code: …", "the code is, um, …", "the code is now …", "el código es el …", "আমার পিন নম্বর হলো …"); with an `is`
    * between, a phrase of at most three words may come before it that starts with a pronoun, a preposition or a modal
-   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …"). How far back the code
-   * word is said is bounded by the label context, which the code rule needs it in.
+   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …"). A colon or an equals
+   * sign says "is" too, written as a word of its own or on the phrase's last word ("the PIN for this account: …"). How
+   * far back the code word is said is bounded by the label context, which the code rule needs it in.
    */
   const codeRightBefore = (first: number): boolean => {
     let afterIs = false
@@ -151,9 +156,10 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
       if (SENTENCE_STOP.test(text) && !ELLIPSIS.test(text)) return false
       if (SAID_LABELS.code.test(text)) return !phrase || SAID_CODE_PHRASE.has(lead)
       const w = saidWord(text)
-      if (SAID_IS.has(w)) afterIs = true
+      if (SAID_IS.has(w) || IS_SIGN.test(text)) afterIs = true
       else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || SAID_BEFORE_VALUE.has(w)) continue
-      else if (afterIs && phrase < 3) {
+      else if ((afterIs || IS_MARK.test(text)) && phrase < 3) {
+        afterIs = true
         phrase++
         lead = w
       } else return false
@@ -320,11 +326,14 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     })
   }
   // A password said after its word: "the password is hunter two", then up to 6 words, to a pause over 1 s or the sentence's end.
+  // A colon or an equals sign on the password word, or as a word of its own after it, is its "is" ("the password: …").
+  const saysIs = (k: number): boolean => k < words.length && (SAID_IS.has(bare[k]) || IS_SIGN.test(words[k].text.trim()))
   for (let i = 0; i < words.length; i++) {
-    if (!SAID_LABELS.password.test(words[i].text.normalize('NFC'))) continue
+    const text = words[i].text.normalize('NFC').trim()
+    if (!SAID_LABELS.password.test(text)) continue
     let j = i + 1
-    if (j >= words.length || !SAID_IS.has(bare[j])) continue
-    while (j < words.length && SAID_IS.has(bare[j])) j++
+    if (j >= words.length || !(saysIs(j) || IS_MARK.test(text))) continue
+    while (saysIs(j)) j++
     if (j >= words.length) continue
     let k = j
     while (k + 1 < words.length && k - j < 5 && words[k + 1].start - words[k].end <= PASSWORD_PAUSE && !SENTENCE_END.test(words[k].text)) k++

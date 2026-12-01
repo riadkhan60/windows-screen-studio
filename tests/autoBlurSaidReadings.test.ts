@@ -806,4 +806,26 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     // एट is "at" in an address said aloud, as it was.
     expect(kinds('मेरा ईमेल riad एट gmail डॉट com है')).toEqual(['email: riad एट gmail डॉट com'])
   })
+
+  it('a colon or an equals sign written on a word, or as a word of its own, says a value follows as "is" does: after a code\'s phrase, the word it is written on being the phrase\'s last, and after a password word; a noun the code word qualifies still parts the pairs, and a password word followed by any other word is none (found by check round 3 after the rebuild: every word was compared without its punctuation, so ":" and "=" in the tables never matched and "the PIN for this account: 48 29" was heard)', () => {
+    for (const [words, want, typed, masked] of [
+      ['the PIN for this account: 48 29', 'code: 48 29', 'PIN 4829', 'PIN ••••'],
+      ['the code you need: forty eight twenty nine', 'code: forty eight twenty nine', 'Code 4829', 'Code ••••'],
+      ['the PIN for this account = 48 29', 'code: 48 29', 'PIN 4829', 'PIN ••••'],
+      ['el código de verificación: 48 29', 'code: 48 29', 'Código 4829', 'Código ••••'],
+      ['my PIN, um: 48 29', 'code: 48 29', 'PIN 4829', 'PIN ••••'],
+      ['the password: hunter two', 'password: hunter two', 'Password hunter two', 'Password •••••• •••'],
+      ['the password = hunter two', 'password: hunter two', 'Password hunter two', 'Password •••••• •••']
+    ]) {
+      expect(kinds(words), words).toEqual([want])
+      expect(found(words).mask(typed), words).toBe(masked)
+    }
+    expect(kinds('"password": "hunter2" and the user')).toEqual(['password: "hunter2" and the user'])
+    expect(kinds('my password = 4829')).toEqual(['password: 4829'])
+    expect(kinds('the wifi password: 4829 1357. Write it down')).toEqual(['password: 4829 1357.'])
+    // A noun the code word qualifies parts the pairs from it, colon or not; a password word needs its "is" or its sign.
+    expect(kinds('the code review: 48 29 comments')).toEqual([])
+    expect(kinds('the password field: shown as dots')).toEqual([])
+    expect(kinds('a password manager = safer logins')).toEqual([])
+  })
 })

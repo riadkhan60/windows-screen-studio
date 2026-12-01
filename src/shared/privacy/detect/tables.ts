@@ -521,9 +521,11 @@ export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'pa
 /**
  * Words after a password word, or between a code's word and its value, that say its value follows: "is", "was" and "be"
  * and their translations (Bangla হলো, হল, হচ্ছে, ছিল, হবে; Spanish es, era, fue, ser, será; Hindi है, था, थी, होगा, होगी).
+ * Words are compared without their punctuation (saidWord), so a colon or an equals sign, which says the same, is read
+ * from the word as written (said.ts).
  */
 export const SAID_IS: ReadonlySet<string> = new Set(
-  ['is', 'was', 'be', '=', ':', 'হলো', 'হল', 'হচ্ছে', 'ছিল', 'হবে', 'es', 'era', 'fue', 'ser', 'será', 'है', 'था', 'थी', 'होगा', 'होगी', 'its', "it's"].map((w) => w.normalize('NFC'))
+  ['is', 'was', 'be', 'হলো', 'হল', 'হচ্ছে', 'ছিল', 'হবে', 'es', 'era', 'fue', 'ser', 'será', 'है', 'था', 'थी', 'होगा', 'होगी', 'its', "it's"].map((w) => w.normalize('NFC'))
 )
 /** The word for "number" in each language the spoken rules read, said between a code's word and its value ("my PIN number is 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯"). */
 export const SAID_NUMBER: ReadonlySet<string> = new Set(['number', 'নম্বর', 'নাম্বার', 'नंबर', 'número'].map((w) => w.normalize('NFC')))
