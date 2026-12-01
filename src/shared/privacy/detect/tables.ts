@@ -489,8 +489,6 @@ export const SAID_DIGITS: Readonly<Record<string, string>> = Object.freeze(
 )
 /** English tens: a tens word alone is x0; with a ones word after it ("twenty five") one number. */
 export const SAID_TENS: Readonly<Record<string, string>> = Object.freeze({ twenty: '2', thirty: '3', forty: '4', fifty: '5', sixty: '6', seventy: '7', eighty: '8', ninety: '9' })
-/** "twenty-five" written as one token. */
-export const SAID_TENS_HYPHEN = /^(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)$/
 /** `double five`, `triple one`. */
 export const SAID_REPEAT: Readonly<Record<string, number>> = Object.freeze(
   Object.fromEntries((
@@ -505,6 +503,8 @@ export const ZERO_INSIDE_ONLY: ReadonlySet<string> = new Set(['oh', 'o'])
 export const VERSION_TOKEN = /^\d{1,6}\.\d{1,6}\.\d/
 /** A digit token with dashes or dots between groups ("4111-1111", "4111."). */
 export const DIGIT_TOKEN = /^\d{1,30}(?:[-.]\d{1,30}){0,8}[.,]?$/
+/** A date written as one token, year, month and day ("2021-05-05"): a date, never a code. */
+export const SAID_DATE = /^(?:19|20)\d\d-[01]\d-[0-3]\d$/
 
 /** Label words said before a run (the 12 words or 10 s before it), per kind. */
 export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'password', RegExp>> = Object.freeze({
@@ -514,21 +514,28 @@ export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'pa
   id: /\b(?:social security|ssn|account|routing|passport|licen[cs]e|national insurance|aadhaar|nid)\b|অ্যাকাউন্ট|হিসাব|পাসপোর্ট|এনআইডি|cuenta|खाता|आधार/iu,
   password: /\b(?:password|passphrase|passcode)\b|পাসওয়ার্ড|পাসওয়ার্ড|contraseña|पासवर्ड/iu
 })
-/** Words after a password word that say its value follows. */
-export const SAID_IS: ReadonlySet<string> = new Set(['is', 'was', 'be', '=', ':', 'হলো', 'হল', 'হচ্ছে', 'es', 'है', 'its', "it's"].map((w) => w.normalize('NFC')))
+/**
+ * Words after a password word, or between a code's word and its value, that say its value follows: "is", "was" and "be"
+ * and their translations (Bangla হলো, হল, হচ্ছে, ছিল, হবে; Spanish es, era, fue, ser, será; Hindi है, था, थी, होगा, होगी).
+ */
+export const SAID_IS: ReadonlySet<string> = new Set(
+  ['is', 'was', 'be', '=', ':', 'হলো', 'হল', 'হচ্ছে', 'ছিল', 'হবে', 'es', 'era', 'fue', 'ser', 'será', 'है', 'था', 'थी', 'होगा', 'होगी', 'its', "it's"].map((w) => w.normalize('NFC'))
+)
 /** The word for "number" in each language the spoken rules read, said between a code's word and its value ("my PIN number is 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯"). */
 export const SAID_NUMBER: ReadonlySet<string> = new Set(['number', 'নম্বর', 'নাম্বার', 'नंबर', 'número'].map((w) => w.normalize('NFC')))
 /**
  * Words that may start a phrase of at most three words between a code's word and the `is` before its value: a pronoun,
- * a preposition, or a modal before `be` (every English modal, and "has to", "needs to", "is going to"), so the code's
- * word still heads what the value is of ("the code you need is 48 29", "the PIN for this account is 48 29", "el código de
- * verificación es 48 29", "the code must be 48 29", "your PIN could be 48 29", "the code has to be 48 29"); never a noun
- * it qualifies ("the code review is …").
+ * a preposition, or a modal before `be` (every English modal, and "has to", "needs to", "is going to"; Spanish debe,
+ * debería, puede, podría, "tiene que", "va a" before ser), so the code's word still heads what the value is of ("the
+ * code you need is 48 29", "the PIN for this account is 48 29", "el código de verificación es 48 29", "the code must be
+ * 48 29", "your PIN could be 48 29", "the code has to be 48 29", "el código debe ser 48 29"); never a noun it qualifies
+ * ("the code review is …").
  */
 export const SAID_CODE_PHRASE: ReadonlySet<string> = new Set(
-  ['you', "you'll", 'you’ll', "you've", 'you’ve', 'we', "we'll", 'we’ll', "we've", 'we’ve', 'i', "i'll", 'i’ll', "i've", 'i’ve', 'they', "they'll", 'they’ll', 'that', 'which', 'for', 'of', 'on', 'to', 'from', 'de', 'del', 'para', 'que', 'will', 'would', 'should', 'must', 'can', 'could', 'may', 'might', 'shall', 'has', 'needs', 'going'].map((w) =>
-    w.normalize('NFC')
-  )
+  [
+    'you', "you'll", 'you’ll', "you've", 'you’ve', 'we', "we'll", 'we’ll', "we've", 'we’ve', 'i', "i'll", 'i’ll', "i've", 'i’ve', 'they', "they'll", 'they’ll', 'that', 'which', 'for', 'of', 'on', 'to', 'from', 'de', 'del', 'para', 'que',
+    'will', 'would', 'should', 'must', 'can', 'could', 'may', 'might', 'shall', 'has', 'needs', 'going', 'debe', 'debería', 'puede', 'podría', 'tiene', 'va'
+  ].map((w) => w.normalize('NFC'))
 )
 /** Words said between the `is` before a code's value and the value ("the code is now 48 29", "el código es el 48 29"). */
 export const SAID_BEFORE_VALUE: ReadonlySet<string> = new Set(['now', 'just', 'still', 'also', 'again', 'el', 'la'].map((w) => w.normalize('NFC')))
@@ -563,7 +570,7 @@ export function everyPattern(): { name: string; pattern: RegExp }[] {
     NOT_A_KEY_VALUE, OTP_SECRET, KEY_LABEL_BOX, PASSWORD_LABEL_BOX, CVV_LABEL_LINE, CVV_AFTER, CVV_VALUE_LINE, PRODUCT_KEY, LICENCE_VALUE, PLACEHOLDER_PAYLOAD, PEM_END, JWT_HEAD, SPACED_KEY,
     TOKEN_AT_END, TOKEN_AT_START, SHORT_TAIL, PLAIN_WORD, SECRET_PARAM, PARAM_PLACEHOLDER, ISO_DATE, CLI_SECRET_FLAG, P_FLAG_COMMANDS, FLAG_NOT_SECRET, P_FLAG, ASSIGNMENT, NAME_WORD, NAME_LIKE, QR_SECRET,
     QR_PERSONAL, WIFI_PASSWORD, STREET, STREET_FIRST, BLOCK_ADDRESS, POSTCODE, PASSWORD_DOTS, RANDOM_STRING, PHONE_CANDIDATE, PHONE_NOT, DECIMAL, NOT_PHONE_LINE, CARD_CANDIDATE, IBAN_CANDIDATE, SSN, NINO, ID_VALUE,
-    SAID_TENS_HYPHEN, VERSION_TOKEN, DIGIT_TOKEN, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
+    VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
   }
   for (const [name, p] of Object.entries(own)) if (p instanceof RegExp) out.push({ name, pattern: p })
   for (const [k, p] of Object.entries(LABELS)) out.push({ name: `LABELS.${k}`, pattern: p })

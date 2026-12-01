@@ -30,25 +30,14 @@ function digitOf(ch: string): number {
 /** A word without the punctuation and symbols around it, NFC (vowel signs and the nukta kept). */
 const bare = (w: string): string => w.normalize('NFC').replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, '')
 
-/** The usual written groupings of a digit string: 4-4-4-4, 3-3-4, 3-2-4 (and the string alone), spaced and dashed. */
+/**
+ * A digit string with its grouping in fours (and the string alone), spaced and dashed. maskPrivate compares the digits
+ * only, so a typed copy in any grouping is masked; the fours are the form a card is written in.
+ */
 function groupings(digits: string): string[] {
-  const out = new Set<string>([digits])
-  const group = (sizes: number[]): void => {
-    if (sizes.reduce((s, n) => s + n, 0) !== digits.length) return
-    const parts: string[] = []
-    let at = 0
-    for (const n of sizes) {
-      parts.push(digits.slice(at, at + n))
-      at += n
-    }
-    out.add(parts.join(' '))
-    out.add(parts.join('-'))
-  }
-  if (digits.length % 4 === 0) group(Array.from({ length: digits.length / 4 }, () => 4))
-  if (digits.length === 15) group([4, 6, 5])
-  group([3, 3, 4])
-  group([3, 2, 4])
-  return [...out]
+  if (digits.length % 4) return [digits]
+  const fours = Array.from({ length: digits.length / 4 }, (_v, k) => digits.slice(4 * k, 4 * k + 4))
+  return [...new Set([digits, fours.join(' '), fours.join('-')])]
 }
 
 const AT_WORDS = new Set(['at', 'অ্যাট', 'এট', 'arroba', 'एट'].map((w) => w.normalize('NFC')))
@@ -204,9 +193,22 @@ export function maskChars(text: string): string {
 }
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const compiled = new WeakMap<SpokenForms, { phrase: RegExp | null; digits: ReadonlySet<string>; short: ReadonlySet<string> }>()
+interface Matcher {
+  phrase: RegExp | null
+  digits: ReadonlySet<string>
+  short: ReadonlySet<string>
+  /**
+   * Each digit form with a country code of one to three digits replaced by a trunk 0, of 8 digits or more: a phone said
+   * with its country code as it is written at home ("8801712345678" said, "01712345678" typed).
+   */
+  national: ReadonlySet<string>
+}
+const compiled = new WeakMap<SpokenForms, Matcher>()
 
-function matcherOf(forms: SpokenForms): { phrase: RegExp | null; digits: ReadonlySet<string>; short: ReadonlySet<string> } {
+/** The shortest national number a trunk 0 is read for (§7.3): a trunk 0 and seven digits. */
+const NATIONAL_DIGITS = 8
+
+function matcherOf(forms: SpokenForms): Matcher {
   const hit = compiled.get(forms)
   if (hit) return hit
   const alternatives = [...forms.phrases]
@@ -223,14 +225,16 @@ function matcherOf(forms: SpokenForms): { phrase: RegExp | null; digits: Readonl
   const phrase = alternatives.length ? new RegExp(`(?<![\\p{L}\\p{N}\\p{M}])(?:${alternatives.join('|')})(?![\\p{L}\\p{N}\\p{M}])`, 'giu') : null
   const digits = new Set<string>()
   const short = new Set<string>()
+  const national = new Set<string>()
   for (const d of forms.digits) {
     let only = ''
     for (const ch of d) if (digitOf(ch) >= 0) only += String(digitOf(ch))
     if (!only) continue
     if (only.length < 4) short.add(only)
     else digits.add(only)
+    for (let cc = 1; cc <= 3; cc++) if (only.length - cc + 1 >= NATIONAL_DIGITS) national.add(`0${only.slice(cc)}`)
   }
-  const m = { phrase, digits, short }
+  const m = { phrase, digits, short, national }
   compiled.set(forms, m)
   return m
 }
@@ -266,9 +270,10 @@ function runFrom(chars: readonly string[], i: number, sep: RegExp, gap: number, 
  * digit view and only as a whole digit run, never part of a longer one. A run is digits joined by spaces
  * or dashes, or also by brackets and dots as a phone number is written ("(213) 373-4253", "213.373.4253";
  * one dot alone is a decimal point, "$48.29"), and after "+" its digits without a country code of one to
- * three digits, with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678"), and eleven digits
- * starting with 1 without it ("1-213-373-4253"), are compared too. A form of fewer than 4 digits matches
- * only as a whole word. `text` itself when nothing matched.
+ * three digits, with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678"), eleven digits
+ * starting with 1 without it ("1-213-373-4253"), and a run of 8 digits or more starting with a trunk 0 with a
+ * country code of one to three digits in its place ("01712-345678" for "+880 1712 345678" said), are compared
+ * too. A form of fewer than 4 digits matches only as a whole word. `text` itself when nothing matched.
  */
 export function maskPrivate(text: string, forms: SpokenForms | null): string {
   if (!text || !forms || (!forms.phrases.length && !forms.digits.length)) return text
@@ -283,10 +288,15 @@ export function maskPrivate(text: string, forms: SpokenForms | null): string {
   }
   if (m.digits.size || m.short.size) {
     const chars = [...out]
-    /** Whether the digits of a run starting at `start` are a form: as they are, or as a phone number with its country code. */
+    /**
+     * Whether the digits of a run starting at `start` are a form: as they are, as a phone number with its country code
+     * (after "+", or eleven digits starting with 1), or, starting with a trunk 0, as a phone said with its country code
+     * and written at home.
+     */
     const isForm = (digits: string, start: number): boolean => {
       if (m.digits.has(digits)) return true
       if (start > 0 && chars[start - 1] === '+') for (let cc = 1; cc <= 3; cc++) if (m.digits.has(digits.slice(cc)) || m.digits.has(`0${digits.slice(cc)}`)) return true
+      if (digits[0] === '0' && m.national.has(digits)) return true
       return digits.length === 11 && digits[0] === '1' && m.digits.has(digits.slice(1))
     }
     const mask = (start: number, end: number): void => {

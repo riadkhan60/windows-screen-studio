@@ -52,28 +52,32 @@ const MERGE_GAP = 1.0
 const ELLIPSIS = /(?:\.\.\.|…)["'”’»)\]]*$/u
 
 /**
- * Two or three pairs ("forty eight twenty nine", "25 48 91"), no year among them. Nothing parts them, or, said as the
- * code's value (`asValue`), a sentence end, an ellipsis or a new caption does ("my PIN is forty eight. twenty nine
- * thirteen", a hesitation Whisper writes as a stop); a clause end never does ("the code is 48, 29, 13": a list).
+ * Two pairs or more ("forty eight twenty nine", "25 48 91"; four are also four numbers of one or two digits, a code's
+ * shape of their own). Nothing parts them, or, said as the code's value (`asValue`), a sentence end, an ellipsis or a
+ * new caption does ("my PIN is forty eight. twenty nine thirteen", a hesitation Whisper writes as a stop); a clause end
+ * never does ("the code is 48, 29, 13": a list). Two that say a year ("twenty twenty-four") are a code only as the
+ * code's value.
  */
 function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops'>, asValue = false): boolean {
   const t = r.tokens
   const parted = asValue ? r.breaks.some((k) => !r.stops.includes(k)) : r.breaks.length > 0
-  return t.length >= 2 && t.length <= 3 && !parted && t.every((x) => x.length === 2) && !t.some((x, i) => YEAR.test(x) || (i > 0 && YEAR.test(t[i - 1] + x)))
+  return t.length >= 2 && !parted && t.every((x) => x.length === 2) && (asValue || !t.some((x, i) => i > 0 && YEAR.test(t[i - 1] + x)))
 }
 
 /**
- * A run said as a code: one 4-8 digit number, single digits (4 or more), groups of 3-4, or two or three pairs; never a
- * year or a version, nor pairs that say a year ("twenty twenty-four"). Pairs are a code said as the code's value
- * (`asValue`: "my PIN is forty eight twenty nine", or a code found said again), or three said in one go anywhere in the
- * label context ("the code for step two. 48 29 13"): a time, a price, a score or a ratio is said as two pairs too ("we
- * meet at ten thirty", "fifteen ninety nine a month", "sixty forty"), and within the 12 words of a code word ("the code
- * review starts at eleven fifteen") each was taken for a code; and pairs a stop parts away from the code word are a
- * list as often ("Look at the code on line twelve. Fifteen. Twenty.").
+ * A run said as a code: one 4-8 digit number; four or more numbers of one or two digits each, across any break (digits
+ * said one at a time, four pairs, or both, so two times, two years or a short list said near a code word are one too);
+ * groups of 3-4; or two pairs or more. A year, or pairs that say a year ("twenty twenty-four"), only as the code's value,
+ * where the words cannot tell a PIN from a birth year ("my PIN is 1985", "my PIN is nineteen eighty five"). Pairs are a
+ * code said as the code's value (`asValue`: "my PIN is forty eight twenty nine", or a code found said again), or three
+ * said in one go anywhere in the label context ("the code for step two. 48 29 13"): a time, a price, a score or a ratio
+ * is said as two pairs too ("we meet at ten thirty", "fifteen ninety nine a month", "sixty forty"), and within the 12
+ * words of a code word ("the code review starts at eleven fifteen") each was taken for a code; and pairs a stop parts
+ * away from the code word are a list as often ("Look at the code on line twelve. Fifteen. Twenty.").
  */
 function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops' | 'repeated'>, asValue: boolean): boolean {
   const t = r.tokens
-  if (t.some((x) => YEAR.test(x))) return false
+  if (!asValue && t.some((x) => YEAR.test(x))) return false
   // A digit said with "double" or "triple" is that digit said two or three times ("double four eight two": 4, 4, 8, 2).
   const ones = t.flatMap((x, k) => (r.repeated[k] ? [...x] : [x]))
   return (t.length === 1 && t[0].length >= 4) || (ones.length >= 4 && ones.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || (asValue && saidInPairs(r, true)) || (t.length === 3 && saidInPairs(r))
@@ -96,7 +100,7 @@ function partOf(r: DigitRun, a: number, b: number): DigitRun {
     spans: r.spans.slice(a, b + 1),
     spelled: r.spelled.slice(a, b + 1),
     repeated: r.repeated.slice(a, b + 1),
-    amount: r.amount.slice(a, b + 1),
+    notCode: r.notCode.slice(a, b + 1),
     breaks: r.breaks.filter(inside).map((k) => k - a),
     stops: r.stops.filter(inside).map((k) => k - a),
     pairs: []
@@ -132,22 +136,23 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   }
   /**
    * Whether what is said from word `first` is said as a code's value: right after a code's word, in one sentence (an
-   * ellipsis is a pause, not its end), past fillers and the word for "number" ("my PIN is …", "code: …", "the code is,
-   * um, …", "আমার পিন নম্বর হলো …"); with an `is` between, an adverb or article may follow it ("the code is now …", "el
-   * código es el …") and a phrase of at most three words may come before it that starts with a pronoun or a preposition
-   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …").
+   * ellipsis is a pause, not its end), past fillers, adverbs and articles and the word for "number" ("my PIN is …",
+   * "code: …", "the code is, um, …", "the code is now …", "el código es el …", "আমার পিন নম্বর হলো …"); with an `is`
+   * between, a phrase of at most three words may come before it that starts with a pronoun, a preposition or a modal
+   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …"). How far back the code
+   * word is said is bounded by the label context, which the code rule needs it in.
    */
   const codeRightBefore = (first: number): boolean => {
     let afterIs = false
     let phrase = 0
     let lead = ''
-    for (let k = first - 1; k >= 0 && k >= first - 8; k--) {
+    for (let k = first - 1; k >= 0; k--) {
       const text = words[k].text.normalize('NFC').trim()
       if (SENTENCE_STOP.test(text) && !ELLIPSIS.test(text)) return false
       if (SAID_LABELS.code.test(text)) return !phrase || SAID_CODE_PHRASE.has(lead)
       const w = saidWord(text)
       if (SAID_IS.has(w)) afterIs = true
-      else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || (!afterIs && SAID_BEFORE_VALUE.has(w))) continue
+      else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || SAID_BEFORE_VALUE.has(w)) continue
       else if (afterIs && phrase < 3) {
         phrase++
         lead = w
@@ -161,10 +166,11 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    */
   let known: ReadonlySet<string> = new Set()
   /**
-   * The rule a run said passes (§7.2's table, the first that holds), or null. `inList`: the run holds a list read aloud
-   * (two-digit numbers each parted from the next by a break), where the two rules that need no label, a card and a
-   * Bangladeshi mobile, need their word: a list of scores or bingo calls has stretches of 13 to 19 digits that pass Luhn
-   * with an issuer prefix ("fifty four, seven, seventy two, fifteen, twenty eight, …"), and ones of 11 that start 01[3-9].
+   * The rule a run said passes (§7.2's table, the first that holds), or null. `inList`: the run, cut out of a longer
+   * one, holds a list read aloud (two-digit numbers each parted from the next by a break), where the two rules that need
+   * no label, a card and a Bangladeshi mobile, need their word: a list of scores or bingo calls has stretches of 13 to 19
+   * digits that pass Luhn with an issuer prefix ("fifty four, seven, seventy two, fifteen, twenty eight, …"), and ones of
+   * 11 that start 01[3-9].
    */
   const ruleOf = (r: DigitRun, inList = false): { kind: PrivateKind; score: number } | null => {
     const d = r.digits
@@ -173,8 +179,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d) && (!inList || said('card'))) return { kind: 'card', score: 0.96 }
     if (d.length >= 13 && d.length <= 19 && said('card')) return { kind: 'card', score: 0.85 }
     const again = known.has(d)
-    // An amount written with a decimal point or a currency sign ("The code coverage is 48.29 percent", "$15.99") is no code.
-    if (d.length >= 4 && d.length <= 8 && (again || said('code')) && !r.amount.includes(true) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
+    // An amount written with a decimal point or a currency sign ("The code coverage is 48.29 percent", "$15.99"), or a
+    // date written year, month and day ("2021-05-05"), is no code.
+    if (d.length >= 4 && d.length <= 8 && (again || said('code')) && !r.notCode.includes(true) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
     if (d.length >= 7 && d.length <= 15 && (said('phone') || (BD_MOBILE.test(d) && !inList))) {
@@ -195,7 +202,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    *   code is 255, 128, 0": no part of it is a code), as no part of a list is a number of its own;
    * - a number word alone at a reading's end, beyond a break beside digits, never joins pairs that a comma parts ("the
    *   code is 48, 29, 13. Two more tries" and "your code, step two: 25, 48, 91" are no code);
-   * - a stretch holding a list read aloud is no card or Bangladeshi mobile without its word (listItem, ruleOf).
+   * - a stretch cut out of a longer run holding a list read aloud is no card or Bangladeshi mobile without its word
+   *   (listItem, ruleOf); a whole run, a card or a mobile said pair by pair, is.
    * A code read labels every other saying of the same number, as a code word does (`known`, the second reading), so
    * every saying of a code said again and again is a code ("4829, 4829, 4829", "4829. I repeat, 4829. I repeat, 4829"),
    * also one said long after it or before its word ("Type 4829 when it asks. My PIN is 4829.").
@@ -212,10 +220,12 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
         const listed = r.breaks.filter((k) => !r.spelled[k - 1] && !r.spelled[k])
         const cutFromList = (a: number, b: number): boolean => listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1))
         /**
-         * Whether tokens a..b hold a list read aloud: a number of two digits with a break on either side of it and a
-         * number of two digits or more beyond each break ("…, fifty three, twenty one, …", "… Fifty three. Twenty one. …").
+         * Whether tokens a..b, cut out of a longer run, hold a list read aloud: a number of two digits with a break on
+         * either side of it and a number of two digits or more beyond each break ("…, fifty three, twenty one, …", "…
+         * Fifty three. Twenty one. …"). A whole run is never in a list: a card or a mobile said pair by pair is such a run.
          */
         const listItem = (a: number, b: number): boolean =>
+          (a > 0 || b < r.tokens.length - 1) &&
           r.tokens.some((t, k) => k > a && k < b && t.length === 2 && r.breaks.includes(k) && r.breaks.includes(k + 1) && r.tokens[k - 1].length >= 2 && r.tokens[k + 1].length >= 2)
         /** A number word alone at either end of tokens a..b beyond a break beside digits, the rest holding pairs a comma parts. */
         const loneOnPairs = (a: number, b: number): boolean => {
