@@ -520,6 +520,29 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     }
   })
 
+  /** A random2 session: its setup, toasts ([from, to, height, vanishes]) and page changes ([from, to, 0: the page, 1: its right half]). */
+  const session = (size: Size, s: number, closeUp: boolean, ts: [number, number, number, boolean][], pages: [number, number, number][]) => {
+    const gs = geoOf(size, s)
+    const half: Box = [size.width / 2, 0, size.width / 2, size.height - 48 * s]
+    return run({ size, fps: 60, seconds: 90, toasts: lifted(gs, ts, false, closeUp), extra: (t) => pages.filter(([a, b]) => t >= a && t < b).map(([, , k]) => (k ? half : pageOf(gs))) })
+  }
+
+  it('random2: a stack is followed 30 s after the last change that could have brought a toast, no less: a burst 23 s after the last arrival, its push in the page, is the same stack (session 45, 1440p at 150%)', () => {
+    const r = session(QHD, 1.5, false, [[3.2567, 8.2567, 156, false], [10.5634, 15.5634, 156, false], [12.6581, 17.6581, 156, false], [15.7182, 20.7182, 156, true], [39.1506, 44.1506, 156, false], [39.2347, 44.2347, 240, true], [39.379, 44.379, 156, false]], [[0.6644, 1.3891, 1], [6.0971, 6.3081, 1], [48.0615, 48.8442, 0], [49.9875, 50.7067, 0], [55.3276, 55.94, 1], [60.5333, 60.9269, 0], [63.806, 64.0723, 0]])
+    expect(r.bad).toEqual([])
+  })
+
+  it('random2: a toast that came unseen is covered from a change with the page up to 30 s before the change that shows it, no less (session 548, 1440p at 150%)', () => {
+    const r = session(QHD, 1.5, true, [[5.4301, 10.4301, 156, false], [7.2743, 12.2743, 156, false], [46.9423, 51.9423, 156, false]], [[1.6698, 2.0367, 0], [3.8359, 4.229, 0], [10.9757, 11.2917, 0], [31.5866, 32.053, 0], [47.231, 47.458, 0], [54.1755, 55.0235, 0], [71.6425, 71.9819, 1]])
+    expect(r.bad).toEqual([])
+  })
+
+  it('random2: a change with the page counts as right before a change of the stack within 0.5 s of it, no less (session 26, 1920x1200)', () => {
+    const r = session({ width: 1920, height: 1200 }, 1, false, [[3.3604, 8.3604, 104, false], [5.5389, 10.5389, 104, false], [17.2746, 23.8195, 104, false], [19.8599, 24.8599, 104, false], [27.4848, 32.4848, 104, false], [56.7527, 61.7527, 104, false], [56.827, 65.3592, 104, false], [59.3983, 64.3983, 104, false]], [[2.3603, 2.6799, 0], [5.6897, 5.9899, 0], [13.5241, 14.1642, 1], [23.2851, 23.4823, 1], [28.3464, 28.6808, 1], [29.6846, 30.5031, 1], [35.4519, 36.2224, 1], [38.9297, 39.1946, 0], [52.9727, 53.6637, 0], [56.5494, 56.9779, 1], [58.4822, 59.1203, 0], [62.0397, 62.726, 0], [64.6004, 64.9102, 0], [70.5404, 71.0072, 0], [72.9814, 73.9112, 0], [89.3382, 90.0562, 1]])
+    // (The first two toasts, their push hidden in the page, are never a notice's.)
+    expect(r.bad.filter((x) => Number(x.slice(2)) >= 12)).toEqual([])
+  })
+
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {
     const c = realLook('a1')
     expect(findNotices(c.look, screen(c.fps))).toEqual([])
