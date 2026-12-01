@@ -543,6 +543,14 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad.filter((x) => Number(x.slice(2)) >= 12)).toEqual([])
   })
 
+  it('a toast closing up a slot at 1440p and 100% moves by two rows of tiles (48 px each): rows drifting by two are a toast moving, read as one, so the rows it left are emptied and the cover ends with it', () => {
+    // A pushed by B at 12 s; B is clicked at 15 s (it vanishes) and A drops into its slot; A slides out at 20 s.
+    const g = geoOf(QHD, 1)
+    const r = run({ size: QHD, fps: 60, seconds: 60, toasts: lifted(g, [[10, 20, 104, false], [12, 15, 104, true]], false, true) })
+    expect(r.bad).toEqual([])
+    expect(r.end).toBeLessThan(r.last + 0.6)
+  })
+
   it('random2: a toast seen going from rows of which one held a toast was seen coming: its rows are not covered back to the going that emptied the others (session 523, 1080p at 125%)', () => {
     const r = session(HD, 1.25, false, [[6.8006, 15.3956, 130, false], [10.2648, 15.2648, 130, false], [40.1227, 45.1227, 130, false], [40.3083, 45.3083, 130, false], [74.6257, 79.6257, 130, false], [74.8325, 79.8325, 130, false], [78.2465, 83.2465, 200, false]], [[3.3275, 3.4984, 1], [5.0448, 5.2765, 0], [13.2272, 13.6678, 0], [27.6515, 28.1363, 0], [28.7335, 29.0187, 0], [42.1365, 42.9271, 0], [49.0143, 49.893, 0], [63.1886, 63.6998, 0]])
     expect(r.bad).toEqual([])

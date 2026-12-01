@@ -439,6 +439,53 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.bad).toEqual([])
   })
 
+  it("A stack's cover ending within 2 s of its first toast's appearance is too short a life for a notice: a box appearing in the corner, pushed up a slot by another half a second later and both gone half a second after that, is none", () => {
+    // No toast: a box as large as a toast appears at once over the slot toasts come to at 20 s; at 20.5 s it moves up a
+    // slot at once and another appears in its place; both vanish at once at 21 s.
+    const flash = (t: number): Box[] => (Math.abs(t - 20) < 0.01 ? [[X, LOW, W, 104]] : Math.abs(t - 20.5) < 0.01 || Math.abs(t - 21) < 0.01 ? [[X, HIGH, W, 104], [X, LOW, W, 104]] : [])
+    expect(run([], 60, flash).found).toEqual([])
+  })
+
+  it('A first toast whose appearance grows from a part of its box away from the frame\'s right edge did not slide in: with animations off, a toast appearing at once later is an arrival, held, never a going', () => {
+    // Animations off: A appears at 10 s drawn from its middle (a part away from the edge one frame, all of it the next),
+    // pushed by B at 12 s; C appears at 15 s pushing both up a slot; all three vanish at 20 s while the page changes
+    // 19.9-20.3 s.
+    const A: Toast = (t) => (t < 10 - 1e-6 || t >= 20 - 1e-6 ? null : t < 10 + 1 / 30 - 1e-6 ? [X + 120, LOW, 150, 104] : [X, t >= 15 - 1e-6 ? TOP3 : t >= 12 - 1e-6 ? HIGH : LOW, W, 104])
+    const B: Toast = (t) => (t < 12 - 1e-6 || t >= 20 - 1e-6 ? null : [X, t >= 15 - 1e-6 ? HIGH : LOW, W, 104])
+    const C: Toast = (t) => (t < 15 - 1e-6 || t >= 20 - 1e-6 ? null : [X, LOW, W, 104])
+    const r = run([A, B, C], 60, page([[19.9, 20.3]]))
+    expect(r.bad).toEqual([])
+  })
+
+  it("A stack's own changes keep it within 60% of the frame's height, and so does its cover: a panel taller than that sliding in from the right edge under the stack is a change with the page", () => {
+    // A pushed by B at 12 s; at 14 s a panel 700 px high (65% of the frame) slides in from the right edge under them over
+    // 0.3 s and stays; A goes at 16 s and B at 18 s.
+    const panel = (t: number): Box[] => {
+      if (t < 14 || t > 14.3 + 1 / 30) return []
+      const left = 1920 - ease01((t - 14) / 0.3) * 400
+      return left < 1920 ? [[left, 332, 1920 - left, 700]] : []
+    }
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 40, panel)
+    expect(r.bad).toEqual([])
+    expect(Math.max(...r.found.map((n) => n.box[3]))).toBeLessThanOrEqual(0.6 * 1080)
+  })
+
+  it('A toast closing up into rows that held one is no change that could bring a toast: the stack is followed 30 s after the push, not after the close-up', () => {
+    // A pushed by B at 12 s; B slides out at 25 s and A drops into its slot, then slides out at 28 s; the page changes at
+    // 50 s, 37.7 s after the push; at 52 s a panel as large as a toast, there from the start, slides out to the right
+    // edge over the slot toasts come to. (The recording goes on 38 s more: a box going and the corner still to its end
+    // within 30 s would be a notice.)
+    const panel = (t: number): Box[] => {
+      if (t < 52 || t > 52.3 + 1 / 30) return []
+      const x = (u: number): number => X + ease01(u / 0.3) * (W + 12)
+      const left = Math.min(x(t - 52), x(t - 52 - 1 / 30))
+      return left < 1920 ? [[left, LOW, 1920 - left, 104]] : []
+    }
+    const r = run([{ from: 10, to: 28, y0: LOW, moves: [[12, HIGH], [25.3, LOW]] }, { from: 12, to: 25, y0: LOW }], 90, (t) => [...page([[50, 50.3]])(t), ...panel(t)])
+    expect(r.bad).toEqual([])
+    expect(coversIn(r.found, 29, 90)).toBe(false)
+  })
+
   it('A stack is followed 30 s after its last change that could have brought a toast, no longer: with nothing else changing, a panel opening at once over the slot toasts come to 33 s after the push is no toast of it', () => {
     // Animations off: A pushed by B at 12 s (the push's change is over by the next analysed frame), gone at 16 and 18 s; a
     // panel as wide as a toast opens at once at 45 s and closes at once at 46 s (too short a life for a notice of its own).
