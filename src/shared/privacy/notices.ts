@@ -815,10 +815,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         for (let k2 = i; k2 < j; k2++) used.add(`${k2}:${box.c0}:${box.r0}`)
         for (const s of slid) used.add(s)
         for (const key of life.keys) used.add(key)
-        // The next toast's first strip, seen in the notice's box within PUSH_S before the push shows, is the push's: never a
-        // notice of its own, and the stack is covered from it.
+        // The changes in the notice's box within SLIDE_S before the push shows are the push's (the next toast's first strip,
+        // seen that early when a change with the page hides the move, or a toast that came into the slot less than a slide
+        // before the next one pushed it): never a notice of their own, and the stack is covered from them.
         let first = gone
-        for (let k2 = gone - 1; k2 > i && frames[gone].t - frames[k2].t <= PUSH_S; k2--)
+        for (let k2 = gone - 1; k2 > i && frames[gone].t - frames[k2].t <= SLIDE_S; k2--)
           for (const g of touching(k2, box)) {
             used.add(`${k2}:${g.c0}:${g.r0}`)
             first = k2

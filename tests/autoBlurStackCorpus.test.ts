@@ -375,6 +375,11 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.end).toBeLessThan(r.last + 30)
   })
 
+  it("check2: a push hidden in a change with the page shows late, so the next toast's first strip shows more than 0.17 s before it: the stack is covered from that strip (f11Variants, page 0.6 s every 3 s, phase 2.65)", () => {
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: pushed().map((sp) => toastOf(g, sp)), extra: (t) => (t >= 2.65 && (t - 2.65) % 3 < 0.6 ? [P] : []) })
+    expect(r.bad).toEqual([])
+  })
+
   it('check3: a third toast arriving while the page changes, pushing two up a slot each, is covered to its going (stack3 R2-3 three)', () => {
     const toasts = ([
       { from: 10, to: 22, y0: g.LOW, moves: [[12, g.HIGH], [20, g.TOP3]] },
@@ -484,6 +489,14 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, false), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
     // (The first toast, before the push: the first notice's from its first strip.)
     expect(r.bad.filter((x) => Number(x.slice(2)) >= 7.6)).toEqual([])
+  })
+
+  it("random-fxE: a toast coming into the emptied slot 0.3 s before the next one pushes it, 0.4 s before that push shows, is the push's and covered with its stack: the push is looked for the slide's 0.5 s before it shows (scenario 113, toasts closing up)", () => {
+    const ts: [number, number, number, boolean][] = [[7.5521, 11.231, 104, false], [8.8461, 12.2524, 104, false], [13.0767, 17.1778, 104, true], [13.382, 20.0881, 104, true], [15.4954, 19.636, 104, false]]
+    const pages: [number, number][] = [[8.5707, 9.4375], [9.9217, 10.4726], [22.1569, 22.5681], [33.0646, 33.911], [37.6663, 38.4357], [39.1115, 39.6479], [43.4852, 43.9456], [50.3748, 50.6034], [52.2732, 52.9489], [58.702, 58.9153]]
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, true), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
+    // (The first toast while the page hides the second's push, before 11.2 s: a push the page hides, §6.13.)
+    expect(r.bad.filter((x) => Number(x.slice(2)) >= 12)).toEqual([])
   })
 
   it('random-fxE-scaled: the same generator at 1440p and 150%, toasts closed by hand among them (scenario 245)', () => {
