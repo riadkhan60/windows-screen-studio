@@ -153,6 +153,27 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     }
     return true
   }
+  /**
+   * Whether the next toast is seen sliding into the notice's box at its going at frame `gone`: within SLIDE_S of it, a row of
+   * the box changes as a strip at the right edge (narrower than the column, reaching its last tile), as a toast sliding in
+   * from there does and a video playing in its place does not.
+   */
+  const slidesIn = (gone: number, box: TileBox): boolean => {
+    let k = gone
+    while (k > 0 && frames[gone].t - frames[k - 1].t <= SLIDE_S) k--
+    for (; k < n && frames[k].t - frames[gone].t <= SLIDE_S; k++)
+      for (let r = box.r0; r <= box.r1; r++) {
+        let left = -1
+        let right = -1
+        for (let c = box.c0; c <= box.c1; c++)
+          if (tileChanged(frames[k], r * cols + c)) {
+            if (left < 0) left = c
+            right = c
+          }
+        if (left > box.c0 + 2 && right >= box.c1) return true
+      }
+    return false
+  }
 
   /**
    * A pushed stack's life (§6.13), from the push at frame `push` (`box`: the pushed toast's slot, `stack`: the slots
@@ -751,7 +772,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       const two = tb.c1 >= cols - 2 && 2 * (tb.r0 - box.r0 + box.r1 - tb.r1) >= tb.r1 - tb.r0 + 1
       const slot = two ? tb.r1 - tb.r0 + 1 : box.r1 - box.r0 + 1
       let stack = gone >= 0 ? pushOf(gone, box, slot) : null
-      if (stack && !settles(gone, box)) stack = null
+      if (stack && !settles(gone, box) && !slidesIn(gone, box)) stack = null
       if (stack) {
         // Pushed: the toast moved to the slot beside and the next one took its slot; neither went. The stack is covered
         // over every slot it reaches, from the push while its column may hold a toast.

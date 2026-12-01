@@ -2789,10 +2789,15 @@ the stack up when one goes. A notice's going is a push when its own change reach
 its column (within two tiles of it), within 0.17 s of its going, by half a toast's height or more within
 the slide's 0.5 s (a toast's height: its box's, or its first strip's when two slid in together, the
 appearance growing by half that strip's height while sliding in), and when its box, where the next toast
-now shows, settles: within 2 s of the push it has two analysed frames in a row with no change along its
-column touching it (the next toast slides in within 0.5 s; changes going on there longer are a video
-playing in its place, its motion one box after another, no push). The toast moved and the next one took
-its slot; neither went. The notice ends at the push, and its **stack** is followed from there over its
+now shows, settles or shows that toast sliding in. It settles when within 2 s of the push it has two
+analysed frames in a row with no change along its column touching it; it shows the next toast sliding in
+when within the slide's 0.5 s of the going, before or after (the going shows late when a change behind the
+toasts hides the toast's move in one region with it), a row of the box changes as a strip at the right
+edge: from more than two tiles in from the column's left to its last tile. A video playing in its place
+does neither: its motion goes on one box after another and stops short of the frame's edge, so its box
+taken for a notice is no push. A change behind the see-through toasts (a web chat widget's messages
+scrolling, a spinner turning) can go on for seconds after a real push, so a push shown sliding in need
+not settle. The toast moved and the next one took its slot; neither went. The notice ends at the push, and its **stack** is followed from there over its
 **column**: the toast's columns, from the slot new toasts come to as far as a stack reaches (60% of the
 frame's height).
 

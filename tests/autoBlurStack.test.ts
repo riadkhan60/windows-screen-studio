@@ -671,6 +671,21 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(late.bad).toEqual([])
   })
 
+  it("A push whose slot keeps changing behind the see-through toasts for seconds after it (a web chat widget's messages scrolling, a spinner turning) is a push when the next toast is seen sliding in from the frame's right edge, though the slot does not settle", () => {
+    // A pushed by B at 12 s; behind them a chat widget's message list (360x420 at the bottom right) scrolls 12.2-15.2 s, or
+    // a spinner (40x40) in the bottom slot turns 12.3-17 s.
+    const list: Box = [1530, 512, 360, 420]
+    const spinner: Box = [X + 150, LOW + 30, 40, 40]
+    for (const [what, box, a, b] of [['the list', list, 12.2, 15.2], ['a spinner', spinner, 12.3, 17]] as const) {
+      const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 40, (t) => (t >= a && t < b ? [box] : []))
+      expect(r.bad, what).toEqual([])
+    }
+    // The list scrolled by the mouse wheel from before the push, 11-14.5 s (a notch every 0.25 s, scrolling 0.2 s each): A's
+    // going shows only when the list pauses, at 12.2 s, after the next toast's strip slid in at the edge.
+    const wheel = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 40, (t) => (t >= 11 && t < 14.5 && (t - 11) % 0.25 < 0.2 ? [list] : []))
+    expect(wheel.bad.filter((x) => Number(x.slice(2)) >= 12.25)).toEqual([])
+  })
+
   it("A toast arriving as the stack's follow ends is the stack's: its slide-in, waiting for its stretch to end, keeps the stack followed until it is read (a toast dismissed within 2 s, too short a life for a notice of its own)", () => {
     // A pushed by B at 12 s (the push's change over by 12.33 s), gone at 16 and 18 s; C slides in at 42.1 s, across the
     // 30 s after the push, and out at 43.5 s.
