@@ -326,11 +326,15 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (hi - lo + 1 > slot + 1) for (let r = lo; r <= hi; r++) tallGone[r] = 1
     }
     /**
-     * A toast held in row `r` from `t` (its start unseen in a change with the page just before when `unseen`), come by
-     * `last` (its change's last frame: the cap counts from it).
+     * A toast held in row `r` from `t` (its start unseen in a change with the page just before when `unseen`, or since
+     * `gone`, a going that emptied the rows it moved in from, the earlier), come by `last` (its change's last frame: the
+     * cap counts from it).
      */
-    const hold = (r: number, t: number, unseen: boolean, last = t): void => {
-      if (!here(r)) from[r] = (unseen ? cameUnseen(r, t) : null) ?? t
+    const hold = (r: number, t: number, unseen: boolean, last = t, gone: number | null = null): void => {
+      if (!here(r)) {
+        const p = unseen ? cameUnseen(r, t) : null
+        from[r] = Math.min(p ?? t, gone ?? t)
+      }
       state[r] = HELD
       came[r] = last
       pages[r] = []
@@ -419,6 +423,16 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         if (st) for (let q = st[0]; q <= st[1]; q++) if (before[q] !== EMPTY) return true
         return false
       }
+      /**
+       * The earliest going within LIFE[1] before `t` that emptied a row of that toast's strip at shot `s` around row `r`, the
+       * row changing across from the run's first shot (the toast was there before the run, not slid in within it), or null.
+       */
+      const goneUnder = (s: Shot, r: number, t: number): number | null => {
+        const st = strip(s, r)
+        let g: number | null = null
+        if (st) for (let q = st[0]; q <= st[1]; q++) if (across(list[0], q) && goneAt[q] >= t - LIFE[1] && goneAt[q] < t) g = Math.min(g ?? goneAt[q], goneAt[q])
+        return g
+      }
       const moving = new Set<number>()
       for (const t of tracksOf(list)) if (toastLike(t)) for (let r = Math.min(...t.r0); r <= Math.max(...t.r1); r++) moving.add(r)
       /** Rows changed across in one frame alone, by frame; rows a toast slid out of, and when. */
@@ -434,11 +448,13 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
           else {
             // A toast there at the end (slid in, moved in, or out and back in). It may have come unseen in a change with the
             // page before: when it was there across the column from its first change (it moved), or its slide-in shows late.
-            // A toast that moved in from rows holding none may have come there unseen; one whose slide-in starts right after a
-            // change with the page started in it.
+            // A toast that moved in from rows holding none may have come there unseen, or stayed there after a going that
+            // emptied them (a misread going: covered back to it); one whose slide-in starts right after a change with the page
+            // started in it.
             if (!here(r)) lastCame = Math.max(lastCame, k)
             const p = pageBefore(cs[0].k, r, r)
-            hold(r, p >= 0 ? shown(p) : shown(cs[0].k), across(cs[0], r) && !fromHere(cs[0], r), frames[k].t)
+            const unseen = across(cs[0], r) && !fromHere(cs[0], r)
+            hold(r, p >= 0 ? shown(p) : shown(cs[0].k), unseen, frames[k].t, unseen ? goneUnder(cs[0], r, shown(cs[0].k)) : null)
           }
         } else if (edge(last, r) && !across(last, r) && cs.some((s) => across(s, r))) {
           // Narrowing to the edge from its last change across: a toast slid out, gone (by the end of its slide when a change

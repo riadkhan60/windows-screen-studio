@@ -2809,9 +2809,12 @@ be misread too, for the toasts are see-through: a change behind them (a page's c
 once, or toward the right edge) or a toast replaced or redrawn in its slot at once reads as one. So when
 a toast is seen going from two rows or more none of which held one, nobody having seen it come, it
 stayed: its rows are covered from the going that emptied them within 30 s before, or from the first
-change with the page that may have brought it, the earlier. With animations off a toast's going is itself
-a change in one frame, so one across rows none of which holds a toast, that a going taller than a toast
-(a slot and a row) emptied within 30 s before, covers them back the same way. A held row is covered until
+change with the page that may have brought it, the earlier. So is a toast seen moving in (pushed up by
+a newer one) from rows none of which held one, across the column from the first frame of the run that
+moves it: its rows are covered from the going that emptied the rows it moved from within 30 s before, or
+from the change with the page that may have brought it, the earlier. With animations off a toast's going
+is itself a change in one frame, so one across rows none of which holds a toast, that a going taller
+than a toast (a slot and a row) emptied within 30 s before, covers them back the same way. A held row is covered until
 it is emptied, and at most 30 s from the last frame of the change that brought its toast (a toast's
 life); a row in doubt until it is emptied or, after those 30 s, to its last change that could have been
 its going. The stack is covered while any row is held or in doubt, over every row that was (and its own
@@ -2844,8 +2847,8 @@ it is narrower and reaches the column's last tile, as a toast sliding in or out 
 control a tile short of it is none):
 
 - *Coming* (held): the row's last change spans the column after a toast slid or moved there. A toast
-  that moved in from rows holding none may have come there unseen; one whose first strip shows right
-  after a change with the page started sliding in during it. Rows a moving toast passed through are
+  that moved in from rows holding none may have come there unseen, or stayed there after a misread going
+  (above); one whose first strip shows right after a change with the page started sliding in during it. Rows a moving toast passed through are
   emptied (its strip goes on a row further in the next frame without them), and so is a single row left
   next to the rows a toast left, on the side toasts come from (the row it swept in its move's last
   frame).

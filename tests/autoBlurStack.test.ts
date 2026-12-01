@@ -376,6 +376,22 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(off.bad).toEqual([])
   })
 
+  it("A toast seen moving in from rows a misread going emptied, there across the column from the run's first frame, stayed after that going: its rows are covered back to it", () => {
+    // A pushed by B at 12 s; the chat panel behind them closes at once at 15 s; C slides in at 17 s, pushing A and B up a
+    // slot each, before either goes; all three go at 25 s. With animations off too.
+    const panel: Box = [1536, 488, 360, 520]
+    for (const instant of [false, true]) {
+      const r = run(lifted([[10, 25, 104], [12, 25, 104], [17, 25, 104]], instant), 60, (t) => (Math.abs(t - 15) < 0.01 ? [panel] : []))
+      expect(r.bad, instant ? 'animations off' : 'animations on').toEqual([])
+    }
+    // C pushing them 23 s after the panel closed, all three going at 40 s: covered back up to 30 s.
+    const late = run(lifted([[10, 40, 104], [12, 40, 104], [38, 40, 104]], false), 60, (t) => (Math.abs(t - 15) < 0.01 ? [panel] : []))
+    expect(late.bad).toEqual([])
+    // The page changing 16-16.3 s after the panel closed: covered from the earlier, the going.
+    const paged = run(lifted([[10, 25, 104], [12, 25, 104], [17, 25, 104]], false), 60, (t) => [...(Math.abs(t - 15) < 0.01 ? [panel] : []), ...page([[16, 16.3]])(t)])
+    expect(paged.bad).toEqual([])
+  })
+
   it('A lone row of tiles narrowing to the right edge is no toast going: nothing is covered back to the going that emptied it before', () => {
     // A pushed by B at 12 s, gone at 16 and 18 s; at 22 s a bar 32 px high and as wide as a toast, there from the start,
     // slides out to the right edge over the slot toasts come to.
@@ -523,6 +539,14 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 90, (t) => [...page([[40, 40.3]], [0, LOW, 1824, 104])(t), ...panel(t)])
     expect(r.bad).toEqual([])
     expect(coversIn(r.found, 19, 90)).toBe(false)
+  })
+
+  it('Runs waiting for their stretch to end are read before a change with the page counts: a toast that slid in and vanished in a change with the page two frames later is in doubt there, covered to that change, not held 30 s', () => {
+    // A pushed by B at 12 s, gone at 16 and 18 s; C slides into the emptied corner at 20 s and is clicked away at 20.36 s,
+    // as the page changes in that one frame.
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }, { from: 20, to: 20.36, y0: LOW, vanish: true }], 60, page([[20.35, 20.38]]))
+    expect(r.bad).toEqual([])
+    expect(r.end).toBeLessThan(r.last + 0.6)
   })
 
   it('A toast closing up into rows that held one is no change that could bring a toast: the stack is followed 30 s after the push, not after the close-up', () => {
