@@ -2842,16 +2842,19 @@ column and rows in every frame (a video), is none:
 - *Maybe coming*: a strip at the edge of an empty row that a change with the page cuts may be a toast
   starting to slide in (one more change that may have brought a toast unseen).
 - *A change across in one frame alone* (with animations off toasts appear, vanish and move at once),
-  read from what its inner rows held (an end row may be shared with the toast beside): held rows a slot
-  high lost their toast (it vanished); held rows higher than that are in doubt (two slots closing up at
-  once, or a taller toast vanishing); held rows with empty ones on the side toasts come from had their
-  toast drop into the slot one closed below it left (the empty rows are held, the held ones emptied);
-  empty rows got a toast (it appeared, and the ones beyond moved up a slot at once); rows in doubt, or
-  that a change with the page may have brought a toast to, are in doubt in the slot toasts come to (a
-  toast may have gone, or come) and emptied elsewhere. Next to a change with the page (within 0.5 s
-  before, or in the next frame) it is in doubt both ways. Where this PC slides its toasts in (its first
-  toast, or one in the push, showed as a strip at the edge narrower than the column), it is a toast
-  going, clicked or closed: none ever appears at once.
+  read over the column's rows only (not the taskbar's below the slot toasts come to) and when it spans
+  two rows or more, as a toast does at every setup; a lone row is the edge of a toast going or moving
+  (its shadow, the row it swept): a toast held there has left it, and nothing more is read from it. A
+  change of two rows or more is read from what its inner rows held (an end row may be shared with the
+  toast beside): held rows a slot high lost their toast (it vanished); held rows higher than that are in
+  doubt (two slots closing up at once, or a taller toast vanishing); held rows with empty ones on the
+  side toasts come from had their toast drop into the slot one closed below it left (the empty rows are
+  held, the held ones emptied); empty rows got a toast (it appeared, and the ones beyond moved up a slot
+  at once); rows in doubt, or that a change with the page may have brought a toast to, are in doubt in
+  the slot toasts come to (a toast may have gone, or come) and emptied elsewhere. Next to a change with
+  the page (within 0.5 s before, or in the next frame) it is in doubt both ways. Where this PC slides
+  its toasts in (its first toast, or one in the push, showed as a strip at the edge narrower than the
+  column), it is a toast going, clicked or closed: none ever appears at once.
 
 **What stays uncovered.** A toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes) is covered for 30 s from its coming and not after: the cap is a toast's life, and the

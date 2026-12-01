@@ -337,4 +337,23 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.bad).toEqual([])
     expect(r.end).toBeLessThan(r.last + 0.6)
   })
+
+  it("A change across the column in one frame alone is read over the column's rows only, and only when it spans two rows or more: a strip of a page transition mostly below the slot toasts come to, right after a change with the page, is no toast that came or went", () => {
+    // A pushed by B at 12 s, both gone by 18.3 s; the page changes 34-34.5 s and at 34.6 s a strip across the column, from
+    // the bottom slot's last row of tiles into the taskbar, changes in one frame (the end of a page transition).
+    // (The recording goes on 35 s more: a box appearing and staying still to its end within 30 s would be a notice.)
+    const strip: Box = [1536, 992, 384, 88]
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 70, (t) => [...page([[34, 34.5]])(t), ...(Math.abs(t - 34.6) < 0.01 ? [strip] : [])])
+    expect(r.bad).toEqual([])
+    expect(coversIn(r.found, 19, 70)).toBe(false)
+  })
+
+  it('A lone row changed across in one frame alone is the edge of a toast going or moving (the row a toast closing up swept): a toast held there has left it (from a randomized comparison)', () => {
+    // fxE's scenario 950: 100%, toasts sliding in and out or clicked, each letting the ones above down again when it goes;
+    // a busy page.
+    const toasts = liftedAt(1, [[7.5002, 16.183, 160], [9.1317, 17.1483, 104], [9.4568, 14.2881, 104], [9.5327, 12.8777, 104, true]])
+    const pages: [number, number][] = [[1.3768, 1.7937], [5.8579, 6.4612], [9.9637, 10.4735], [12.3851, 12.819], [16.3914, 17.1465], [18.7849, 19.0955], [24.691, 25.0952], [27.3805, 27.7445], [33.4358, 34.3812], [34.4636, 34.7288], [37.4514, 38.2341], [40.727, 41.5279], [46.1176, 46.2914], [50.7834, 51.4506], [51.946, 52.4114], [54.0977, 54.2765], [57.1671, 57.8798]]
+    const r = run(toasts, 60, page(pages))
+    expect(r.end).toBeLessThan(r.last + 0.6)
+  })
 })

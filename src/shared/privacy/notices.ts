@@ -431,12 +431,16 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         goes(outRows[a], outRows[b], (r) => slidOut.get(r)!)
         a = b + 1
       }
-      for (const [k, rs] of once) {
-        rs.sort((a, b) => a - b)
+      // Over the column's rows only, and two rows or more (a toast spans at least two rows of tiles); a lone row is the edge
+      // of a toast going or moving (its shadow): a toast held there has left it.
+      for (const [k, all] of once) {
+        const rs = all.filter((r) => r >= colR0 && r <= colR1).sort((a, b) => a - b)
         for (let a = 0; a < rs.length; ) {
           let b = a
           while (b + 1 < rs.length && rs[b + 1] === rs[b] + 1) b++
-          oneFrame(k, rs[a], rs[b])
+          if (b > a) oneFrame(k, rs[a], rs[b])
+          else if (here(rs[a])) leave(rs[a], at(k))
+          else leftNow.set(rs[a], at(k))
           a = b + 1
         }
       }

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { addLookFrames, emptyLook, type LookData } from '../src/shared/privacy/look'
 import { findNotices, type Notice } from '../src/shared/privacy/notices'
 import { parseLookFrames, type Box } from '../src/shared/privacy/protocol'
-import { inside, lookOf } from './autoBlurScanFixtures'
+import { inside, lookOf, tilesOf } from './autoBlurScanFixtures'
 
 /*
  * The stack corpus's families (docs/design/auto-blur.md §6.13): a case or two of each, built as the corpus builds them.
@@ -297,6 +297,32 @@ const pip = (V: Box, open: number, close: number, cadence: number, fps = 30) => 
   }
 }
 
+/**
+ * Real look data with `ins` seconds inserted at T, the screen still in them but for the toasts' changes (each toast that
+ * moved since the analysed frame before changes its box then and now), its frames from T shifted by `ins` (the corpus's
+ * check-r1 real-after-stack cases).
+ */
+const insertedLook = (real: LookData, T: number, ins: number, toasts: Toast[]): LookData => {
+  const d = emptyLook(real.size, real.fps)
+  const dt = real.step / real.fps
+  const frames: LookData['frames'] = real.frames.filter((f) => f.t < T - 1e-9)
+  for (let j = 0; j < Math.round(ins / dt); j++) {
+    const t = Math.round((T + j * dt) * 1e6) / 1e6
+    const changed: Box[] = []
+    for (const at of toasts) {
+      const now = at(t)
+      const before = at(t - dt)
+      if (now && before && now.every((v, k) => Math.abs(v - before[k]) < 0.5)) continue
+      if (now) changed.push(now)
+      if (before) changed.push(before)
+    }
+    frames.push({ t, key: j % 15 === 0, tiles: tilesOf(real.size, changed, real.k), moves: [] })
+  }
+  for (const f of real.frames) if (f.t >= T - 1e-9) frames.push({ ...f, t: Math.round((f.t + ins) * 1e6) / 1e6 })
+  addLookFrames(d, frames)
+  return d
+}
+
 describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
   const g = geoOf(HD, 1)
   const P = pageOf(g)
@@ -460,6 +486,27 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
   it('check-r1: with no toast, a picture-in-picture video in the corner makes no notice: a box of its motion and the motion after it are no push, the box never settling', () => {
     const V: Box = [1920 - 16 - 384, 1080 - 48 - 16 - 216, 384, 216]
     expect(run({ size: HD, fps: 30, seconds: 300, toasts: [], extra: pip(V, 20, 260, 5) }).found).toEqual([])
+  })
+
+  it("random2: a lone row a toast swept as it closed up still counts as one it left, though no toast held it: the lone row held next to it is that toast's and goes with it (session 79, 1920x1200)", () => {
+    const g12 = geoOf({ width: 1920, height: 1200 }, 1)
+    const ts: [number, number, number, boolean][] = [[6.626, 13.2651, 104, false], [7.9499, 12.9499, 160, false], [10.3956, 16.5695, 104, false], [18.0803, 23.0803, 104, false], [50.1117, 55.1117, 104, false], [53.7194, 58.7194, 104, false], [60.1298, 65.1298, 104, false]]
+    const pages: [number, number, number][] = [[61.3645, 61.5535, 1], [78.8771, 79.1958, 0], [87.0678, 87.3592, 0], [88.5531, 89.1088, 1]]
+    const r = run({ size: g12.size, fps: 60, seconds: 90, toasts: lifted(g12, ts, false, true), extra: (t) => pages.filter(([a, b]) => t >= a && t < b).map(([, , k]): Box => (k ? [960, 0, 960, 1152] : pageOf(g12))) })
+    expect(r.bad).toEqual([])
+    expect(coversIn(r.found, 23.5, 50)).toBe(false)
+  })
+
+  it("check-r1: a pushed stack inserted into A1's real look data (pages with transitions) adds no notice after its toasts, with animations on or off: a strip of a transition mostly below the slot toasts come to is no toast's", () => {
+    const c = realLook('a1')
+    const g1 = geoOf(c.size, 1)
+    for (const T of [0, 10])
+      for (const o of [{}, OFF]) {
+        const toasts = ([{ from: T + 10, to: T + 16, y0: g1.LOW, moves: [[T + 12, g1.HIGH]], ...o }, { from: T + 12, to: T + 18, y0: g1.LOW, ...o }] as Spec[]).map((sp) => toastOf(g1, sp))
+        const r = run({ size: c.size, fps: c.fps, seconds: c.seconds + 20, toasts, look: insertedLook(c.look, T, 20, toasts) })
+        expect(r.bad, `at ${T}`).toEqual([])
+        expect(r.found.filter((n) => n.end > T + 18.5), `at ${T}`).toEqual([])
+      }
   })
 
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {
