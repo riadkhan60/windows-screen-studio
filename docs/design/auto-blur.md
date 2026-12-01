@@ -2890,6 +2890,24 @@ control a tile short of it is none):
   redrawn in its slot at once reads so too, and is covered back when it is seen going (above); with
   animations off the newer one's going reads as a toast appearing, covered back the same way (above).
 
+**Bounds no case tells apart.** The rule's lengths are the slide's 0.5 s and a toast's 30 s life, its
+widths a tile or two of slack, and these values of them pass every stack test when moved: a strip in the
+push four tiles (not two) inside the column as a sign that toasts slide; two rows (not one) beside the
+rows a toast left leaving with it; a change with the page counting in a row at 90% (not 80%) of its
+tiles; equal row ratios read as a drop; the one-frame read over rows of no toast-like track; a strip at
+the edge cut by the page within two frames (not the next); a push's box settling within 3 s (not 2), and
+its slide-in looked for 1 s (not 0.5) before or after its going; a toast seen going after a misread going
+covered back 40 s (not 30), and one appearing at once in rows a going emptied likewise; a box 380 px
+(not 352) at the least as wide as a toast, below any Windows toast's box (384 px at 100%); own changes
+three frames (not two) apart as one stretch, and runs waiting only while the next change is a frame away;
+a toast that came unseen covered from 40 s (not 30) before the change that shows it; and "right before a
+change of the stack" taken as 0.8 s (not 0.5). Four bounds on the privacy side are pinned each by a case
+that leaks when it is moved: a row in doubt covered up to 30 s from its toast's coming (25 s leaves a
+toast shown 28 s uncovered), a tall going covered back 30 s (20 s leaves toasts that stayed 25 s after
+it), boxes up to 840 px wide (800 px misses a toast at 1440p and a custom 220%, its box 816 px and 32% of
+the frame) and 0.5 s right before a change of the stack (0.3 s empties the rows of toasts still showing
+when a change behind them in one frame comes 0.4 s after the page scrolled).
+
 **What stays uncovered.** A toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes) is covered for 30 s from its coming and not after: the cap is a toast's life, and the
 price of ending a stack behind a busy page at all. A toast arriving in the emptied corner more than 30 s

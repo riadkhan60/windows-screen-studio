@@ -526,6 +526,14 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     }
   })
 
+  it("A box up to 840 px wide is a toast's where it is over 30% of the frame's width: at 1440p and a custom 220% display scale (a toast 801 px wide, its box 816 px, 32% of the frame), a lone toast and a pushed stack are found", () => {
+    const gs = geoOf(QHD, 2.2)
+    const lone = run({ size: QHD, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
+    expect(lone.bad).toEqual([])
+    const stack = run({ size: QHD, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
+    expect(stack.bad).toEqual([])
+  })
+
   /** A random2 session: its setup, toasts ([from, to, height, vanishes]) and page changes ([from, to, 0: the page, 1: its right half]). */
   const session = (size: Size, s: number, closeUp: boolean, ts: [number, number, number, boolean][], pages: [number, number, number][]) => {
     const gs = geoOf(size, s)

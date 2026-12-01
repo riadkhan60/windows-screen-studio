@@ -376,6 +376,34 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.end).toBeLessThan(21)
   })
 
+  it('A row in doubt is covered to its last change that could have been its going up to 30 s after its toast came, no less: a toast shown 28 s, its rows put in doubt by a change with the page, is covered to its going hidden in another', () => {
+    // A pushed by B at 12 s (the push over by 12.3 s), A gone at 16 s; the page changes 14-14.3 s across both, and again
+    // 40.2-40.6 s as B is clicked open, 28 s after it came.
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 40.2, y0: LOW, vanish: true }], 70, page([[14, 14.3], [40.2, 40.6]]))
+    expect(r.bad).toEqual([])
+  })
+
+  it('Animations off: rows a going taller than a toast emptied are covered back to it up to 30 s later, no less: toasts that stayed 25 s after a panel behind them closed toward the right edge, then vanishing at once, the first right after a change with the page, are covered', () => {
+    // A pushed by B at 12 s; the chat panel behind them closes toward the right edge 15-15.3 s (read as toasts sliding out);
+    // the page changes 39.7-39.9 s, A vanishes at 40 s and B at 41 s.
+    const right = (t: number): Box[] => {
+      if (t < 15 || t > 15.3 + 1 / 30) return []
+      const x = (u: number): number => 1536 + ease01(u / 0.3) * 384
+      const left = Math.min(x(t - 15), x(t - 15 - 1 / 30))
+      return left < 1920 ? [[left, 488, 1920 - left, 520]] : []
+    }
+    const r = run([{ from: 10, to: 40, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 41, y0: LOW, ...OFF }], 60, (t) => [...right(t), ...page([[39.7, 39.9]])(t)])
+    expect(r.bad).toEqual([])
+  })
+
+  it('A change with the page counts as right before a change of the stack within 0.5 s of it, no less: a change across held rows in one frame 0.4 s after the page scrolled is read in doubt both ways, so toasts still showing when the recording ends stay covered', () => {
+    // A pushed by B at 12 s, both still showing when the recording ends at 25 s; the page scrolls 20-20.2 s, and something
+    // behind the see-through toasts is redrawn across both slots in one frame at 20.6 s.
+    const behind: Box = [1536, HIGH, 384, LOW + 104 - HIGH]
+    const r = run([{ from: 10, to: 40, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 40, y0: LOW }], 25, (t) => [...page([[20, 20.2]])(t), ...(Math.abs(t - 20.6) < 0.01 ? [behind] : [])])
+    expect(r.bad).toEqual([])
+  })
+
   it('A toast held past its life is covered 30 s from the last frame of its coming, no longer (toasts shown for a minute, a Windows setting, go uncovered after that)', () => {
     // A from 10 s, pushed by B at 12 s (its slide-in and the push end by 12.3 s); both show for 60 s.
     const r = run([{ from: 10, to: 70, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 72, y0: LOW }], 100)
