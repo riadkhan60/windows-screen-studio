@@ -2917,14 +2917,19 @@ covered back 40 s (not 30), and one appearing at once in rows a going emptied li
 352) at the least as wide as a toast, below any Windows toast's box (384 px at 100%); own changes three
 frames (not two) apart as one stretch, and runs waiting only while the next change is a frame away; a
 toast that came unseen covered from 40 s (not 30) before the change that shows it; and "right before a
-change of the stack" taken as 0.8 s (not 0.5). Five bounds on the privacy side are pinned each by a case
+change of the stack" taken as 0.8 s (not 0.5). Seven bounds on the privacy side are pinned each by a case
 that leaks when it is moved: a row in doubt covered up to 30 s from its toast's coming (25 s leaves a
 toast shown 28 s uncovered), a tall going covered back 30 s (20 s leaves toasts that stayed 25 s after
 it), boxes up to 840 px wide (800 px misses a toast at 1080p and a custom 215%, its box 832 px and 43% of
 the frame), boxes up to 35% of the frame's width (30% misses a toast at 3840x2400 and 300%, its box 1,176
-px and 30.6% of the frame, and 34% one at 2736x1824 and 250%) and 0.5 s right before a change of the stack
+px and 30.6% of the frame, and 34% one at 2736x1824 and 250%), 0.5 s right before a change of the stack
 (0.3 s empties the rows of toasts still showing when a change behind them in one frame comes 0.4 s after
-the page scrolled).
+the page scrolled), the next toast seen sliding in as a strip from more than two tiles inside the column
+(more than four leaves 8,917 of the corpus' toast frames uncovered in 15 cases, among them a toast 260 px
+high pushed at 1440p and 100%, whose pusher shows in its box only three and four tiles in) and two toasts
+read as slid in together from an appearance grown by half its first strip's height (more than half leaves
+11 toast frames uncovered in 3 cases, the first ones of a toast 160 px high with one of 104 px sliding in
+0.29 s after it).
 
 **What stays uncovered.** A lone toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes, and reminders and calls show until answered) is no notice at all, for a box living 30-60

@@ -494,6 +494,14 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad.filter((x) => Number(x.slice(2)) >= 7.9)).toEqual([])
   })
 
+  it("random-fxE: a toast 160 px high and one of 104 px sliding in 0.29 s apart are two toasts slid in together: their appearance grew from its first strip by half that strip's height, which is enough (scenario 910)", () => {
+    // At 1080p (tiles of 32 px) the first strip is the 160 px toast's six rows and the second toast's lift adds three.
+    const ts: [number, number, number, boolean][] = [[6.0583, 9.2905, 104, false], [10.498, 17.6204, 160, false], [10.7832, 17.7516, 104, true], [11.0177, 16.5018, 104, false], [15.3951, 20.2763, 104, false], [19.9459, 23.321, 104, false]]
+    const pages: [number, number][] = [[18.8826, 19.6224], [41.8506, 42.6868], [46.3227, 46.8609]]
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, false), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
+    expect(r.bad).toEqual([])
+  })
+
   it('random2: a session at 1080p and 125%, three bursts about 28 s apart, toasts clicked among them, the page changing (session 926)', () => {
     const g125 = geoOf(HD, 1.25)
     const ts: [number, number, number, boolean][] = [[4.8715, 15.0547, 130, false], [7.6869, 17.8702, 130, false], [35.4716, 45.6548, 130, true], [59.7418, 69.9251, 130, true], [60.0059, 70.1891, 130, false], [62.3469, 75.2467, 130, false]]
@@ -527,6 +535,12 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(run({ size: HD, fps: 30, seconds: 80, toasts: [], extra: pipMotion(small, 10, 40, 6, false) }).found, 'a 25 fps video').toEqual([])
     const wide: Box = [1920 - 16 - 400, 1080 - 48 - 16 - 225, 400, 225]
     expect(run({ size: HD, fps: 30, seconds: 80, toasts: [], extra: pipMotion(wide, 10, 40, 0, true) }).found, 'a 30 fps video at the right edge').toEqual([])
+  })
+
+  it("check-r3: a toast 260 px high pushed by two of 104 px at 1440p and 100% is covered: the next toast shows sliding into its box only in its bottom row of tiles (48 px), from three and four tiles right of the box's left edge, while the pushed toast's move fills the rows above, and a strip that far in is one sliding in", () => {
+    const g1 = geoOf(QHD, 1)
+    const ts: [number, number, number, boolean][] = [[10, 17, 260, false], [12, 18, 104, false], [14, 19, 104, false]]
+    expect(run({ size: QHD, fps: 60, seconds: 30, toasts: lifted(g1, ts, false, false) }).bad).toEqual([])
   })
 
   it("random2: a lone row a toast swept as it closed up still counts as one it left, though no toast held it: the lone row held next to it is that toast's and goes with it (session 79, 1920x1200)", () => {
