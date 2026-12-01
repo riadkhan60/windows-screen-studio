@@ -52,15 +52,16 @@ const MERGE_GAP = 1.0
 const ELLIPSIS = /(?:\.\.\.|…)["'”’»)\]]*$/u
 
 /**
- * Two or three pairs ("forty eight twenty nine", "25 48 91"). Nothing parts them, or, said as the code's value
- * (`asValue`), a sentence end, an ellipsis or a new caption does ("my PIN is forty eight. twenty nine thirteen", a
- * hesitation Whisper writes as a stop); a clause end never does ("the code is 48, 29, 13": a list). Two that say a year
- * ("twenty twenty-four") are a code only as the code's value.
+ * Two pairs or more ("forty eight twenty nine", "25 48 91"; four are also four numbers of one or two digits, a code's
+ * shape of their own). Nothing parts them, or, said as the code's value (`asValue`), a sentence end, an ellipsis or a
+ * new caption does ("my PIN is forty eight. twenty nine thirteen", a hesitation Whisper writes as a stop); a clause end
+ * never does ("the code is 48, 29, 13": a list). Two that say a year ("twenty twenty-four") are a code only as the
+ * code's value.
  */
 function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops'>, asValue = false): boolean {
   const t = r.tokens
   const parted = asValue ? r.breaks.some((k) => !r.stops.includes(k)) : r.breaks.length > 0
-  return t.length >= 2 && t.length <= 3 && !parted && t.every((x) => x.length === 2) && (asValue || !t.some((x, i) => i > 0 && YEAR.test(t[i - 1] + x)))
+  return t.length >= 2 && !parted && t.every((x) => x.length === 2) && (asValue || !t.some((x, i) => i > 0 && YEAR.test(t[i - 1] + x)))
 }
 
 /**
