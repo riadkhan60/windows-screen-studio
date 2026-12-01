@@ -288,6 +288,20 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     for (const none of ['Oh, four people came to the code review.', 'oh two more steps and the code is done', 'el código tiene o cuatro o cinco cifras']) expect(kinds(none), none).toEqual([])
   })
 
+  it('a digit said with "double" or "triple" counts as that digit said two or three times in a code\'s shape, so a short code with one is a code; "double the time, four eight hours" is none (found by check round 1: read as one token of two or three digits, "my PIN is double four eight two" was no code shape and was heard)', () => {
+    for (const [words, want, typed] of [
+      ['my PIN is double four eight two and then press enter', 'code: double four eight two', 'PIN 4482'],
+      ['my PIN is four double eight two and then press enter', 'code: four double eight two', 'PIN 4882'],
+      ['the code is triple seven one and then press enter', 'code: triple seven one', 'Code 7771'],
+      ['your OTP is double one two three. Thanks', 'code: double one two three.', 'Code 1123'],
+      ['my PIN is double four twenty nine', 'code: double four twenty nine', 'PIN 4429']
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
+    }
+    expect(kinds('the code review took double the time, four eight hours')).toEqual([])
+  })
+
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
     // About 20,000 words in captions of 12, numbers said at 12 places.
     const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']

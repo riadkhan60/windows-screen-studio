@@ -71,10 +71,12 @@ function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops'>, asValue =
  * review starts at eleven fifteen") each was taken for a code; and pairs a stop parts away from the code word are a
  * list as often ("Look at the code on line twelve. Fifteen. Twenty.").
  */
-function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops'>, asValue: boolean): boolean {
+function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops' | 'repeated'>, asValue: boolean): boolean {
   const t = r.tokens
   if (t.some((x) => YEAR.test(x))) return false
-  return (t.length === 1 && t[0].length >= 4) || (t.length >= 4 && t.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || (asValue && saidInPairs(r, true)) || (t.length === 3 && saidInPairs(r))
+  // A digit said with "double" or "triple" is that digit said two or three times ("double four eight two": 4, 4, 8, 2).
+  const ones = t.flatMap((x, k) => (r.repeated[k] ? [...x] : [x]))
+  return (t.length === 1 && t[0].length >= 4) || (ones.length >= 4 && ones.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || (asValue && saidInPairs(r, true)) || (t.length === 3 && saidInPairs(r))
 }
 
 /** Every caption word in time order (guessed times where the caption has none). */
@@ -93,6 +95,7 @@ function partOf(r: DigitRun, a: number, b: number): DigitRun {
     tokens,
     spans: r.spans.slice(a, b + 1),
     spelled: r.spelled.slice(a, b + 1),
+    repeated: r.repeated.slice(a, b + 1),
     breaks: r.breaks.filter(inside).map((k) => k - a),
     stops: r.stops.filter(inside).map((k) => k - a),
     pairs: []

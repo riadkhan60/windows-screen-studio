@@ -22,6 +22,8 @@ export interface DigitRun {
   spans: [number, number][]
   /** Whether each token was said in words ("four", "twenty five", "double five", চার) rather than written in digits ("4829", ৪৮২৯). */
   spelled: boolean[]
+  /** Whether each token is one digit said with "double" or "triple" ("double four": 44), so its digits are said one by one. */
+  repeated: boolean[]
   /**
    * The tokens a sentence or a clause ends before (a word with `.`, `!`, `?`, `।`, `…`, `,`, `;` or `:`
    * at its end, the token's own or a filler's) or a new caption starts at, in order: where the run may
@@ -78,12 +80,12 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     repeat = 0
     from = -1
   }
-  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], breaks: [], stops: [], pairs: [] })
+  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], repeated: [], breaks: [], stops: [], pairs: [] })
   /**
    * Adds a token said by words a..b to the open run (`spelled`: said in words, not written in digits),
    * with a break before it when a sentence, a clause or a caption ended since the last one.
    */
-  const push = (run: DigitRun, d: string, a: number, b: number, spelled: boolean): void => {
+  const push = (run: DigitRun, d: string, a: number, b: number, spelled: boolean, repeated = false): void => {
     const prev = run.spans[run.spans.length - 1]
     if (prev) {
       let clause = false
@@ -100,6 +102,7 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     run.tokens.push(d)
     run.spans.push([a, b])
     run.spelled.push(spelled)
+    run.repeated.push(repeated)
     run.last = b
   }
   for (let i = 0; i < words.length; i++) {
@@ -146,8 +149,9 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
       const run = open(i)
       // Said in words: a number word, or digits after "double" or "triple"; written: a digit token in any script.
       const spelled = from >= 0 || !/^\d/.test(w)
-      if (repeat && d.length === 1) d = d.repeat(repeat)
-      push(run, d, from < 0 ? i : from, i, spelled)
+      const repeated = repeat > 0 && d.length === 1
+      if (repeated) d = d.repeat(repeat)
+      push(run, d, from < 0 ? i : from, i, spelled, repeated)
       if (pair) run.pairs.push(run.tokens.length - 1)
       repeat = 0
       from = -1
@@ -291,12 +295,13 @@ export function variantsOf(r: DigitRun): Variant[] {
 /** Run `r` with the pairs `set` read as one number each: the tens digit and the ones digit, with no break between them. */
 function joined(r: DigitRun, set: readonly number[]): Variant {
   const join = new Set(set)
-  const out: Variant = { digits: '', first: r.first, last: r.last, tokens: [], spans: [], spelled: [], breaks: [], stops: [], pairs: [], from: [] }
+  const out: Variant = { digits: '', first: r.first, last: r.last, tokens: [], spans: [], spelled: [], repeated: [], breaks: [], stops: [], pairs: [], from: [] }
   for (let k = 0; k < r.tokens.length; k++) {
     if (r.breaks.includes(k)) out.breaks.push(out.tokens.length)
     if (r.stops.includes(k)) out.stops.push(out.tokens.length)
     out.from.push(k)
     out.spelled.push(r.spelled[k])
+    out.repeated.push(r.repeated[k] && !join.has(k))
     if (join.has(k)) {
       out.tokens.push(r.tokens[k][0] + r.tokens[k + 1])
       out.spans.push([r.spans[k][0], r.spans[k + 1][1]])
