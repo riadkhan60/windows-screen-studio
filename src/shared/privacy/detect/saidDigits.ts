@@ -112,7 +112,14 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
       continue
     }
     let d = wordDigits(w)
-    if (ZERO_INSIDE_ONLY.has(w) && !cur) d = ''
+    // "oh" is zero inside a run, and starts one ("oh seven seven nine one …", a PIN "oh four eight two") when it is
+    // English "oh" with no mark written on it and the next word says digits ("double" too): "Oh, four people came",
+    // "oh well" and Spanish "o" ("or") stay out.
+    if (ZERO_INSIDE_ONLY.has(w) && !cur) {
+      const next = i + 1 < words.length ? saidWord(words[i + 1].text) : ''
+      const text = words[i].text.trim()
+      if (w !== 'oh' || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || !(wordDigits(next) || Object.hasOwn(SAID_REPEAT, next))) d = ''
+    }
     // "twenty five": a tens number and the ones word said right after it. Said in English words with nothing written
     // between them they are one number. A mark written on the tens word or a new caption between them may part them, and
     // a tens number written in digits or a ones word of another script may be one of its own ("thirty… two", "thirty ||

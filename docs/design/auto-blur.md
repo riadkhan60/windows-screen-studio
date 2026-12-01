@@ -2961,10 +2961,12 @@ just made (decision 11).
 
 - **The digit stream**: every word of every caption in time order, with guessed times where a caption has
   none (caption boundaries and full stops do not end a run). Words give digits: digit tokens in five
-  scripts; English `zero`, `oh` (inside a run only), `nought`, `one` … `nineteen` and the tens `twenty` …
-  `ninety`, a tens word with the ones word said right after it being one number ("twenty five",
-  `twenty-five`); `double` and `triple`; Bangla শূন্য …
-  নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero` … `nueve`;
+  scripts; English `zero`, `oh` (inside a run, and starting one when no mark is written on it and the next
+  word says digits: "oh seven seven nine one …", a PIN "oh four eight two"; "Oh, four people came" and "oh
+  well" start none), `nought`, `one` … `nineteen` and the tens `twenty` … `ninety`, a tens word with the
+  ones word said right after it being one number ("twenty five", `twenty-five`); `double` and `triple`;
+  Bangla শূন্য … নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero`
+  … `nueve` (`o` is zero inside a run only: it is "or");
   Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`, `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`,
   `dash`, `hyphen`, `space`, `comma`, `is`, উম, মানে, আর, ড্যাশ, `y`, `guion`, `guión`, उम. A run ends at
   a pause over 2.0 s or any other word. `and` ends a run: as a filler it turned "400, 300 and 1500, 800"
@@ -3098,8 +3100,8 @@ caption and every run were read again (check round 1 after the rebuild):
   in from its end, but that token is never a form alone ("… one six nine zero nine two more steps" gives
   `16909`; "my card number is 4917 6123 4567 8904" no `4917`). Each form comes with its usual written
   groupings (4-4-4-4, 4-6-5 for 15 digits, 3-3-4, 3-2-4, spaced and dashed), never its number words: a card said "four nine one
-  seven …" gives `4917…`, not "four" or "nine". The run is read as the rules read it (fillers, "oh" and
-  "o" inside it, "double" and "triple", every language's number words, and each way of its tens pairs),
+  seven …" gives `4917…`, not "four" or "nine". The run is read as the rules read it (fillers, "oh" inside
+  it or starting it, "o" inside it, "double" and "triple", every language's number words, and each way of its tens pairs),
   so every number the rules find has
   its digit form ("two one three, um, three seven three …" gives `2133734253`; second review, finding
   [18]), and so does every reading they may take: a typed copy is masked however the number reads ("Four.

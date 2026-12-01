@@ -273,6 +273,21 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(found('pay with four, nine, seventeen, six, one, two, three, four, five, six, seven, eight, nine, zero, four').mask('Card 4917 6123 4567 8904')).toBe('Card •••• •••• •••• ••••')
   })
 
+  it('English "oh" with no mark written on it starts a number when the next word says digits, so a PIN or a mobile said with a leading "oh" is found with its zero and its typed copies are masked; "Oh, …", "oh um", "oh well" and Spanish "o" start none (found by check round 1: the zero was dropped, so "my PIN is oh four eight two" gave no hit and "Call 07791 234567" stayed unmasked)', () => {
+    for (const [words, want, typed] of [
+      ['my PIN is oh four eight two and then press enter', 'code: oh four eight two', ['PIN 0482', 'Code 0482']],
+      ['your verification code is oh four eight two nine one', 'code: oh four eight two nine one', ['Code 048291', 'Code 048 291']],
+      ['call me on oh seven seven nine one two three four five six seven tomorrow', 'phone: oh seven seven nine one two three four five six seven', ['Call 07791 234567', 'Call 07791-234567']],
+      ['my number is oh double seven nine one two three four five six seven', 'phone: oh double seven nine one two three four five six seven', ['Call 07791 234567']],
+      ['my PIN is oh, four eight two nine', 'code: four eight two nine', ['PIN 4829']],
+      ['the code is oh um four eight two nine', 'code: four eight two nine', ['Code 4829']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    for (const none of ['Oh, four people came to the code review.', 'oh two more steps and the code is done', 'el código tiene o cuatro o cinco cifras']) expect(kinds(none), none).toEqual([])
+  })
+
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
     // About 20,000 words in captions of 12, numbers said at 12 places.
     const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']
