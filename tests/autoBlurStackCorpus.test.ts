@@ -575,6 +575,17 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(coversIn(r.found, 15.1, 36.2)).toBe(false)
   })
 
+  it('random2: a push starts within 0.17 s of the going, the move beyond the box showing that late at 4K and 150%: two toasts pushing the first are a push, covered (session 52)', () => {
+    const r = session({ width: 3840, height: 2160 }, 1.5, true, [[5.5482, 14.5261, 240, false], [29.1038, 38.0817, 156, false], [30.821, 39.7988, 156, false], [43.5702, 52.5481, 156, false], [58.4466, 67.4245, 156, false], [58.775, 67.7528, 156, false], [59.9842, 68.9621, 240, false], [69.291, 78.2688, 156, false], [73.2206, 82.1985, 156, false]], [[12.3247, 13.028, 0], [40.0723, 40.6251, 0]])
+    expect(r.bad).toEqual([])
+  })
+
+  it('random2: animations on, a change in one frame across rows of which one holds a toast is not covered back to a going taller than a toast before (session 428, 1080p)', () => {
+    const r = session(HD, 1, true, [[6.9299, 17.2174, 104, false], [10.0169, 20.3043, 160, false], [22.95, 33.2375, 104, false], [24.1945, 34.482, 160, false], [50.0966, 60.3841, 104, false], [52.0731, 62.3606, 104, false], [56.4915, 66.779, 104, false], [57.5318, 67.8193, 160, false], [59.3296, 69.6616, 160, false]], [[1.5134, 2.1609, 1], [15.543, 16.4796, 0], [23.7415, 24.478, 0], [31.2251, 31.5218, 1], [34.3262, 35.1227, 0], [35.3379, 35.8489, 0], [47.9942, 48.7749, 0], [52.9049, 53.1393, 0], [57.8263, 58.545, 1], [61.1445, 61.5184, 0]])
+    // No toast shows from 20.6 s to 22.95 s. (E's frames 59.55-60.68 s go uncovered here at 1907446 too.)
+    expect(coversIn(r.found, 20.7, 22.9)).toBe(false)
+  })
+
   it('random2: a toast seen going from rows of which one held a toast was seen coming: its rows are not covered back to the going that emptied the others (session 523, 1080p at 125%)', () => {
     const r = session(HD, 1.25, false, [[6.8006, 15.3956, 130, false], [10.2648, 15.2648, 130, false], [40.1227, 45.1227, 130, false], [40.3083, 45.3083, 130, false], [74.6257, 79.6257, 130, false], [74.8325, 79.8325, 130, false], [78.2465, 83.2465, 200, false]], [[3.3275, 3.4984, 1], [5.0448, 5.2765, 0], [13.2272, 13.6678, 0], [27.6515, 28.1363, 0], [28.7335, 29.0187, 0], [42.1365, 42.9271, 0], [49.0143, 49.893, 0], [63.1886, 63.6998, 0]])
     expect(r.bad).toEqual([])
