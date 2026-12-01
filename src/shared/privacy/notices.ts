@@ -274,8 +274,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       })
       return all
     }
-    /** The stack grows up (Windows' toasts above the taskbar, the newest at the bottom) or down (the newest at the top). */
-    const upward = stack.r0 < box.r0 || stack.r1 <= box.r1
+    /**
+     * The stack grows up (Windows' toasts above the taskbar, the newest at the bottom) or down (the newest at the top): a push's
+     * change always reaches beyond the box, above it where the stack grows up.
+     */
+    const upward = stack.r0 < box.r0
     /**
      * Whether a track may be a toast sliding or moving: one frame alone (a toast appearing, vanishing or moving at once),
      * its left column changing (sliding), or its rows drifting by two or more (moving). A change in place (the same left
