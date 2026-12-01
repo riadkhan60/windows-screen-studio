@@ -2930,7 +2930,16 @@ read as changes with the page (a 70% cap would cover them, reading a 570x840 pan
 1440p and 150% as the stack's own instead). At 1080p and 150% with animations off, the first toast moving
 up a slot at once and the next appearing under it are one region of 11 rows, of which the first toast's
 box is 5, under half: its going is never its own, no push is found, and once a third toast pushes both
-up, the two go uncovered. The pointer moving over the column for more than 2 s (in the video with
+up, the two go uncovered. Where toasts slide, a change across held rows in one frame alone is read as
+toasts going, clicked or closed. A list in a page's panel behind the see-through toasts that highlights
+its items under the pointer changes across the column in one frame at each item the pointer crosses, and
+so empties the rows of toasts still showing: they are covered back when they are later seen going
+(above), but toasts then clicked open as their apps open (one region with the page) or still showing when
+the recording ends go uncovered from the last such change (2,799 of the corpus' toast frames in 12 cases,
+as by the counting rule). Taking a second change in one frame from rows such a change emptied within 30 s
+as a sign the first was misread covers them, but holds a window opening at once over a slot that toasts
+sliding in had emptied as a toast for 30 s, and leaves uncovered a toast whose slide-in the page hides
+after a stack was pushed again. The pointer moving over the column for more than 2 s (in the video with
 Chromium capture) is a stretch of own changes going long: a toast arriving meanwhile is read as a change
 with the page, covered only once it is seen going, so one still showing when the recording ends goes
 uncovered.
