@@ -153,7 +153,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   /** The digit strings of the codes found: every saying of one in pairs is a code, however far from a code's word. */
   let known: ReadonlySet<string> = new Set()
   /** Each code read so far, and the words its sayings end at. */
-  let saidAt = new Map<string, number[]>()
+  const saidAt = new Map<string, number[]>()
   /** Whether a saying of code `d` ends in the label context of word `i` (the 12 words or 10 s before it). */
   const saidNear = (d: string, i: number): boolean => (saidAt.get(d) ?? []).some((e) => e < i && e >= i - CONTEXT_WORDS && words[e].start >= words[i].start - CONTEXT_SECONDS)
   /** The rule a run said passes (§7.2's table, the first that holds), or null. */
@@ -241,7 +241,6 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   let numbersSaid = numbers()
   if (numbersSaid.codes.size) {
     known = numbersSaid.codes
-    saidAt = new Map()
     numbersSaid = numbers()
   }
   found.push(...numbersSaid.hits)
