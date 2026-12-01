@@ -3013,7 +3013,10 @@ just made (decision 11).
   scripts; English `zero`, `oh` (inside a run, and starting one when no mark is written on it and the next
   word says digits: "oh seven seven nine one …", a PIN "oh four eight two"; "Oh, four people came" and "oh
   well" start none), `nought`, `one` … `nineteen` and the tens `twenty` … `ninety`, a tens word with the
-  ones word said right after it being one number ("twenty five", `twenty-five`); `double` and `triple`;
+  ones word said right after it being one number ("twenty five", `twenty-five`); number words a transcriber
+  joined with hyphens, each part's digits in order (`four-eight-two-nine`, `two-one-three`,
+  `forty-eight-twenty-nine`; a hyphen word with any other part, `one-to-one`, says none; check round 2 after
+  the rebuild: read as no number, a PIN or a phone dictated so gave no hit); `double` and `triple`;
   Bangla শূন্য … নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero`
   … `nueve` (`o` is zero inside a run only: it is "or");
   Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`, `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`,

@@ -67,6 +67,23 @@ function wordDigits(w: string): string {
   const hy = SAID_TENS_HYPHEN.exec(w)
   if (hy) return SAID_TENS[hy[1]] + SAID_DIGITS[hy[2]]
   if (Object.hasOwn(SAID_TENS, w)) return SAID_TENS[w] + '0'
+  // Number words a transcriber joined with hyphens ("four-eight-two-nine", "two-one-three", "forty-eight-twenty-nine"):
+  // the digits of each part in order, a tens word with the ones word after it one number; any other part, none.
+  if (w.includes('-')) {
+    const parts = w.split('-')
+    let out = ''
+    for (let k = 0; k < parts.length; k++) {
+      const part = parts[k]
+      const ones = k + 1 < parts.length && Object.hasOwn(SAID_DIGITS, parts[k + 1]) ? SAID_DIGITS[parts[k + 1]] : ''
+      if (Object.hasOwn(SAID_TENS, part) && ones.length === 1 && ones !== '0') {
+        out += SAID_TENS[part] + ones
+        k++
+      } else if (Object.hasOwn(SAID_TENS, part)) out += SAID_TENS[part] + '0'
+      else if (Object.hasOwn(SAID_DIGITS, part)) out += SAID_DIGITS[part]
+      else return ''
+    }
+    return out
+  }
   return ''
 }
 

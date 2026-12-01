@@ -454,6 +454,28 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(us.mask('Call 0 213 373 4253')).toBe('Call 0 213 373 4253')
   })
 
+  it('number words a transcriber joined with hyphens give the digits each says, a tens word with the ones word after it one number, so a PIN, a code or a phone dictated so is found and masked; a hyphen word with any other part says none (found by check round 2 after the rebuild: only "forty-eight" was read, so "my PIN is four-eight-two-nine" gave no hit)', () => {
+    for (const [words, want, typed] of [
+      ['my PIN is four-eight-two-nine', 'code: four-eight-two-nine', ['PIN 4829']],
+      ['my PIN is oh-four-eight-two', 'code: oh-four-eight-two', ['PIN 0482']],
+      ['call me on two-one-three three-seven-three four-two-five-three', 'phone: two-one-three three-seven-three four-two-five-three', ['Call 213-373-4253', 'Call (213) 373-4253']],
+      ['your code is forty-eight-twenty-nine-thirteen', 'code: forty-eight-twenty-nine-thirteen', ['Code 482913']],
+      ['the code is forty-eight-twenty-nine', 'code: forty-eight-twenty-nine', ['Code 4829']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    const tokens = (words: string) => {
+      const { words: ws, starts } = wordsInTime(speechTranscript(words))
+      return digitRuns(ws, starts).map((r) => r.tokens)
+    }
+    expect(tokens('forty-zero nine')).toEqual([['400', '9']])
+    expect(tokens('twenty-four-seven')).toEqual([['247']])
+    // A hyphen word with a part that says no digit is no number at all.
+    for (const none of ['a one-to-one copy', 'we work nine-to-five', 'a twenty-one-year-old']) expect(tokens(none), none).toEqual([])
+    for (const none of ['support is open twenty-four-seven for the code review', 'the code ships in three-two-one, go']) expect(kinds(none), none).toEqual([])
+  })
+
   it('a phone said with its country code is masked where it is typed as it is written at home, a trunk 0 in place of the code (found by check round 2 after the rebuild: only the other way round was masked, so "01712-345678" and "07791 234567" stayed readable)', () => {
     for (const [words, typed] of [
       ['my number is +880 1712 345678', ['Call 01712-345678', 'Call 01712345678', 'Call 01712 345678', 'Call +880 1712-345678']],
@@ -514,6 +536,7 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       'my PIN is forty… eight twenty nine and then press enter',
       'my PIN is forty, um, eight twenty nine and forty uh <pause 2.5> two',
       'the code is sixty eight thirty <pause 1.2> two more steps',
+      'call me on two-one-three three-seven-three four-two-five-three and the one-to-one copy',
       'call me on oh seven seven nine one two three four five six seven tomorrow',
       'my card number is 4917 6123 4567 8904 || 213 373 4253 is my phone',
       'the code is oh <pause 2.5> four eight two nine',
