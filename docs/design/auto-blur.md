@@ -2784,17 +2784,17 @@ its sliding in or out there is the other's neighbour, not a change of it: counte
 toast never still, and neither of A16's two stacked toasts was found. The regions a notice slides in
 through are never an appearance of their own (each was found again, starting a frame later).
 
-**A push.** Windows puts a new toast in the bottom slot and pushes the ones showing up a slot, and
-closes the stack up when one goes. A notice's going is a push when its own change reaches beyond its
-box, along its column (within two tiles of it), within 0.17 s of its going, by half a toast's height or
-more within the slide's 0.5 s (a toast's height: its box's, or its first strip's when two slid in
-together, the appearance growing by half that strip's height while sliding in), and when its box, where
-the next toast now shows, settles: within 2 s of the push it has two analysed frames in a row with no
-change along its column touching it (the next toast slides in within 0.5 s; changes going on there
-longer are a video playing in its place, its motion one box after another, no push). The toast moved
-and the next one took its slot; neither went. The notice ends at the push, and its **stack** is followed
-from there over its **column**: the toast's columns, from the slot new toasts come to as far as a stack
-reaches (60% of the frame's height).
+**A push.** Windows puts a new toast in the bottom slot and pushes the ones showing up a slot, and closes
+the stack up when one goes. A notice's going is a push when its own change reaches beyond its box, along
+its column (within two tiles of it), within 0.17 s of its going, by half a toast's height or more within
+the slide's 0.5 s (a toast's height: its box's, or its first strip's when two slid in together, the
+appearance growing by half that strip's height while sliding in), and when its box, where the next toast
+now shows, settles: within 2 s of the push it has two analysed frames in a row with no change along its
+column touching it (the next toast slides in within 0.5 s; changes going on there longer are a video
+playing in its place, its motion one box after another, no push). The toast moved and the next one took
+its slot; neither went. The notice ends at the push, and its **stack** is followed from there over its
+**column**: the toast's columns, from the slot new toasts come to as far as a stack reaches (60% of the
+frame's height).
 
 **The rule: what each row of the column holds.** Each row of tiles of the column is **empty**, **held**
 (a toast is there) or **in doubt** (a toast there may have gone in a change the look data cannot read). A
@@ -2804,38 +2804,41 @@ held from the push or when a toast is seen coming into it, and emptied only when
 row puts it in doubt: one with the page (its toast may have slid out under it, or been clicked open), or
 one across it in a single frame next to such a change. A change with the page across an empty row may
 have brought a toast unseen: the row is not covered for it, but when the row is later seen holding or
-losing a toast nobody saw come, its cover starts at the first such change within 30 s before. A going
-can be misread too, for the toasts are see-through: a change behind them (a page's chat panel closing at
+losing a toast nobody saw come, its cover starts at the first such change within 30 s before. A going can
+be misread too, for the toasts are see-through: a change behind them (a page's chat panel closing at
 once, or toward the right edge) or a toast replaced or redrawn in its slot at once reads as one. So when
 a toast is seen going from two rows or more none of which held one, nobody having seen it come, it
 stayed: its rows are covered from the going that emptied them within 30 s before, or from the first
-change with the page that may have brought it, the earlier. With animations off a toast's going is
-itself a change in one frame, so one across rows none of which holds a toast, that a going taller than
-a toast (a slot and a row) emptied within 30 s before, covers them back the same way. A held row
-is covered until it is emptied, and at most 30 s from the last frame of the change that brought its toast
-(a toast's life); a row in doubt until it is emptied or, after those 30 s, to its last change that could
-have been its going. The stack is covered while any row is held or in doubt, over every row that was (and
-its own changes in that time); it is followed while one is, while a change with the page in the last 30 s
-may have brought a toast, and until 30 s after the last change that could have brought one, a change with
-the page bringing one unseen only in that time (followed for as long as the page keeps changing, any later
+change with the page that may have brought it, the earlier. With animations off a toast's going is itself
+a change in one frame, so one across rows none of which holds a toast, that a going taller than a toast
+(a slot and a row) emptied within 30 s before, covers them back the same way. A held row is covered until
+it is emptied, and at most 30 s from the last frame of the change that brought its toast (a toast's
+life); a row in doubt until it is emptied or, after those 30 s, to its last change that could have been
+its going. The stack is covered while any row is held or in doubt, over every row that was (and its own
+changes in that time); it is followed while one is, while a change with the page in the last 30 s may
+have brought a toast, and until 30 s after the last change that could have brought one, a change with the
+page bringing one unseen only in that time (followed for as long as the page keeps changing, any later
 pop-up in the corner could be taken for a toast that came unseen); a row held or in doubt when the
 recording ends is covered to the end. So a stack's cover ends at most 30 s after the last change in its
 column that could have brought a toast, and a toast that came unseen is covered from at most 30 s before
 the change that shows it.
 
 **The evidence, row by row.** The stack's own changes are its column's regions (none is an appearance of
-its own); any other change counts in a row when it changes 80% or more of the row's tiles across the
-column (a change with the page). Own changes in consecutive frames are a run, ending at the first frame
-without one; own changes in analysed frames at most two apart are a stretch (a video repeats a frame now
-and then, as a 24 or 25 fps one in a 30 fps recording does every fifth or sixth). A run is read when its
-stretch ends, or before a change with the page counts if one comes first, in the order the runs came;
-its push's run is read at once and holds every row it changes. A stretch going on past 2 s is no toast
-sliding or moving (each takes at most 0.5 s): its runs are dropped unread, the push's excepted, and its
-changes count as with the page until it ends (a video in the column). Each row
-is read from the tracks in the run that may be a toast's (rows changed in a frame whose left columns are
-within two tiles, followed from frame to frame): one changing in one frame alone, one whose left column
-changes (sliding), or one whose rows drift by two or more (moving); a change in place, the same left
-column and rows in every frame (a video), is none:
+its own): those within two tiles of the toast's columns, the stack with them staying within 60% of the
+frame's height. The columns are the toast's, never what has grown around them, so the pointer leaving the
+column draws no cover after it, and the cover is at most two tiles wider on each side than the toast. Any
+other change counts in a row when it changes 80% or more of the row's tiles across the column (a change
+with the page). Own changes in consecutive frames are a run, ending at the first frame without one; own
+changes in analysed frames at most two apart are a stretch (a video repeats a frame now and then, as a 24
+or 25 fps one in a 30 fps recording does every fifth or sixth). A run is read when its stretch ends, or
+before a change with the page counts if one comes first, in the order the runs came; its push's run is
+read at once and holds every row it changes. A stretch going on past 2 s is no toast sliding or moving
+(each takes at most 0.5 s): its runs are dropped unread, the push's excepted, and its changes count as
+with the page until it ends (a video in the column). Each row is read from the tracks in the run that may
+be a toast's (rows changed in a frame whose left columns are within two tiles, followed from frame to
+frame): one changing in one frame alone, one whose left column changes (sliding), or one whose rows drift
+by two or more (moving); a change in place, the same left column and rows in every frame (a video), is
+none:
 
 - *Coming* (held): the row's last change spans the column after a toast slid or moved there. A toast
   that moved in from rows holding none may have come there unseen; one whose first strip shows right

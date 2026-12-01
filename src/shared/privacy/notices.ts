@@ -60,8 +60,9 @@ interface TileBox {
  * from still surroundings (its tiles filling 80% or more of its box), is 12-30% of the frame's width
  * or as wide as a Windows toast at 100-200% display scale (352-840 px) and 5-35% of its height, sits
  * within 3% of the right edge and 15% of the top or bottom, stays still (no moves, under 10% of its
- * tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its whole life from the frame it starts sliding in; the union of a stack
- * is covered while two or more show. Nothing for an imported video or an area or window recording.
+ * tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its
+ * whole life from the frame it starts sliding in; the union of a stack is covered while two or more
+ * show. Nothing for an imported video or an area or window recording.
  */
 export function findNotices(look: LookData, project: Pick<Project, 'capture' | 'source'>): Notice[] {
   if (!noticesApply(project) || !look.frames.length) return []
@@ -115,8 +116,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
   /** The regions of frame `k` overlapping `b`, as tile boxes. */
   const touching = (k: number, b: TileBox): TileBox[] => regionsAt(look, k).map(toTiles).filter((g) => g.c0 <= b.c1 && b.c0 <= g.c1 && g.r0 <= b.r1 && b.r0 <= g.r1)
   const joined = (a: TileBox, b: TileBox): TileBox => ({ c0: Math.min(a.c0, b.c0), r0: Math.min(a.r0, b.r0), c1: Math.max(a.c1, b.c1), r1: Math.max(a.r1, b.r1) })
-  /** A region along the stack's column (its columns within two tiles of the stack's), the stack staying within STACK_HEIGHT of the frame. */
-  const alongStack = (g: TileBox, stack: TileBox): boolean => g.c0 >= stack.c0 - 2 && g.c1 <= stack.c1 + 2 && (Math.max(stack.r1, g.r1) - Math.min(stack.r0, g.r0) + 1) * tile <= STACK_HEIGHT * H
+  /**
+   * A region along the column of the toast `toast` (its columns within two tiles of the toast's, not of what has grown
+   * around it), the stack `stack` staying within STACK_HEIGHT of the frame with it.
+   */
+  const alongStack = (g: TileBox, toast: TileBox, stack: TileBox): boolean => g.c0 >= toast.c0 - 2 && g.c1 <= toast.c1 + 2 && (Math.max(stack.r1, g.r1) - Math.min(stack.r0, g.r0) + 1) * tile <= STACK_HEIGHT * H
   /**
    * Whether a notice's going at frame `gone` is a push: the next toast arriving in its slot and moving it to
    * the slot beside (how Windows stacks them, the newest at the bottom), or the stack closing a gap. Its own
@@ -129,7 +133,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     let early = false
     for (let k = gone; k < n && frames[k].t - frames[gone].t <= SLIDE_S; k++)
       for (const g of touching(k, box)) {
-        if (!alongStack(g, stack)) continue
+        if (!alongStack(g, box, stack)) continue
         if ((g.r0 < box.r0 || g.r1 > box.r1) && frames[k].t - frames[gone].t <= PUSH_S) early = true
         stack = joined(stack, g)
       }
@@ -144,7 +148,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     let still = 0
     for (let k = gone + 1; k < n; k++) {
       if (frames[k].t - frames[gone].t > LIFE[0]) return false
-      still = touching(k, box).some((g) => alongStack(g, box)) ? 0 : still + 1
+      still = touching(k, box).some((g) => alongStack(g, box, box)) ? 0 : still + 1
       if (still >= 2) return true
     }
     return true
@@ -596,9 +600,9 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         stop = k
         break
       }
-      const column = { c0: box2.c0, r0: Math.min(colR0, box2.r0), c1: box2.c1, r1: Math.max(colR1, box2.r1) }
+      const column = { c0: box.c0, r0: Math.min(colR0, box2.r0), c1: box.c1, r1: Math.max(colR1, box2.r1) }
       const over = touching(k, column)
-      const own0 = over.filter((g) => alongStack(g, box2))
+      const own0 = over.filter((g) => alongStack(g, box, box2))
       if (own0.length) {
         if (lastOwn < 0 || k - lastOwn > 2) stretch = k
         lastOwn = k

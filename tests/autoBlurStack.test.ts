@@ -388,4 +388,19 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r2.bad).toEqual([])
     expect(r2.end).toBeLessThan(r2.last + 0.6)
   })
+
+  it("The stack's own changes lie along the toast's columns, within two tiles of them, not of what grew around them: the pointer moving left out of the column while the stack shows (in the video with Chromium capture) does not spread its cover across the frame", () => {
+    // A pushed by B at 12 s; the pointer (32 px) moves left from the column at the slots' height at 600 and 900 px/s.
+    for (const speed of [600, 900]) {
+      const ptr = (t: number): Box[] => {
+        if (t < 12.6 || t >= 15.5) return []
+        const x = X + 20 - (t - 12.6) * speed
+        return x < 0 ? [] : [[x, LOW + 30, 32, 32]]
+      }
+      const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 40, ptr)
+      expect(r.bad, `${speed} px/s`).toEqual([])
+      // The toast's tiles start at x = 1536: its column and two tiles of 32 px on its left are the most the cover reaches.
+      expect(Math.min(...r.found.map((n) => n.box[0])), `${speed} px/s`).toBeGreaterThanOrEqual(1536 - 64)
+    }
+  })
 })
