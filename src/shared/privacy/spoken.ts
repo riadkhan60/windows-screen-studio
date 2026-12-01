@@ -6,7 +6,7 @@
  */
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
-import { runForms, runsNear, wordsInTime, type DigitRun } from './detect/saidDigits'
+import { runForms, runsNear, variantsOf, wordsInTime, type DigitRun } from './detect/saidDigits'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -173,9 +173,11 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
       // typed copy is masked however the number reads ("Four. Eight. Two. Nine. Two more steps" gives 48292 and 4829).
       const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : runsOf(said)
       if (runs.length) {
-        for (const r of runs) {
+        // Every way the run reads (variantsOf: its pairs as one number or as two).
+        for (const r of runs.flatMap(variantsOf)) {
           // The tokens of the run the saying holds a word of.
           const held = r.spans.flatMap(([a, b], k) => (said.some((i) => i >= a && i <= b) ? [k] : []))
+          if (!held.length) continue
           for (const d of runForms(r, held[0], held[held.length - 1])) for (const g of groupings(d)) digits.add(g)
         }
         continue

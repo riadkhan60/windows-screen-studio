@@ -2962,14 +2962,26 @@ just made (decision 11).
 - **The digit stream**: every word of every caption in time order, with guessed times where a caption has
   none (caption boundaries and full stops do not end a run). Words give digits: digit tokens in five
   scripts; English `zero`, `oh` (inside a run only), `nought`, `one` … `nineteen` and the tens `twenty` …
-  `ninety`, a tens word with the ones word after it being one number ("twenty five", `twenty-five`) unless
-  a mark is written on the tens word ("thirty… two" is two numbers); `double` and `triple`; Bangla শূন্য …
+  `ninety`, a tens word with the ones word said right after it being one number ("twenty five",
+  `twenty-five`); `double` and `triple`; Bangla শূন্য …
   নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero` … `nueve`;
   Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`, `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`,
   `dash`, `hyphen`, `space`, `comma`, `is`, উম, মানে, আর, ড্যাশ, `y`, `guion`, `guión`, उम. A run ends at
   a pause over 2.0 s or any other word. `and` ends a run: as a filler it turned "400, 300 and 1500, 800"
   into a Luhn-valid card. So "4917 6123 4567 eight nine zero four" across two captions is one run (finding
   10). Runs are read in `saidDigits.ts`, which the spoken forms (§7.3) read too.
+- **A tens number and a ones word are read both ways** where the words cannot tell 32 from 30 and 2: a mark
+  written on the tens word or a new caption between them ("thirty… two", "thirty, two", "thirty || two", a
+  speaker hesitating inside a pair or a list), or a tens number written in digits ("30 two", "20… nine"). A
+  run that holds such pairs is read once with each pair as two numbers (a break or a place where digits meet
+  words between them, as the rule below reads any) and once with it as one number (`variantsOf` in
+  `saidDigits.ts`), in every combination of up to three such pairs, or with more of them all one way and all
+  the other; every reading of every way is a reading of the run. So "my PIN is forty… eight twenty nine" is
+  the code 4829, and "the code is sixty eight thirty… two more steps" bleeps "two" with the code and keeps
+  both `6830` and `6832` as forms. Before this, "thirty… two" was only two numbers (check round 1 after the
+  rebuild: 408 vectors of codes, cards and phones said with a hesitation inside a pair leaked, every typed
+  copy unmasked and every PIN in pairs heard) or, at `1907446`, only one ("30… Two" lost the code 6830).
+  "ten five" is never fifteen.
 - **The rule: a run is read every way its words allow** (`edgesOf` in `saidDigits.ts`, `numbers` in
   `said.ts`). A run's **edges** are its ends; its breaks, where a sentence or a clause ends (`.`, `!`,
   `?`, `।`, `…`, `,`, `;` or `:` on the word before a number or on a filler after it) or a new caption
@@ -3086,7 +3098,8 @@ caption and every run were read again (check round 1 after the rebuild):
   `16909`; "my card number is 4917 6123 4567 8904" no `4917`). Each form comes with its usual written
   groupings (4-4-4-4, 4-6-5 for 15 digits, 3-3-4, 3-2-4, spaced and dashed), never its number words: a card said "four nine one
   seven …" gives `4917…`, not "four" or "nine". The run is read as the rules read it (fillers, "oh" and
-  "o" inside it, "double" and "triple", every language's number words), so every number the rules find has
+  "o" inside it, "double" and "triple", every language's number words, and each way of its tens pairs),
+  so every number the rules find has
   its digit form ("two one three, um, three seven three …" gives `2133734253`; second review, finding
   [18]), and so does every reading they may take: a typed copy is masked however the number reads ("Four.
   Eight. Two. Nine. Two more steps" gives `48292` and `4829`, "the code for step two... four eight two

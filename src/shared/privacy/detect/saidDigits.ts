@@ -30,6 +30,12 @@ export interface DigitRun {
   breaks: number[]
   /** Those of the breaks where a sentence ended or a new caption started (not only a clause). */
   stops: number[]
+  /**
+   * The tokens k that, with token k + 1, also read as one number: a tens number and the ones word said right after it
+   * that a mark written on the tens word or a new caption parts, or a tens number written in digits ("thirty… two",
+   * "thirty || two", "30 two": 30 and 2, or 32). The run is read both ways (variantsOf).
+   */
+  pairs: number[]
 }
 
 /** A pause that ends a run of digits (seconds). */
@@ -72,7 +78,7 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     repeat = 0
     from = -1
   }
-  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], breaks: [], stops: [] })
+  const open = (i: number): DigitRun => (cur ??= { digits: '', first: i, last: i, tokens: [], spans: [], spelled: [], breaks: [], stops: [], pairs: [] })
   /**
    * Adds a token said by words a..b to the open run (`spelled`: said in words, not written in digits),
    * with a break before it when a sentence, a clause or a caption ended since the last one.
@@ -107,17 +113,25 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     }
     let d = wordDigits(w)
     if (ZERO_INSIDE_ONLY.has(w) && !cur) d = ''
-    // "twenty five": a tens word said in words and a ones word make one number, unless a mark written on the tens word
-    // parts them ("thirty… two" is two numbers, as "30… Two" and "ten five" are).
-    if (Object.hasOwn(SAID_TENS, w) && i + 1 < words.length && !SENTENCE_STOP.test(words[i].text.trim()) && !CLAUSE_END.test(words[i].text.trim())) {
+    // "twenty five": a tens number and the ones word said right after it. Said in words with nothing written between them
+    // they are one number. A mark written on the tens word or a new caption between them may part them, and a tens number
+    // written in digits may be one of its own ("thirty… two", "thirty || two", "30 two"): the words cannot tell 30 and 2
+    // from 32, so such a pair is read both ways (pairs, variantsOf). "ten five" is never fifteen.
+    let pair = false
+    if ((Object.hasOwn(SAID_TENS, w) || /^[2-9]0$/.test(w)) && i + 1 < words.length) {
       const next = saidWord(words[i + 1].text)
       const ones = Object.hasOwn(SAID_DIGITS, next) ? SAID_DIGITS[next] : ''
       if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && /^[a-z]+$/.test(next) && words[i + 1].start - words[i].end <= RUN_PAUSE) {
-        push(open(i), d[0] + ones, from < 0 ? i : from, i + 1, true)
-        repeat = 0
-        from = -1
-        i++
-        continue
+        const text = words[i].text.trim()
+        const parted = !Object.hasOwn(SAID_TENS, w) || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || captionStarts.has(i + 1)
+        if (!parted) {
+          push(open(i), d[0] + ones, from < 0 ? i : from, i + 1, true)
+          repeat = 0
+          from = -1
+          i++
+          continue
+        }
+        pair = true
       }
     }
     if (d) {
@@ -126,6 +140,7 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
       const spelled = from >= 0 || !/^\d/.test(w)
       if (repeat && d.length === 1) d = d.repeat(repeat)
       push(run, d, from < 0 ? i : from, i, spelled)
+      if (pair) run.pairs.push(run.tokens.length - 1)
       repeat = 0
       from = -1
     } else if (cur && SAID_FILLERS.has(w)) {
@@ -246,6 +261,47 @@ export function edgesOf(r: Pick<DigitRun, 'tokens' | 'spans' | 'spelled' | 'brea
   return [...new Set([...edges, ...sayingsOf(r, [...edges, 1])])].sort((a, b) => a - b)
 }
 
+/** A run read with some of its pairs as one number each, and the first token of the run (as digitRuns reads it) that each of its tokens starts at. */
+export type Variant = DigitRun & { from: number[] }
+
+/** The most pairs of one run read in every combination; a run with more is read with all of them joined and with none. */
+export const MAX_PAIRS = 3
+
+/**
+ * The ways run `r` reads (§7.2): itself, and with its pairs (a tens number and a ones word a mark, a new caption or
+ * digits part) read as one number each, in every combination of them, or with more than MAX_PAIRS pairs all of them
+ * at once. Each way is a run of its own, read with the same rules; `from` maps its tokens back to `r`'s.
+ */
+export function variantsOf(r: DigitRun): Variant[] {
+  const self: Variant = { ...r, from: r.tokens.map((_t, k) => k) }
+  const p = r.pairs
+  if (!p.length) return [self]
+  const sets = p.length <= MAX_PAIRS ? Array.from({ length: 2 ** p.length - 1 }, (_v, m) => p.filter((_k, i) => ((m + 1) >> i) & 1)) : [p]
+  return [self, ...sets.map((set) => joined(r, set))]
+}
+
+/** Run `r` with the pairs `set` read as one number each: the tens digit and the ones digit, with no break between them. */
+function joined(r: DigitRun, set: readonly number[]): Variant {
+  const join = new Set(set)
+  const out: Variant = { digits: '', first: r.first, last: r.last, tokens: [], spans: [], spelled: [], breaks: [], stops: [], pairs: [], from: [] }
+  for (let k = 0; k < r.tokens.length; k++) {
+    if (r.breaks.includes(k)) out.breaks.push(out.tokens.length)
+    if (r.stops.includes(k)) out.stops.push(out.tokens.length)
+    out.from.push(k)
+    out.spelled.push(r.spelled[k])
+    if (join.has(k)) {
+      out.tokens.push(r.tokens[k][0] + r.tokens[k + 1])
+      out.spans.push([r.spans[k][0], r.spans[k + 1][1]])
+      k++
+    } else {
+      out.tokens.push(r.tokens[k])
+      out.spans.push(r.spans[k])
+    }
+  }
+  out.digits = out.tokens.join('')
+  return out
+}
+
 /**
  * The digit forms of a number said in run `r` (§7.3), its tokens `from`..`to` (the whole run by default): the run's
  * digits, and every stretch of the run between two of its edges (edgesOf) that holds one of those tokens, of 4 to 20
@@ -283,5 +339,5 @@ export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<numb
   if (!texts.length) return null
   const runs = digitRuns(texts.map((text, i) => ({ text, start: i, end: i + 0.5 })), starts)
   if (runs.length !== 1 || runs[0].first !== 0 || runs[0].last !== texts.length - 1) return null
-  return runForms(runs[0])
+  return [...new Set(variantsOf(runs[0]).flatMap((v) => runForms(v)))]
 }

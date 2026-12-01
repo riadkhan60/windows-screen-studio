@@ -19,7 +19,7 @@ import { foldText } from './clean'
 import { detectFrame } from './detect'
 import { saidNames, type NameMatcher, NO_NAMES } from './names'
 import { validPhone } from './phones'
-import { digitRuns, edgesOf, MAX_RULE_DIGITS, saidWord, SENTENCE_STOP, wordsInTime, type DigitRun } from './saidDigits'
+import { digitRuns, edgesOf, MAX_RULE_DIGITS, saidWord, SENTENCE_STOP, variantsOf, wordsInTime, type DigitRun } from './saidDigits'
 import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
 
 export { digitRuns, saidWord, type DigitRun }
@@ -94,7 +94,8 @@ function partOf(r: DigitRun, a: number, b: number): DigitRun {
     spans: r.spans.slice(a, b + 1),
     spelled: r.spelled.slice(a, b + 1),
     breaks: r.breaks.filter(inside).map((k) => k - a),
-    stops: r.stops.filter(inside).map((k) => k - a)
+    stops: r.stops.filter(inside).map((k) => k - a),
+    pairs: []
   }
 }
 
@@ -197,38 +198,43 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   const numbers = (): { hits: SaidHit[]; codes: Set<string> } => {
     const out: SaidHit[] = []
     const codes = new Set<string>()
-    for (const r of digitRuns(words, starts)) {
-      const edges = edgesOf(r)
-      /** Breaks between two numbers written in digits: a grouping pause ("4829, 1234") or the commas of a list ("rgb 100, 200, 15"). */
-      const listed = r.breaks.filter((k) => !r.spelled[k - 1] && !r.spelled[k])
-      const cutFromList = (a: number, b: number): boolean => listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1))
-      /**
-       * Whether tokens a..b hold a list read aloud: a number of two digits with a break on either side of it and a number
-       * of two digits or more beyond each break ("…, fifty three, twenty one, …", "… Fifty three. Twenty one. …").
-       */
-      const listItem = (a: number, b: number): boolean =>
-        r.tokens.some((t, k) => k > a && k < b && t.length === 2 && r.breaks.includes(k) && r.breaks.includes(k + 1) && r.tokens[k - 1].length >= 2 && r.tokens[k + 1].length >= 2)
-      /** A number word alone at either end of tokens a..b beyond a break beside digits, the rest holding pairs a comma parts. */
-      const loneOnPairs = (a: number, b: number): boolean => {
-        const alone = (k: number, side: number): boolean => a < b && r.breaks.includes(Math.max(k, k + side)) && r.spelled[k] && !r.spelled[k + side]
-        const from = alone(a, 1) ? a + 1 : a
-        const to = alone(b, -1) ? b - 1 : b
-        return (from > a || to < b) && r.breaks.some((k) => k > from && k <= to && !r.stops.includes(k) && r.tokens[k - 1].length === 2 && r.tokens[k].length === 2)
-      }
+    for (const run of digitRuns(words, starts)) {
+      /** Every reading of the run, in its own tokens (a and b), whichever way of its pairs it was read in (variantsOf). */
       const readings: { a: number; b: number; kind: PrivateKind; score: number; digits: string }[] = []
-      for (let i = 0; i + 1 < edges.length; i++) {
-        for (let j = i + 1; j < edges.length; j++) {
-          const a = edges[i]
-          const b = edges[j] - 1
-          const part = partOf(r, a, b)
-          if (part.digits.length > MAX_RULE_DIGITS) break
-          if (cutFromList(a, b) || loneOnPairs(a, b)) continue
-          const rule = ruleOf(part, listItem(a, b))
-          if (!rule || !kinds.has(rule.kind)) continue
-          readings.push({ a, b, ...rule, digits: part.digits })
-          if (rule.kind !== 'code') continue
-          codes.add(part.digits)
-          saidAt.set(part.digits, [...(saidAt.get(part.digits) ?? []), part.last])
+      for (const r of variantsOf(run)) {
+        const edges = edgesOf(r)
+        /** Breaks between two numbers written in digits: a grouping pause ("4829, 1234") or the commas of a list ("rgb 100, 200, 15"). */
+        const listed = r.breaks.filter((k) => !r.spelled[k - 1] && !r.spelled[k])
+        const cutFromList = (a: number, b: number): boolean => listed.some((k) => k > a && k <= b) && (listed.includes(a) || listed.includes(b + 1))
+        /**
+         * Whether tokens a..b hold a list read aloud: a number of two digits with a break on either side of it and a
+         * number of two digits or more beyond each break ("…, fifty three, twenty one, …", "… Fifty three. Twenty one. …").
+         */
+        const listItem = (a: number, b: number): boolean =>
+          r.tokens.some((t, k) => k > a && k < b && t.length === 2 && r.breaks.includes(k) && r.breaks.includes(k + 1) && r.tokens[k - 1].length >= 2 && r.tokens[k + 1].length >= 2)
+        /** A number word alone at either end of tokens a..b beyond a break beside digits, the rest holding pairs a comma parts. */
+        const loneOnPairs = (a: number, b: number): boolean => {
+          const alone = (k: number, side: number): boolean => a < b && r.breaks.includes(Math.max(k, k + side)) && r.spelled[k] && !r.spelled[k + side]
+          const from = alone(a, 1) ? a + 1 : a
+          const to = alone(b, -1) ? b - 1 : b
+          return (from > a || to < b) && r.breaks.some((k) => k > from && k <= to && !r.stops.includes(k) && r.tokens[k - 1].length === 2 && r.tokens[k].length === 2)
+        }
+        /** The last token of the run that token b of this way of it ends at. */
+        const lastOf = (b: number): number => (b + 1 < r.tokens.length ? r.from[b + 1] - 1 : run.tokens.length - 1)
+        for (let i = 0; i + 1 < edges.length; i++) {
+          for (let j = i + 1; j < edges.length; j++) {
+            const a = edges[i]
+            const b = edges[j] - 1
+            const part = partOf(r, a, b)
+            if (part.digits.length > MAX_RULE_DIGITS) break
+            if (cutFromList(a, b) || loneOnPairs(a, b)) continue
+            const rule = ruleOf(part, listItem(a, b))
+            if (!rule || !kinds.has(rule.kind)) continue
+            readings.push({ a: r.from[a], b: lastOf(b), ...rule, digits: part.digits })
+            if (rule.kind !== 'code') continue
+            codes.add(part.digits)
+            saidAt.set(part.digits, [...(saidAt.get(part.digits) ?? []), part.last])
+          }
         }
       }
       readings.sort((x, y) => x.a - y.a || y.b - x.b)
@@ -241,7 +247,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
           if (readings[j].score > best.score || (readings[j].score === best.score && readings[j].digits.length > best.digits.length)) best = readings[j]
         }
         const a = readings[i].a
-        out.push(hitOf(words, best.kind, best.score, r.spans[a][0], r.spans[b][1], 'd:' + r.tokens.slice(a, b + 1).join('')))
+        out.push(hitOf(words, best.kind, best.score, run.spans[a][0], run.spans[b][1], 'd:' + run.tokens.slice(a, b + 1).join('')))
         i = j
       }
     }
