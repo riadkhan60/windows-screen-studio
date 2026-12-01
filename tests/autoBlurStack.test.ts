@@ -376,6 +376,20 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(off.bad).toEqual([])
   })
 
+  it('A lone row of tiles narrowing to the right edge is no toast going: nothing is covered back to the going that emptied it before', () => {
+    // A pushed by B at 12 s, gone at 16 and 18 s; at 22 s a bar 32 px high and as wide as a toast, there from the start,
+    // slides out to the right edge over the slot toasts come to.
+    const bar = (t: number): Box[] => {
+      if (t < 22 || t > 22.3 + 1 / 30) return []
+      const x = (u: number): number => X + ease01(u / 0.3) * (W + 12)
+      const left = Math.min(x(t - 22), x(t - 22 - 1 / 30))
+      return left < 1920 ? [[left, 960, 1920 - left, 32]] : []
+    }
+    const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 60, bar)
+    expect(r.bad).toEqual([])
+    expect(coversIn(r.found, 19, 60)).toBe(false)
+  })
+
   it('A toast seen going from rows a misread going emptied is covered back to that going up to 30 s before, and from it when a change with the page that may have brought one came later', () => {
     // A pushed by B at 12 s; the chat panel behind them closes at once at 15 s; A goes at 36 s and B at 38 s, 21 and 23 s
     // after it.
