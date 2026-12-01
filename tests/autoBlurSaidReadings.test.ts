@@ -684,7 +684,7 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     }
   })
 
-  it('a saying is the own words of a group that follow one another, and the words of an address, a name or a password are never read as digits: an address said twice is masked as itself, and a password with a number word is masked as its words (found by check round 2 after the rebuild: no test failed with either taken out)', () => {
+  it('a saying is the own words of a group that follow one another, the words of an address, a name or a password are never read as digits, and a word whose middle lies only in a bleep\'s widening is no own word: an address said twice is masked as itself, and a password with a number word or a short word before it is masked as its words (found by check round 2 after the rebuild: no test failed with any of them taken out)', () => {
     const email = found('my email is jsmith@gmail.com and we talked for a while about the weather and the trains until I said write to jsmith@gmail.com again')
     expect(email.mask('Mail jsmith@gmail.com')).toBe('Mail ••••••@•••••.•••')
     const password = found('the password is hunter two. Then log in')
@@ -693,6 +693,16 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(password.digits).toEqual([])
     // A digit form of fewer than 4 digits (none is made from speech) masks only a whole word.
     expect(maskPrivate('abc123, 123 and 1234', { phrases: [], digits: ['123'] })).toBe('abc123, ••• and 1234')
+    // A short word said right before the secret, its middle inside the bleep's widening only, is no own word of it: the
+    // phrase is the password's words alone.
+    const w = (text: string, start: number, end: number) => ({ text, start, end })
+    const tight: Transcript = {
+      provider: 'local',
+      model: 'm',
+      createdAt: '2026-12-01T00:00:00.000Z',
+      segments: [{ id: 's0', start: 0, end: 3.3, text: 'the password is hunter two. Then', words: [w('the', 0, 0.3), w('password', 0.4, 0.9), w('is', 1, 1.06), w('hunter', 1.07, 1.5), w('two.', 1.55, 1.9), w('Then', 3, 3.3)] }]
+    }
+    expect(found('the password is hunter two. Then', tight).mask('Password hunter two')).toBe('Password •••••• •••')
   })
 
   it('the spoken forms follow a caption corrected after Find under the same private bleeps, and a caption whose stored words are its text word for word is read as stored, without aligning it (found by check round 2 after the rebuild: no test failed with the forms cached by the bleeps alone, or with every caption aligned again)', () => {
