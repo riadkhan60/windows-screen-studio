@@ -147,7 +147,7 @@ describe('auto-blur P3: secrets said aloud', () => {
     expect(added).toHaveLength(1)
     expect(added[0].start).toBeLessThanOrEqual(word.start)
     expect(added[0].end).toBeGreaterThanOrEqual(word.end)
-    const project: Project = { ...base('ordinary-bleep', 30), transcript: { ...transcript, language: 'en' }, bleeps: [ordinary, ...added], chapters: [{ t: 0, title: 'Type 4829' }] }
+    const project: Project = { ...base('ordinary-bleep', 30), transcript: { ...transcript, language: 'en' }, bleeps: [ordinary, ...added], chapters: [{ id: 'ch1', t: 0, title: 'Type 4829' }] }
     expect(maskPrivate('PIN 4829', spokenForms(project))).toBe('PIN ••••')
     expect(privateView(project).chapters![0].title).toBe('Type ••••')
     expect(trackText(project, { id: transcript.segments[0].id, text: 'mi PIN es 4829 y luego pulsa intro' })).toBe('•• ••• •• •••• • ••••• ••••• •••••')
