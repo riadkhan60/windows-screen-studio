@@ -454,6 +454,19 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(us.mask('Call 0 213 373 4253')).toBe('Call 0 213 373 4253')
   })
 
+  it('a phone said with its country code is masked where it is typed as it is written at home, a trunk 0 in place of the code (found by check round 2 after the rebuild: only the other way round was masked, so "01712-345678" and "07791 234567" stayed readable)', () => {
+    for (const [words, typed] of [
+      ['my number is +880 1712 345678', ['Call 01712-345678', 'Call 01712345678', 'Call 01712 345678', 'Call +880 1712-345678']],
+      ['my number is plus eight eight zero one seven one two three four five six seven eight', ['Call 01712-345678', 'Call 01712345678']],
+      ['call me on plus four four seven seven nine one two three four five six seven', ['Call 07791 234567', 'Call 07791234567', 'Call +44 7791 234567']],
+      ['my number is +91 98765 43210', ['Call 098765 43210', 'Call 98765 43210']]
+    ] as const)
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    // Only with the trunk 0, and only for 8 digits or more: another number ending in the same digits stays readable.
+    const bd = found('my number is +880 1712 345678')
+    for (const t of ['Call 1712345678 9', 'Ref 345678', 'Call 9712345678', 'Ref 0345678']) expect(bd.mask(t), t).toBe(t)
+  })
+
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
     // About 20,000 words in captions of 12, numbers said at 12 places.
     const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']

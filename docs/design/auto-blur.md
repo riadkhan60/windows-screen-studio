@@ -3198,7 +3198,11 @@ too, so a run is also read as a phone number is written: joined by brackets and 
 4829 is a form, and "4.8.2.9" is masked), after "+" without a country code of one to three digits,
 with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678", "+44 7791 234567" for "07791
 234567" said), and eleven digits starting with 1 without it ("1-213-373-4253"). Check round 1 after
-the rebuild found these typed copies of a phone said aloud unmasked in every version. A form of fewer
+the rebuild found these typed copies of a phone said aloud unmasked in every version. The other way
+round, a phone said with its country code is typed as it is written at home: a run of 8 digits or more
+that starts with a trunk 0 is also compared with a country code of one to three digits in the 0's place
+("01712-345678" and "07791 234567" for "+880 1712 345678" and "plus four four seven seven nine one …"
+said; check round 2 after the rebuild: 4 vectors, 8 typed copies unmasked, 9 at `1907446`). A form of fewer
 than 4 letters or digits is used only as a whole phrase. `maskPrivate` returns `text` itself when
 nothing matched, and when the project has no private bleeps it is never called.
 
