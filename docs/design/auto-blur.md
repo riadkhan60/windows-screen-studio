@@ -2898,25 +2898,28 @@ and a look-ahead that kept a stack its count had ended took a toast arriving in 
 one still there. A row's state is evidence about that row only: a misread change stays in its rows, the
 next change there corrects it, and a change that can mean two things keeps the cover until its cap.
 
-**Measured** on the stack corpus (6,095 distinct cases: every case the review, the four checks and the
+**Measured** on the stack corpus (6,534 distinct cases: every case the review, the four checks and the
 fixers wrote; new families of long gaps, animations off, clicks, scrolls, distractors, the top-right
 corner, twins and opaque toasts; 3,800 random stacks and sessions; 120 recordings without a toast, real
-and made; and 144 busy 10-minute pages long after a stack): 921,707 of 9,023,073 toast frames
-uncovered, against 1,178,156 by the counting rule (no case more) and 1,017,439 to 5,884,797 by the four
-rules before it. 736,495 of them are in stacks no notice ever held (a first toast or push the page
-hides, a toast clicked open as it comes), 102,985 come before the first notice holding their stack
-starts, and 82,227 after its cover ended (among them toasts shown past 30 s). The cover runs 33,374 s
-past the stacks' toasts in all (35,907 s by the counting rule); 47 stacks are covered more than 30 s past
-their last toast (the longest 40 s, 38 of them with animations off, where a toast vanishing reads as well
-as one appearing after the last went unseen with the page), each because a change after its last toast
-could have brought another, and every span of cover ends within 30 s of the change that could have
-brought its toast (checked span by span over the corpus). On the corpus before its last family 192
-notices lie over no toast, against 263: none on the 46 real recordings without a toast or the 240
-minutes of pages without one, and 44 on the 240 minutes of pages with corner pop-ups the user opens (the
-rule for a notice, the same under every stack rule). Long after a stack, on 1,440 minutes of busy pages,
-the stack adds 6 notices over no toast (370 s), each a pop-up opened within a minute of the stack's last
-toast; a stack followed for as long as the page kept changing added 66 there (4,808 s). `findNotices` on
-a 10-minute chat (a toast every 3 s, the page scrolling every 7 s): about 0.5 s.
+and made; 144 busy 10-minute pages long after a stack; and the 439 cases of the row rule's first check: a
+chat panel behind the see-through toasts, toasts replaced or redrawn in place, a picture-in-picture video
+in the corner, 19 display setups, a stack inserted into the real recordings' look data, the pointer
+leaving the column): 627,205 of 9,026,019 toast frames uncovered, against 933,755 before that check's
+fixes and 1,184,862 by the counting rule (no case more than either). 397,277 of them are in stacks no
+notice ever held (a first toast or push the page hides, a toast clicked open as it comes), 114,235 come
+before the first notice holding their stack starts, and 115,693 after its cover ended (among them toasts
+shown past 30 s). The cover runs 36,425 s past the stacks' toasts in all (34,006 s before those fixes,
+most of the rise the stacks at 1080p and 200% now found, each covered as before; 36,855 s by the counting
+rule); 47 stacks are covered more than 30 s past their last toast (the longest 40 s), each because a
+change after its last toast could have brought another. No notice lies over no toast on the 46 real
+recordings without a toast or the 240 minutes of pages without one; 45 do on the 240 minutes of pages
+with corner pop-ups the user opens (the rule for a notice; one more than before, a pop-up as wide as a
+toast at 100% on a 4K page). Long after a stack, on 1,440 minutes of busy pages, the stack adds 6 notices
+over no toast (312 s), each a pop-up opened within a minute of the stack's last toast; a stack followed
+for as long as the page kept changing added 66 there (4,808 s). On 18 recordings of a picture-in-picture
+video with no toast, 14 notices (262 s), each the window closing within 30 s of the recording's end (182
+notices, 2,880 s, before; 48 by the counting rule); after a stack, the video keeps it followed no longer.
+`findNotices` on a 10-minute chat (a toast every 3 s, the page scrolling every 7 s): about 0.5 s.
 
 Decision 8 requires at most one false hit per 10 minutes on real recordings; above that, the default
 turns off.
