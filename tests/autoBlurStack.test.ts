@@ -335,6 +335,15 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     }
   })
 
+  it('A strip at the edge a toast high right after a change with the page, moving right, ends a slide-out hidden in it also in rows a toast may have come to unseen: a toast whose slide-in and the start of its slide-out the page hid is covered from the change that may have brought it', () => {
+    // A pushed by B at 12 s, both gone by 18.3 s; C slides into the emptied corner at 20.1 s while the page scrolls 19.9-20.6 s,
+    // and slides out at 27 s while the page scrolls again from 26.9 s to 27.08, 27.12 or 27.16 s.
+    for (const end of [27.08, 27.12, 27.16]) {
+      const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }, { from: 20.1, to: 27, y0: LOW }], 40, page([[19.9, 20.6], [26.9, end]]))
+      expect(r.bad, `the second scroll to ${end} s`).toEqual([])
+    }
+  })
+
   it('A stack is followed no longer than 30 s after its last change that could have brought a toast, and a change with the page brings one unseen only in that time: a panel opening at once in the corner long after it, the page busy, is no toast of it', () => {
     // Animations off: A pushed by B at 12 s, gone at 16 and 18 s; the page changes every 10 s from 20 s, crossing the
     // corner; a panel as wide as a toast opens at once over the slot toasts come to at 75 s and closes at once at 76 s
