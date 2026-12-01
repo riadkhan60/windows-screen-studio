@@ -294,6 +294,15 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.bad.filter((x) => Number(x.slice(2)) >= from)).toEqual([])
   })
 
+  it('A toast taller than four rows of tiles (a reply box, Snooze and Dismiss, a picture) pushed up a slot by an ordinary one moves by less than half its height: its going is a push when the change beyond its box spans its columns by two rows or more, the next toast slides into its box and it was seen still before, and both are covered', () => {
+    // A 200, 260 or 340 px high from 10 s, pushed at 12 s by B (104 px), lifted by 112 px; with a third, C, pushing both at 14 s.
+    for (const h of [200, 260, 340])
+      for (const third of [false, true]) {
+        const r = run(lifted([[10, 17, h], [12, 18, 104], ...(third ? ([[14, 19, 104]] as [number, number, number][]) : [])], false), 30)
+        expect(r.bad, `A ${h} px${third ? ' and a third toast' : ''}`).toEqual([])
+      }
+  })
+
   it('A toast seen coming into the column is a change that could bring one: the stack is followed 30 s after it, and a toast whose slide-in a change with the page then hides is covered from that change', () => {
     // A pushed by B at 12, gone by 18.3 s; C slides in at 30 s and goes at 35 s; D slides in at 44 s while the page
     // changes 43.9-44.33 s, hiding all but its last frame, and goes at 49 s.

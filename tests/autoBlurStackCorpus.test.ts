@@ -298,6 +298,32 @@ const pip = (V: Box, open: number, close: number, cadence: number, fps = 30) => 
 }
 
 /**
+ * The same window as check-r3's pip-edge cases make it: its motion box (40-70% of the window wide) anywhere in it, or
+ * reaching its right edge (a talking head framed right, a pan); `cadence` 0 for a 30 fps video, repeating no frame.
+ */
+const pipMotion = (V: Box, open: number, close: number, cadence: number, atEdge: boolean, fps = 30) => {
+  const rng = (seed: number): (() => number) => {
+    let s = Math.imul((seed >>> 0) ^ 0x2545f491, 0x9e3779b1) >>> 0
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0
+      return s / 4294967296
+    }
+  }
+  return (t: number): Box[] => {
+    if (t < open - 1e-6 || t >= close + 1 / fps - 1e-6) return []
+    const f = Math.round(t * fps)
+    const f0 = Math.round(open * fps)
+    if (f === f0 || f === Math.round(close * fps)) return [V]
+    if (cadence && (f - f0) % cadence === cadence - 1) return []
+    const r = rng(f * 7919 + V[2] * 3 + (atEdge ? 1 : 2))
+    const w = V[2] * (0.4 + 0.3 * r())
+    const h = V[3] * (0.5 + 0.4 * r())
+    const x = atEdge ? V[0] + V[2] - w : V[0] + (V[2] - w) * r()
+    return [[x, V[1] + (V[3] - h) * r(), w, h]]
+  }
+}
+
+/**
  * Real look data with `ins` seconds inserted at T, the screen still in them but for the toasts' changes (each toast that
  * moved since the analysed frame before changes its box then and now), its frames from T shifted by `ins` (the corpus's
  * check-r1 real-after-stack cases).
@@ -494,6 +520,15 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     for (const cadence of [5, 6]) expect(run({ size: HD, fps: 30, seconds: 300, toasts: [], extra: pip(V, 20, 260, cadence) }).found, `every ${cadence}th frame repeating`).toEqual([])
   })
 
+  it("check-r3: with no toast, a picture-in-picture video makes no notice from a box of its motion going with motion just beyond it: such a going is a push (of a toast taller than its pusher) only when the box was seen still two analysed frames in a row before it, which a video never is, also one repeating a frame every sixth", () => {
+    // 30 s of video from 10 s: a 384x216 window playing 25 fps (every sixth analysed frame repeats the one before), its
+    // motion anywhere in it; a 400x225 window playing 30 fps, its motion reaching the window's right edge.
+    const small: Box = [1920 - 16 - 384, 1080 - 48 - 16 - 216, 384, 216]
+    expect(run({ size: HD, fps: 30, seconds: 80, toasts: [], extra: pipMotion(small, 10, 40, 6, false) }).found, 'a 25 fps video').toEqual([])
+    const wide: Box = [1920 - 16 - 400, 1080 - 48 - 16 - 225, 400, 225]
+    expect(run({ size: HD, fps: 30, seconds: 80, toasts: [], extra: pipMotion(wide, 10, 40, 0, true) }).found, 'a 30 fps video at the right edge').toEqual([])
+  })
+
   it("random2: a lone row a toast swept as it closed up still counts as one it left, though no toast held it: the lone row held next to it is that toast's and goes with it (session 79, 1920x1200)", () => {
     const g12 = geoOf({ width: 1920, height: 1200 }, 1)
     const ts: [number, number, number, boolean][] = [[6.626, 13.2651, 104, false], [7.9499, 12.9499, 160, false], [10.3956, 16.5695, 104, false], [18.0803, 23.0803, 104, false], [50.1117, 55.1117, 104, false], [53.7194, 58.7194, 104, false], [60.1298, 65.1298, 104, false]]
@@ -629,6 +664,15 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     // No toast shows from 15.4 s to 40.1 s: the corner is covered again from the change with the page at 27.65 s that may
     // have brought the toasts seen at 40 s, not before.
     expect(coversIn(r.found, 16.3, 27.6)).toBe(false)
+  })
+
+  it('random2: animations off, a going whose change reaches beyond its box by less than half a toast is no push where no next toast slides in, so the cover ends with the last toast (session 133, 1080p at 125%)', () => {
+    const g125 = geoOf(HD, 1.25)
+    const ts: [number, number, number, boolean][] = [[4.865, 9.865, 130, true], [21.111, 26.111, 130, true], [30.9571, 38.3493, 130, true], [46.6435, 55.019, 130, true], [69.5425, 76.8063, 130, true], [72.5002, 77.5002, 200, true]]
+    const pages: [number, number, number][] = [[0.7901, 1.0224, 1], [20.1552, 20.7681, 0], [32.6693, 33.4847, 1], [39.5582, 39.7409, 0], [45.8717, 46.0864, 0], [65.4882, 65.6863, 0], [76.0941, 76.2472, 0]]
+    const half: Box = [960, 0, 960, 1080 - 48 * 1.25]
+    const r = run({ size: HD, fps: 60, seconds: 90, toasts: lifted(g125, ts, true, true), extra: (t) => pages.filter(([a, b]) => t >= a && t < b).map(([, , k]) => (k ? half : pageOf(g125))) })
+    expect(r.end).toBeLessThan(r.last + 0.6)
   })
 
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {
