@@ -65,14 +65,15 @@ function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops'>, asValue =
 }
 
 /**
- * A run said as a code: one 4-8 digit number, single digits (4 or more), groups of 3-4, or two or three pairs; a year,
- * or pairs that say a year ("twenty twenty-four"), only as the code's value, where the words cannot tell a PIN from a
- * birth year ("my PIN is 1985", "my PIN is nineteen eighty five"). Pairs are a code said as the code's value (`asValue`:
- * "my PIN is forty eight twenty nine", or a code found said again), or three said in one go anywhere in the label
- * context ("the code for step two. 48 29 13"): a time, a price, a score or a ratio is said as two pairs too ("we meet at
- * ten thirty", "fifteen ninety nine a month", "sixty forty"), and within the 12 words of a code word ("the code review
- * starts at eleven fifteen") each was taken for a code; and pairs a stop parts away from the code word are a list as
- * often ("Look at the code on line twelve. Fifteen. Twenty.").
+ * A run said as a code: one 4-8 digit number; four or more numbers of one or two digits each, across any break (digits
+ * said one at a time, four pairs, or both, so two times, two years or a short list said near a code word are one too);
+ * groups of 3-4; or two pairs or more. A year, or pairs that say a year ("twenty twenty-four"), only as the code's value,
+ * where the words cannot tell a PIN from a birth year ("my PIN is 1985", "my PIN is nineteen eighty five"). Pairs are a
+ * code said as the code's value (`asValue`: "my PIN is forty eight twenty nine", or a code found said again), or three
+ * said in one go anywhere in the label context ("the code for step two. 48 29 13"): a time, a price, a score or a ratio
+ * is said as two pairs too ("we meet at ten thirty", "fifteen ninety nine a month", "sixty forty"), and within the 12
+ * words of a code word ("the code review starts at eleven fifteen") each was taken for a code; and pairs a stop parts
+ * away from the code word are a list as often ("Look at the code on line twelve. Fifteen. Twenty.").
  */
 function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops' | 'repeated'>, asValue: boolean): boolean {
   const t = r.tokens
