@@ -2819,7 +2819,13 @@ a newer one) from rows none of which held one, across the column from the first 
 moves it: its rows are covered from the going that emptied the rows it moved from within 30 s before, or
 from the change with the page that may have brought it, the earlier. With animations off a toast's going
 is itself a change in one frame, so one across rows none of which holds a toast, that a going taller
-than a toast (a slot and a row) emptied within 30 s before, covers them back the same way. A held row is covered until
+than a toast (a slot and a row) emptied within 30 s before, covers them back the same way. And with
+animations off a toast replaced or redrawn in its slot at once reads as it vanishing, and the newer one's
+going later as a toast appearing in the rows that vanish emptied: so a toast read as appearing at once in
+rows a going emptied within 30 s before is covered back to that going, unless it is itself seen vanishing
+(then it did appear there). The price is the gap between a toast that did vanish and the next appearing
+in its slot within 30 s, covered when that one is not seen vanishing (it shows past its 30 s, goes in a
+change with the page, or the recording ends first). A held row is covered until
 it is emptied, and at most 30 s from the last frame of the change that brought its toast (a toast's
 life); a row in doubt until it is emptied or, after those 30 s, to its last change that could have been
 its going. The stack is covered while any row is held or in doubt, over every row that was (and its own
@@ -2879,7 +2885,8 @@ control a tile short of it is none):
   come in it covered from the first source frame that change can show in, as every cover is. Where this
   PC slides its toasts in (its first toast, or one in the push, showed as a strip at the edge narrower
   than the column), it is a toast going, clicked or closed: none slides in at once. One replaced or
-  redrawn in its slot at once reads so too, and is covered back when it is seen going (above).
+  redrawn in its slot at once reads so too, and is covered back when it is seen going (above); with
+  animations off the newer one's going reads as a toast appearing, covered back the same way (above).
 
 **What stays uncovered.** A toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes) is covered for 30 s from its coming and not after: the cap is a toast's life, and the

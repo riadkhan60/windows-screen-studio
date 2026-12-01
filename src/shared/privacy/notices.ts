@@ -316,6 +316,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const goneAt = new Float64Array(rows).fill(-Infinity)
     const tallGone = new Uint8Array(rows)
     /**
+     * For a toast held since it appeared at once in rows a going emptied within LIFE[1] before (animations off), where it
+     * appeared: its cover reaches back to that going until it is seen vanishing itself.
+     */
+    const appeared = new Float64Array(rows).fill(NaN)
+    /**
      * A toast row `r` may hold went by `t` (or moved away): its span ends. In a row holding none, one that came unseen is
      * covered from the first change with the page that may have brought it; with `back`, or from the going that emptied the
      * row within LIFE[1] before, the earlier (`back`: a toast seen going from rows none of which held one may have stayed
@@ -332,6 +337,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       }
       goneAt[r] = t
       tallGone[r] = 0
+      appeared[r] = NaN
       state[r] = EMPTY
       pages[r] = []
     }
@@ -579,8 +585,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (!unsure && !none) {
         // Held rows: a toast vanishing (a slot high), or two slots at once (a close-up with animations off, or a taller
         // toast vanishing: in doubt).
-        if (hi - lo + 1 <= slot + 1) goes(lo, hi, () => at(k))
-        else for (let r = lo; r <= hi; r++) doubt(r, at(k), null)
+        if (hi - lo + 1 <= slot + 1) {
+          // A toast that appeared into rows a going emptied, seen vanishing, did appear there: its cover starts where it did.
+          for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) from[r] = appeared[r]
+          goes(lo, hi, () => at(k))
+        } else for (let r = lo; r <= hi; r++) doubt(r, at(k), null)
       } else if (!unsure && held && (upward ? noneAt / none > heldAt / held : noneAt / none < heldAt / held)) {
         // Held rows and empty ones where new toasts come: a toast dropping into the slot one closed below it left
         // (closing up with animations off): the empty rows are held, the held ones left.
@@ -590,8 +599,14 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         }
       } else if (!unsure) {
         // Into empty rows, or held and empty ones beyond them: a toast appearing (and the toasts there moving up a slot:
-        // a push with animations off).
-        for (let r = lo; r <= hi; r++) hold(r, shown(k), false, frames[k].t)
+        // a push with animations off). In rows a going emptied within LIFE[1] before, it may be a toast going instead, one
+        // that stayed after that going (replaced or redrawn in its slot at once, read as vanishing): covered back to that
+        // going until it is seen vanishing itself.
+        for (let r = lo; r <= hi; r++) {
+          const g = state[r] === EMPTY && goneAt[r] >= at(k) - LIFE[1] && goneAt[r] < at(k) ? goneAt[r] : null
+          hold(r, shown(k), false, frames[k].t, g)
+          if (g !== null) appeared[r] = shown(k)
+        }
         lastCame = Math.max(lastCame, k)
       } else if (upward ? hi >= box.r1 - 1 : lo <= box.r0 + 1) {
         // Rows in doubt, or a change with the page may have brought a toast to, in the slot new toasts come to: a toast

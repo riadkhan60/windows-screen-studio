@@ -212,6 +212,33 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(coversIn(late.found, 43.03, 55)).toBe(false)
   })
 
+  it('Animations off: a toast of the stack replaced in its slot at once by a newer one of its app, or redrawn at once, reads as a vanish; the newer one vanishing later reads as a toast appearing in the rows that vanish emptied, and, never seen vanishing itself, is covered back to it', () => {
+    const redraw = (at: number, y: number) => (t: number): Box[] => (Math.abs(t - at) < 0.01 ? [[X, y, W, 104]] : [])
+    // A pushed by B at 12 s and gone at 14 s; B replaced at once in its slot at 15 s by B2, which vanishes at 20 s.
+    const r = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 15, y0: LOW, ...OFF }, { from: 15, to: 20, y0: LOW, ...OFF }], 60, redraw(15, LOW))
+    expect(r.bad).toEqual([])
+    // A replaced at once in its slot at 14 s by A2, which vanishes at 22 s; B vanishes at 18 s.
+    const up = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 18, y0: LOW, ...OFF }, { from: 14, to: 22, y0: HIGH, ...OFF }], 60, redraw(14, HIGH))
+    expect(up.bad).toEqual([])
+    // B's whole box redrawn at once at 14 s (a hover's highlight); A vanishes at 16 s and B at 20 s.
+    const lit = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 20, y0: LOW, ...OFF }], 60, redraw(14, LOW))
+    expect(lit.bad).toEqual([])
+  })
+
+  it('Animations off: an appearance read into rows a going emptied is covered back to that going up to 30 s before (a toast replaced in its slot shows that long), and a toast seen appearing there keeps its own start when the stack moves up over it', () => {
+    const redraw = (at: number, y: number) => (t: number): Box[] => (Math.abs(t - at) < 0.01 ? [[X, y, W, 104]] : [])
+    // A pushed by B at 12 s and gone at 14 s; B replaced at once in its slot at 15 s by B2, which shows 25 s, to 40 s.
+    const long = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 15, y0: LOW, ...OFF }, { from: 15, to: 40, y0: LOW, ...OFF }], 60, redraw(15, LOW))
+    expect(long.bad).toEqual([])
+    // A pushed by B at 12 s, gone at 13 and 14 s; E appears at 30 s and vanishes at 31 s; C appears at 45 s, a taskbar icon
+    // under it lighting in that frame (so it is no notice of its own), and is pushed up a slot at once by D at 50 s; D
+    // vanishes at 55 s and C at 57 s.
+    const C: Spec = { from: 45, to: 57, y0: LOW, moves: [[50, HIGH]], ...OFF }
+    const icon = (t: number): Box[] => (Math.abs(t - 45) < 0.01 ? [[1690, 1060, 30, 20]] : [])
+    const pushed = run([{ from: 10, to: 13, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 14, y0: LOW, ...OFF }, { from: 30, to: 31, y0: LOW, ...OFF }, C, { from: 50, to: 55, y0: LOW, ...OFF }], 70, icon)
+    expect(pushed.bad).toEqual([])
+  })
+
   it('Animations off: a change across held rows higher than a slot in one frame alone is in doubt (two slots closing up at once), never a toast going', () => {
     // A pushed by B at 12; B closed at 13.5 s and A dropping into its slot in the same frame; A vanishes at 16 s.
     const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH], [13.5, LOW]], ...OFF }, { from: 12, to: 13.5, y0: LOW, ...OFF }], 60)
