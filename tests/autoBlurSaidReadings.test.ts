@@ -161,14 +161,42 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(card.mask('Billing 4917 6123 4567 8904')).toBe('Billing •••• •••• •••• ••••')
   })
 
-  it('a code read labels the same number said again in the label context after it, as a code word does, in its run or after a few words (found by the corpus: the third saying, more than 12 words after "PIN", was heard in every export)', () => {
+  it('a code read labels every other saying of the same number, before or after it and however far from it, as a code word does (found by the corpus: the third saying, more than 12 words after "PIN", was heard in every export; found by check round 1: a code said again more than 12 words or 10 s after its first saying, or said before its code word, was heard)', () => {
     // The third saying is more than 12 words after "PIN": it is a code as the saying before it is.
     expect(kinds('my PIN is 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3')).toEqual(['code: 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3'])
     expect(kinds('my PIN is four eight two nine one three. four eight two nine one three. four eight two nine one three')).toEqual(['code: four eight two nine one three. four eight two nine one three. four eight two nine one three'])
     expect(kinds('my PIN is four eight two nine. I repeat, four eight two nine. I repeat, four eight two nine')).toEqual(['code: four eight two nine.', 'code: four eight two nine.', 'code: four eight two nine'])
     expect(kinds('my PIN is 4 8 2 9 1 3. Again, 4 8 2 9 1 3. Again, 4 8 2 9 1 3')).toEqual(['code: 4 8 2 9 1 3.', 'code: 4 8 2 9 1 3.', 'code: 4 8 2 9 1 3'])
-    // Only in the label context: said again long after, with no code word near, the number is no code.
-    expect(kinds('my PIN is 4829 and then we talked about the weather and the trains for a very long while until 4829 came up')).toEqual(['code: 4829'])
+    // Said again long after (more than 12 words, more than 10 s), in any shape a code is said in, and before its word.
+    for (const [words, want] of [
+      ['my PIN is 4829 and then we talked about the weather and the trains for a very long while until 4829 came up', ['code: 4829', 'code: 4829']],
+      ['my PIN is four eight two nine. let me show you how to use it at the machine you put the card in and wait for the then type four eight two nine and press OK', ['code: four eight two nine.', 'code: four eight two nine']],
+      ['my PIN is forty eight twenty nine. let me show you how to use it at the machine you put then type forty eight twenty nine and press OK', ['code: forty eight twenty nine.', 'code: forty eight twenty nine']],
+      ['my PIN is 4829. <pause 11> Type 4829 and press OK', ['code: 4829.', 'code: 4829']],
+      ['Type 4829 when it asks. My PIN is 4829.', ['code: 4829', 'code: 4829.']],
+      ['Type four eight two nine when it asks. My PIN is four eight two nine.', ['code: four eight two nine', 'code: four eight two nine.']]
+    ] as const)
+      expect(kinds(words), words).toEqual(want)
+    // A number never read as a code is none, however often it is said.
+    expect(kinds('room 4829 is on the left and room 4829 is the one we want')).toEqual([])
+  })
+
+  it('a new caption between two numbers is an edge of their readings, and a hit of readings joined has its best reading\'s kind and score and the digits of all its words as its group (found by check round 1: no test failed with either taken out, and without the caption edge a card and a phone, or a code and a count, said across a caption gave no hit at all)', () => {
+    const hits = (words: string) => {
+      const tr = speechTranscript(words)
+      const flat = transcriptWords(tr)
+      return detectSaid(tr, { kinds: SAID_KINDS, regions: ['US', 'BD'], names: NO_NAMES }).map((h) => ({ said: `${h.kind}: ${flat.slice(h.words[0], h.words[1] + 1).map((w) => w.text).join(' ')}`, score: h.score, group: h.group }))
+    }
+    for (const [words, want, typed] of [
+      ['my card number is 4917 6123 4567 8904 || 213 373 4253 is my phone', 'card: 4917 6123 4567 8904 213 373 4253', ['Card 4917 6123 4567 8904', 'Tel 213 373 4253']],
+      ['the code is four eight two nine || one two three four five six seven eight nine', 'code: four eight two nine', ['Code 4829']],
+      ['pay with four nine one seven six one two three four five six seven eight nine zero four || two three', 'card: four nine one seven six one two three four five six seven eight nine zero four', ['Card 4917 6123 4567 8904']]
+    ] as const) {
+      expect(hits(words).map((h) => h.said), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
+    }
+    // The phone is read first and the card is the best reading: the hit is a card, its group every digit said.
+    expect(hits('call me on 213 373 4253 || 4917 6123 4567 8904')).toEqual([{ said: 'card: 213 373 4253 4917 6123 4567 8904', score: 0.96, group: 'd:21337342534917612345678904' }])
   })
 
   it('a reading of a kind turned off is no reading, so it never hides a reading of a kind turned on', () => {

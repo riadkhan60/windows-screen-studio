@@ -151,12 +151,11 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     }
     return false
   }
-  /** The digit strings of the codes found: every saying of one in pairs is a code, however far from a code's word. */
+  /**
+   * The digit strings of the codes read in the captions (the first reading of the numbers): every other saying of one,
+   * before or after it, however far from it and from a code's word, is a code in each shape a code is said in.
+   */
   let known: ReadonlySet<string> = new Set()
-  /** Each code read so far, and the words its sayings end at. */
-  const saidAt = new Map<string, number[]>()
-  /** Whether a saying of code `d` ends in the label context of word `i` (the 12 words or 10 s before it). */
-  const saidNear = (d: string, i: number): boolean => (saidAt.get(d) ?? []).some((e) => e < i && e >= i - CONTEXT_WORDS && words[e].start >= words[i].start - CONTEXT_SECONDS)
   /**
    * The rule a run said passes (§7.2's table, the first that holds), or null. `inList`: the run holds a list read aloud
    * (two-digit numbers each parted from the next by a break), where the two rules that need no label, a card and a
@@ -169,7 +168,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     const said = (k: keyof typeof SAID_LABELS): boolean => SAID_LABELS[k].test(context)
     if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d) && (!inList || said('card'))) return { kind: 'card', score: 0.96 }
     if (d.length >= 13 && d.length <= 19 && said('card')) return { kind: 'card', score: 0.85 }
-    const again = (known.has(d) && saidInPairs(r)) || saidNear(d, r.first)
+    const again = known.has(d)
     if (d.length >= 4 && d.length <= 8 && (again || said('code')) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
@@ -192,8 +191,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    * - a number word alone at a reading's end, beyond a break beside digits, never joins pairs that a comma parts ("the
    *   code is 48, 29, 13. Two more tries" and "your code, step two: 25, 48, 91" are no code);
    * - a stretch holding a list read aloud is no card or Bangladeshi mobile without its word (listItem, ruleOf).
-   * A code read labels the same number said again in the label context after it, as a code word does, so every saying
-   * of a code said again and again is a code ("4829, 4829, 4829", "4829. I repeat, 4829. I repeat, 4829").
+   * A code read labels every other saying of the same number, as a code word does (`known`, the second reading), so
+   * every saying of a code said again and again is a code ("4829, 4829, 4829", "4829. I repeat, 4829. I repeat, 4829"),
+   * also one said long after it or before its word ("Type 4829 when it asks. My PIN is 4829.").
    */
   const numbers = (): { hits: SaidHit[]; codes: Set<string> } => {
     const out: SaidHit[] = []
@@ -233,7 +233,6 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
             readings.push({ a: r.from[a], b: lastOf(b), ...rule, digits: part.digits })
             if (rule.kind !== 'code') continue
             codes.add(part.digits)
-            saidAt.set(part.digits, [...(saidAt.get(part.digits) ?? []), part.last])
           }
         }
       }
@@ -253,9 +252,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     }
     return { hits: out, codes }
   }
-  // A code said again in pairs is a code wherever it is said, before its word too ("Type 48 29 when it asks. My PIN is 48
-  // 29."): the numbers are read once more knowing the codes found, so every saying of one is bleeped and masked in the
-  // captions (§7.4).
+  // A code said again is a code wherever it is said, before its word too ("Type 4829 when it asks. My PIN is 4829."): the
+  // numbers are read once more knowing the codes found, so every saying of one is bleeped and masked in the captions (§7.4).
   let numbersSaid = numbers()
   if (numbersSaid.codes.size) {
     known = numbersSaid.codes
