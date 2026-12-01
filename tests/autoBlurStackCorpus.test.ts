@@ -595,6 +595,19 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad).toEqual([])
   }, 60_000)
 
+  it("new-after-stack: after a pushed stack on a busy page with pop-ups, the corner is covered again only from a change that may have brought a toast: a strip at the edge is one reaching the frame's last column of tiles, and a change with the page counts from its first frame", () => {
+    // Seed 12 at 1440p and 150%, a pop-up opened at 48.9 s; seed 13 at 4K and 150%, a pop-up the stack takes for a toast
+    // opened at 67.6 s, a change with the page starting more than 30 s before it going on to 38.8 s.
+    for (const [seed, to] of [[12, 48.5], [13, 67]] as const) {
+      const p = busyPage(seed, { popups: true, salt: 300000, quiet: [9, 19.5], popFrom: 25, videoFrom: 30 })
+      const gp = geoOf(p.size, p.s)
+      const toasts = ([{ from: 10, to: 16, y0: gp.LOW, moves: [[12, gp.HIGH]] }, { from: 12, to: 18, y0: gp.LOW }] as Spec[]).map((sp) => toastOf(gp, sp))
+      const r = run({ size: p.size, fps: p.fps, seconds: p.seconds, toasts, extra: p.extra })
+      expect(r.bad, `seed ${seed}`).toEqual([])
+      expect(coversIn(r.found, 19, to), `seed ${seed}`).toBe(false)
+    }
+  }, 60_000)
+
   it('new-after-stack: long after a pushed stack, a busy page, with corner pop-ups or not, gets the notices the same page gets without the stack', () => {
     for (const [seed, popups, variants] of [[15, true, [{}, OFF]], [6, false, [{}]]] as const) {
       const p = busyPage(seed, { popups, salt: popups ? 300000 : 200000, quiet: [9, 19.5], popFrom: 25, videoFrom: 30 })

@@ -387,7 +387,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       }
       leftNow = new Map()
       const across = (s: Shot, r: number): boolean => s.left.has(r) && s.left.get(r)! <= box.c0 + 1 && s.right.get(r)! >= box.c1 - 1
-      const edge = (s: Shot, r: number): boolean => s.right.get(r)! >= box.c1 - 1
+      const edge = (s: Shot, r: number): boolean => s.right.get(r)! >= box.c1
       const at$ = new Map(list.map((s) => [s.k, s]))
       /** The rows changed across the column around row `r` in shot `s` (one strip), or null. */
       const strip = (s: Shot | undefined, r: number): [number, number] | null => {

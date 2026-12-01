@@ -2838,7 +2838,10 @@ with the page until it ends (a video in the column). Each row is read from the t
 be a toast's (rows changed in a frame whose left columns are within two tiles, followed from frame to
 frame): one changing in one frame alone, one whose left column changes (sliding), or one whose rows drift
 by two or more (moving); a change in place, the same left column and rows in every frame (a video), is
-none:
+none. A row's change spans the column (is across it) when it reaches within a tile of both its sides (a
+toast at rest can end a tile short of the box its slide-in reached), and is a strip at the right edge when
+it is narrower and reaches the column's last tile, as a toast sliding in or out always does (a page's
+control a tile short of it is none):
 
 - *Coming* (held): the row's last change spans the column after a toast slid or moved there. A toast
   that moved in from rows holding none may have come there unseen; one whose first strip shows right
