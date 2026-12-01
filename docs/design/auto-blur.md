@@ -2910,67 +2910,61 @@ Flown's docs read as speech, §7.2.
 the regions. It runs on the captions the project holds when Find starts, or on the captions Polish has
 just made (decision 11).
 
-- **The digit stream**: every word of every caption in time order, with guessed times where a caption
-  has none (caption boundaries and full stops do not end a run). Words give digits: digit tokens in
-  five scripts; English `zero`, `oh` (inside a run only), `nought`, `one` … `nine`, `ten` …
-  `ninety-nine`; `double` and `triple`; Bangla শূন্য … নয় and the English digits said in Bangla script
-  (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero` … `nueve`; Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`,
-  `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`, `dash`, `hyphen`, `space`, `comma`, `is`, উম, মানে, আর,
-  ড্যাশ, `y`, `guion`, `guión`, उम. A run ends at a pause over 2.0 s or any other word. `and` ends a run:
-  as a filler it turned "400, 300 and 1500, 800" into a Luhn-valid card. So "4917 6123 4567 eight nine
-  zero four" across two captions is one run (finding 10). Runs are read in `saidDigits.ts`, which the
-  spoken forms (§7.3) read too.
-- **Every reading of a run** (`edgesOf` in `saidDigits.ts`, `numbers` in `said.ts`): a run's edges are
-  its ends, its breaks (a sentence or clause end, `.`, `!`, `?`, `।`, `…`, `,`, `;` or `:` on the word
-  before a number or on a filler after it, or a new caption between two of its numbers), a filler between
-  two of its numbers, a place where a number written in digits meets one said in words, and where a
-  number said again starts again (its tokens whole copies of a first saying of 4 to 20 digits). Every
-  stretch of the run between two edges, the whole run among them, of up to 20 digits, that passes a rule
-  below is a reading, and readings that overlap or meet are one hit, from the first word of the first to
-  the last word of the last; its kind and score are its best reading's (the higher score, then the
-  longer), its group its digits. The words cannot tell the readings apart ("my PIN is four eight two
-  nine. One three and then I press enter" and "my PIN is four eight two nine. Two more steps" are written
-  alike), so a hit covers every reading: a number word that may be one of the number's digits or the next
-  or last sentence's is bleeped with it, and both readings are forms (§7.3); and such a word never hides
-  the number (second review, finding [4]): "4917 6123 4567 8904. One second" is a card and a word, "That
-  was step two. 4917 6123 4567 8904" a word and a card, "my PIN is 2947 ten minutes later" a code and a
-  word, "the code is 4829 um 13" a code and a number. A number said again in its run is the code read
-  first in it, wherever the label context ends ("my PIN is 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3"). A
-  reading of a kind that is off is no reading, so it never hides one of a kind that is on.
-- **What a break still decides**: only whether a reading may be a false hit, in two conditions, never
-  how far a hit reaches. No stretch is cut out of a list of numbers written in digits at a break between
-  two of them ("the colour code is 255, 128, 0" is no code, whole or in part; "the code is 4829, 1234, 7
-  tries left" reads 4829 and 1234, one hit). A number word alone at a reading's end, beyond a break
-  beside a number written in digits, never joins pairs that a comma parts ("the code is 48, 29, 13. Two
-  more tries." and "your code, step two: 25, 48, 91" are no code, as "the code is 48, 29, 13" is none);
-  beside pairs that a stop, an ellipsis or a new caption parts, or nothing, it is a digit like any other
-  ("the code for step two. 48 29 13", "the code is, um, 77. 82. 24. One more thing."). The rules' own
-  limits stay: pairs a break parts are no code, pairs are a code only as the code word's value (the
-  table below), and a pause over 2.0 s ends a run.
-- **Cap on what a hit covers**: only number words and fillers of one run, and of those only the ones a
-  reading that passes a rule holds; a reading is at most 20 digits, a code at most 8. On the speech
-  corpus (`rethink/speech-corpus`, 8,324 vectors, 30 November 2026) the neighbouring number words bleeped
-  are 4,273 (3,325 at `1907446`, 4,134 at `0fb0616`), at most 6 in one vector as before (a countdown said
-  after a code word); words the corpus says must not be bleeped are reached only by the false hits the
-  rules made before (48 such words before, 52 now: two lists said in words that the code rule takes for a
-  code now reach their last number). Flown's docs read as speech give the same 10 hits as before; read
-  the same way, the README and changelog files of the installed packages (`node_modules`, 514 files,
-  437,298 words) give the same 97, hit for hit.
-- **What the earlier rules got wrong**: they kept one reading per number (the higher score, then the
-  one across fewer "strong" breaks, then the longer) and sorted every break into a strong one or a pause
-  by what was written around it: a sentence end before speech going on, an ellipsis before a capital,
-  stops between digits said one by one, a new caption with or without a stop. Every class sent one of
-  two twins the wrong way ("…nine. Two more steps" and "…nine. One three and then I press enter" are
-  written alike), so whichever reading a rule kept, the other leaked, its last digits heard in every
-  export or its typed copies unmasked, and each of four check rounds fixed one twin by breaking another.
-  Read every way, the twins need no class: both readings are bleeped and both are forms, at the bounded
-  cost above.
+- **The digit stream**: every word of every caption in time order, with guessed times where a caption has
+  none (caption boundaries and full stops do not end a run). Words give digits: digit tokens in five
+  scripts; English `zero`, `oh` (inside a run only), `nought`, `one` … `nineteen` and the tens `twenty` …
+  `ninety`, a tens word with the ones word after it being one number ("twenty five", `twenty-five`) unless
+  a mark is written on the tens word ("thirty… two" is two numbers); `double` and `triple`; Bangla শূন্য …
+  নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero` … `nueve`;
+  Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`, `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`,
+  `dash`, `hyphen`, `space`, `comma`, `is`, উম, মানে, আর, ড্যাশ, `y`, `guion`, `guión`, उम. A run ends at
+  a pause over 2.0 s or any other word. `and` ends a run: as a filler it turned "400, 300 and 1500, 800"
+  into a Luhn-valid card. So "4917 6123 4567 eight nine zero four" across two captions is one run (finding
+  10). Runs are read in `saidDigits.ts`, which the spoken forms (§7.3) read too.
+- **The rule: a run is read every way its words allow** (`edgesOf` in `saidDigits.ts`, `numbers` in
+  `said.ts`). A run's **edges** are its ends; its breaks, where a sentence or a clause ends (`.`, `!`,
+  `?`, `।`, `…`, `,`, `;` or `:` on the word before a number or on a filler after it) or a new caption
+  starts between two of its numbers; a filler said between two of its numbers; a place where a number
+  written in digits meets one said in words; and where a number said two or more times in a row starts and
+  ends (each saying 4 to 20 digits, the later ones whole copies of the first, looked for from every other
+  edge and from one token in). Every stretch of the run between two edges, of up to 20 digits, that passes
+  a rule of the table below is a **reading**; a reading of a kind that is off is none. Readings that
+  overlap or meet are **one hit**, from the first word of the first to the last word of the last, with its
+  best reading's kind and score (the higher score, then the longer) and its digits as its group.
+- **Why every reading**: where the words cannot tell two readings apart, both are bleeped and both are
+  forms (§7.3). "my PIN is four eight two nine. One three and then I press enter" and "my PIN is four
+  eight two nine. Two more steps." are written alike, so in both the number words after the stop are
+  bleeped with the code, and each keeps both readings as forms (`482913` and `4829`; `48292` and `4829`).
+  A number word beside a number never hides it (second review, finding [4]): "4917 6123 4567 8904. One
+  second" is a card, "my PIN is 2947 ten minutes later" a code.
+- **What a break decides**: only two things, both to keep false hits out. No stretch is cut out of a list
+  of numbers written in digits at a break between two of them ("the colour code is 255, 128, 0" is no
+  code, whole or in part). A number word alone at a reading's end, beyond a break beside a number written
+  in digits, never joins pairs that a comma parts ("the code is 48, 29, 13. Two more tries." is no code).
+  Beyond those, the rules' own limits hold: a pause over 2.0 s ends a run, and pairs are a code only as
+  the table says.
+- **The cap**: a hit covers only the number words and fillers of one run that a reading holds; a reading
+  is at most 20 digits, a code 8. On the speech corpus (`rethink/speech-corpus`, 8,335 vectors, 1 December
+  2026) the neighbouring number words bleeped that the words cannot tell from a digit are 4,295 (3,327 at
+  `1907446`), at most 6 in one vector; words that must not be bleeped are reached only by false hits the
+  rules made before (52 against 48: two lists said in words that the code rule takes for a code now lose
+  their last number too), and the hard false hits are the same 14. Flown's docs read as speech give the
+  same 10 hits as before; read the same way, the README and changelog files of the installed packages
+  (`node_modules`, 514 files, 437,298 words) give the same 97, hit for hit.
+- **What the earlier rules got wrong**: they kept one reading per number and sorted every break into a
+  "strong" one, which parts two numbers, or a pause inside one, by what was written around it (a sentence
+  end before speech going on, an ellipsis before a capital, stops between digits said one by one, a new
+  caption with or without a stop). The words cannot settle that: "…nine. Two more steps" and "…nine. One
+  three and then I press enter" are written alike, so whichever reading a class kept, its twin leaked, its
+  last digits heard in every export or its typed copies unmasked, and each check round fixed one twin by
+  breaking the other. Read every way, the twins need no class, and the price is a neighbouring number word
+  bleeped with the number.
 - **Rules on runs** (the label context is the 12 words or 10 s before the run):
 
   | Kind | Rule |
   |---|---|
   | card | 13-19 digits with Luhn and an issuer prefix (no label needed), or with a card word |
-  | code | 4-8 digits with a code word (code, OTP, verification, passcode, PIN, কোড, ওটিপি, পিন, código, कोड, ओटीपी, पिन), said as one number, single digits, groups of 3-4, or two or three pairs said in one go as the code word's value, in one sentence (an ellipsis is a pause, not its end): right after it, past fillers and the word for "number" (number, নম্বর, নাম্বার, नंबर, número), with `is`, `was`, `be`, `:` or their translations between; after that `is` an adverb or article may come ("now", "just", "still", Spanish "el"), and before it a phrase of at most three words starting with a pronoun, a preposition or `will`, `would`, `should` ("you need", "for this account", "de verificación", "would") — "my PIN is forty eight twenty nine", "the verification code is 25 48 91", "code: 48 29", "the code is, um, 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯", "el código de verificación es 48 29", "the code you need is 48 29", "the code would be 48 29". Pairs whose digits are a code found are a code wherever they are said ("my PIN is 48 29. Again, 48 29."), and each saying of a number said again in its run is a reading of its own (above), so its third saying is bleeped too ("my PIN is forty eight twenty nine, forty eight twenty nine, forty eight twenty nine": found by a check, its third saying was heard). Never a year or a version, nor pairs that say a year ("twenty twenty-four") or that a break parts. Pairs further from the code word are a time, a price, a score or a ratio as often ("we meet at ten thirty", "the code review starts at eleven fifteen", "fifteen ninety nine a month", "sixty forty"): within the label context each was a code, found by a check; so is a noun the code word qualifies before the `is` ("the code review is ten thirty"). Said right after the code word only, with at most `is`, `was` or `number` between, a check found codes lost after a filler or an ellipsis, with Bangla's or Hindi's word for "number" or Spanish's label after "código", and every saying of a code but the first |
+  | code | 4-8 digits with a code word (code, OTP, verification, passcode, PIN, কোড, ওটিপি, পিন, código, कोड, ओटीपी, पिन), said as one number, single digits (4 or more), groups of 3-4, or pairs; never a year or a version, nor pairs that say a year ("twenty twenty-four"). Two or three pairs are a code as the code word's **value**: right after it, past fillers and the word for "number" (number, নম্বর, নাম্বার, नंबर, número), with `is`, `was`, `be`, `:` or their translations between; after that `is` an adverb or article may come ("now", "just", "still", Spanish "el"), and before it a phrase of at most three words starting with a pronoun, a preposition or a modal ("you need", "for this account", "de verificación", "must") — "my PIN is forty eight twenty nine", "the code is, um, 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯", "el código de verificación es 48 29", "the code you need is 48 29", "the code must be 48 29". As the value, a sentence end, an ellipsis or a new caption may part the pairs ("my PIN is forty eight. twenty nine thirteen", a hesitation), never a clause end ("the code is 48, 29, 13" is a list). Three pairs said in one go are a code anywhere in the label context ("the code for step two. 48 29 13"). Pairs further from the code word are as often a time, a price, a score, a ratio or a list ("we meet at ten thirty", "fifteen ninety nine a month", "sixty forty", "Look at the code on line twelve. Fifteen. Twenty."), and so are pairs after a noun the code word qualifies ("the code review is ten thirty"). A code read labels the same number said again within the label context after it, as a code word does, so each saying of a code said again and again is a code ("my PIN is 4829. I repeat, 4829. I repeat, 4829"); and pairs whose digits are a code read are a code wherever they are said ("Type 48 29 when it asks. My PIN is 48 29.") |
   | phone | 7-15 digits with a phone word, valid for one of the user's regions by the same libphonenumber check as the screen (§6.8), or a Bangladeshi mobile `01[3-9]` + 8 digits (or `8801…`) with no label |
   | id | 6-20 digits with an ID word (social security, SSN, account, routing, passport, licence, national insurance, Aadhaar, NID, অ্যাকাউন্ট, হিসাব, পাসপোর্ট, এনআইডি, cuenta, खाता, आधार) |
   | password | a password word followed at once by `is`, `was`, `=`, `:`, হলো, হল, হচ্ছে, `es`, है, `it's`; then up to 6 words, ending at a pause over 1.0 s or the sentence's end. "it skips password boxes" gives nothing |
@@ -3016,23 +3010,29 @@ for each group of private bleeps, **from the hit's own words, never from the pad
   29." gave `48294829`, and "4829" typed went unmasked once both sayings were bleeped.
 - **A multi-word hit is one phrase form** (the words joined, as written and folded), never each word
   on its own.
-- **A number's forms are every reading of the run it was said in** (`runForms`, `saidDigits.ts`): the
-  run's digits, and every stretch of the run between two of its edges (§7.2) or one token in from either
-  end that holds one of the saying's own tokens, of 4 to 20 digits, each with its usual written groupings
-  (4-4-4-4, 3-3-4, 3-2-4, spaced and dashed), never its number words: a card said "four nine one seven
-  …" gives `4917…`, not "four" or "nine". The run is read as the rules read it (fillers inside it, "oh"
-  and "o" inside it, "double" and "triple", every language's number words), so every number the rules
-  find has its digit form ("two one three, um, three seven three …" gives `2133734253`; second review,
-  finding [18]), and so does every reading they may take, and a typed copy is masked however the number
-  reads: "Four. Eight. Two. Nine. Two more steps" gives `48292` and `4829`, "the code for step two...
-  four eight two nine" `24829` and `4829`, "4829, 4829, 4829" each saying's `4829`, "the code is 4829.
-  13 tries left" `4829` and `482913` (only "4829" is bleeped: "4829 13" is no code shape), and "… one
-  six nine zero nine two more steps" `16909`, as a number word at either end of a run may be the next or
-  the last phrase's even with no break written. A stretch that holds none of the saying's tokens says
-  nothing of it ("My card number is 4917 6123 4567 8904. Twenty twenty-four was the year." gives no
-  `2024`, so "Released in 2024" stays as written). The cap: a form is the run's digits or a stretch of 4
-  to 20 digits of the secret's own run that holds its tokens, so only a text holding exactly such a
-  number is masked.
+- **A number's forms are the readings of the run it was said in** (`runForms`, `saidDigits.ts`): the run's
+  digits, and the digits of every stretch of the run between two of its edges (§7.2) that holds one of the
+  saying's own tokens, of 4 to 20 digits; as a number at either end of a run may be the next or the last
+  phrase's even with no mark, a stretch may also start one token in from the run's start or end one token
+  in from its end, but that token is never a form alone ("… one six nine zero nine two more steps" gives
+  `16909`; "my card number is 4917 6123 4567 8904" no `4917`). Each form comes with its usual written
+  groupings (4-4-4-4, 3-3-4, 3-2-4, spaced and dashed), never its number words: a card said "four nine one
+  seven …" gives `4917…`, not "four" or "nine". The run is read as the rules read it (fillers, "oh" and
+  "o" inside it, "double" and "triple", every language's number words), so every number the rules find has
+  its digit form ("two one three, um, three seven three …" gives `2133734253`; second review, finding
+  [18]), and so does every reading they may take: a typed copy is masked however the number reads ("Four.
+  Eight. Two. Nine. Two more steps" gives `48292` and `4829`, "the code for step two... four eight two
+  nine" `24829` and `4829`, "4829, 4829, 4829" `4829`, "the code is 4829. 13 tries left" `4829` and
+  `482913`).
+- **The cap**: a form is the run's digits or a stretch of 4 to 20 digits of the secret's own run that
+  holds its tokens, and `maskPrivate` masks only a text that holds exactly such a number as a whole digit
+  run. A stretch that holds none of the number's tokens says nothing of it (a card number said before
+  "Twenty twenty-four was the year." gives no `2024`). Where a hit reaches a number said right after the
+  secret with no word between, that number is a stretch of the hit's run and a form: "Call me at 213 373
+  4253. Twenty twenty-four was a good year." bleeps the year with the phone (a reading of the phone rule)
+  and masks "Released in 2024". On the speech corpus 4 of its 8,335 vectors mask a safe text (2 at
+  `1907446`): this one, a code read in "two zero two four", the false hit on two years said in pairs, and
+  a vector whose secret is 2024; 873 typed copies stay unmasked against 9,351.
 - For emails said aloud, the address as written (`name@domain.tld`).
 
 `maskPrivate(text, forms): string` replaces every occurrence of a form in `text` with `•` for each of
@@ -4198,7 +4198,7 @@ line only).
 | `detect/names.ts` (new) | `function compileNames(entries: readonly string[], neverHide: readonly string[]): NameMatcher`; `function findNames(line: CleanLine, m: NameMatcher): Hit[]`; `function saidNames(words: readonly CaptionWord[], m: NameMatcher): SaidHit[]`; `function looksLikeName(text: string): boolean` (§5.9: at most 40 characters of letters, spaces, `.`, `'` and `-`, and no rule of §6.4-6.8 hits it) |
 | `detect/qr.ts` (new) | `function classQr(payload: string \| null): { kind: 'qr'; score: number; class: 'secret' \| 'personal' \| 'other' \| 'undecoded' }` |
 | `detect/score.ts`, `detect/detect.ts` (new) | `interface Hit { kind: PrivateKind; rule: string; score: number; spans: { line: number; start: number; end: number }[]; box: Box }`; `interface DetectOptions { kinds: readonly PrivateKind[]; regions: readonly string[]; names: NameMatcher; frame: { width: number; height: number } }`; `function detectFrame(lines: readonly ReadLine[], qr: ReadResult['qr'], options: DetectOptions): Hit[]` (every variant, union, dedupe, padded cover boxes; the width rounding is `found.ts`'s); `function needsCareful(line: ReadLine, hits: readonly Hit[], index: number): boolean` (careful-long's trigger) |
-| `detect/said.ts` (new) | `interface SaidHit { kind: PrivateKind; score: number; start: number; end: number; estimated: boolean; group: string; words: [number, number] }` (the own word span); `function digitRuns(words: readonly CaptionWord[], captionStarts?: ReadonlySet<number>): DigitRun[]` (from `detect/saidDigits.ts`, with `runDigitsOf(texts: readonly string[]): string \| null`, which `spoken.ts` reads own words with, §7.3); `function detectSaid(transcript: Transcript, options: { kinds: readonly PrivateKind[]; regions: readonly string[]; names: NameMatcher }): SaidHit[]`; `function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] \| undefined, random: () => number): { bleeps: Bleep[]; unplaced: number }` (groups in the word, at most `MAX_BLEEPS` in all, §4.4) |
+| `detect/said.ts` (new) | `interface SaidHit { kind: PrivateKind; score: number; start: number; end: number; estimated: boolean; group: string; words: [number, number] }` (the own word span); `function digitRuns(words: readonly CaptionWord[], captionStarts?: ReadonlySet<number>): DigitRun[]` (from `detect/saidDigits.ts`, with `wordsInTime` and `runForms`, with which `spoken.ts` reads the run a saying was said in, §7.3); `function detectSaid(transcript: Transcript, options: { kinds: readonly PrivateKind[]; regions: readonly string[]; names: NameMatcher }): SaidHit[]`; `function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] \| undefined, random: () => number): { bleeps: Bleep[]; unplaced: number }` (groups in the word, at most `MAX_BLEEPS` in all, §4.4) |
 | `detect/tables.ts` (new) | the label lists (en, bn, es, hi), issuer prefixes, IBAN lengths, gitleaks-derived patterns, allow lists, region names per language code |
 | `src/shared/privacy/vendor/libphonenumber/**`, `vendor/double-metaphone.js` (generated) | vendored, each file with a GENERATED header naming the package, version and SHA-256 |
 | `scripts/vendor-privacy.mjs` (new) | downloads the pinned tarballs, checks SHA-512 integrity and SHA-256, copies the files of §6.14, drops `//# sourceMappingURL` lines; `--check` compares |
@@ -4769,7 +4769,9 @@ number of this list exists exactly once.
 128. `needsCareful`: careful-long's trigger on cleaned text (rule hit, confidence under 0.9, 16 or more token
      characters).
 129. The digit stream across captions and full stops; a 2.0 s pause ends a run; `and` ends a run (the
-     "400, 300 and 1500, 800" vector); finding 10's card across sentences.
+     "400, 300 and 1500, 800" vector); finding 10's card across sentences. Each condition of §7.2's rule
+     and §7.3's forms fails a test of `tests/autoBlurSaidReadings.test.ts` when it is taken out, and a few
+     vectors of every family of the speech corpus hold with its truth (`tests/autoBlurSaidCorpus.test.ts`).
 130. Spoken rules: cards with no label, codes, phones (the libphonenumber check), IDs, passwords, emails said
      aloud and as one token, names by double metaphone.
 131. Bangla: NFC with য়, ড় and ঢ়; punctuation stripped without vowel signs; the Bangla digit words and
