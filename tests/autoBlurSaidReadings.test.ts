@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { maskedSegments } from '../src/shared/captions/cleanup'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
-import { detectSaid, saidBleeps, transcriptWords } from '../src/shared/privacy/detect/said'
+import { detectSaid, digitRuns, saidBleeps, transcriptWords } from '../src/shared/privacy/detect/said'
 import { runForms, runReadingsOf, sayingsOf } from '../src/shared/privacy/detect/saidDigits'
 import { SAID_KINDS } from '../src/shared/privacy/kinds'
 import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
@@ -103,6 +103,23 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(found('the code is forty eight || twenty nine').mask('PIN 4829')).toBe('PIN ••••')
     // Away from the code word a stop parts pairs as a list does: lines, times and counts said with full stops.
     for (const none of ['Look at the code on line twelve. Fifteen. Twenty.', "Let's look at the code. It runs at ten. Eleven. Twelve.", 'In the code, lines 12. 15. 20 changed.', 'the code is 48, 29, 13', 'my PIN is 48, 29']) expect(kinds(none), none).toEqual([])
+  })
+
+  it('a tens word said in words joins the ones word after it into one number only with no mark written between them, so "thirty… two" and "30… Two" are two numbers and "ten five" is not fifteen (found by the corpus: the code\'s own digits were no form, and its typed copies stayed unmasked)', () => {
+    const tokens = (words: string): string[] => digitRuns(transcriptWords(speechTranscript(words))).flatMap((r) => r.tokens)
+    expect(tokens('sixty eight thirty two')).toEqual(['68', '32'])
+    expect(tokens('sixty eight thirty… two')).toEqual(['68', '30', '2'])
+    expect(tokens('sixty eight thirty. Two')).toEqual(['68', '30', '2'])
+    expect(tokens('sixty eight thirty, two')).toEqual(['68', '30', '2'])
+    expect(tokens('68 30… Two')).toEqual(['68', '30', '2'])
+    expect(tokens('68 30 two')).toEqual(['68', '30', '2'])
+    expect(tokens('ten five six seven')).toEqual(['10', '5', '6', '7'])
+    for (const [words, typed] of [
+      ['the code is sixty eight thirty… two more steps', 'Code 6830'],
+      ['my PIN is 68 30… Two more steps.', 'Code 68 30'],
+      ['my PIN is ten five six seven', 'PIN 10567']
+    ])
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
   })
 
   it('a number said again in its run is the code read first, wherever its label context ends', () => {

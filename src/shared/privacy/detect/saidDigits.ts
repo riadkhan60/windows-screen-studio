@@ -107,8 +107,9 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     }
     let d = wordDigits(w)
     if (ZERO_INSIDE_ONLY.has(w) && !cur) d = ''
-    // "twenty five": a tens word and a ones word make one number.
-    if (d.length === 2 && d.endsWith('0') && i + 1 < words.length) {
+    // "twenty five": a tens word said in words and a ones word make one number, unless a mark written on the tens word
+    // parts them ("thirty… two" is two numbers, as "30… Two" and "ten five" are).
+    if (Object.hasOwn(SAID_TENS, w) && i + 1 < words.length && !SENTENCE_STOP.test(words[i].text.trim()) && !CLAUSE_END.test(words[i].text.trim())) {
       const next = saidWord(words[i + 1].text)
       const ones = Object.hasOwn(SAID_DIGITS, next) ? SAID_DIGITS[next] : ''
       if (ones.length === 1 && ones !== '0' && !ZERO_INSIDE_ONLY.has(next) && /^[a-z]+$/.test(next) && words[i + 1].start - words[i].end <= RUN_PAUSE) {
