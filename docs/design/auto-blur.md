@@ -2765,7 +2765,9 @@ kind's checkbox is hidden for them (§2.5). A **notice** is a changed region tha
 
 - appears in one analysed frame from still surroundings, rectangular (its changed tiles fill 80% or
   more of its box);
-- is 12-30% of the frame's width and 5-35% of its height;
+- is 12-30% of the frame's width, or 352-840 px wide (a Windows toast is 364 px wide at 100% display
+  scale and 728 px at 200%, its box rounded out to tiles: narrower than 12% on frames 3840 px wide or
+  more at 100%, wider than 30% at 1080p from 175% and at 1440p at 200%), and 5-35% of its height;
 - has its right edge within 3% of the frame's right edge, and its top within 15% of the top or its
   bottom within 15% of the bottom (Windows' and browsers' notification corners);
 - is still inside (no moves, fewer than 10% of its tiles change per second) while it shows;
@@ -2782,14 +2784,17 @@ its sliding in or out there is the other's neighbour, not a change of it: counte
 toast never still, and neither of A16's two stacked toasts was found. The regions a notice slides in
 through are never an appearance of their own (each was found again, starting a frame later).
 
-**A push.** Windows puts a new toast in the bottom slot and pushes the ones showing up a slot, and
-closes the stack up when one goes. A notice's going is a push when its own change reaches beyond its
-box, along its column (within two tiles of it), within 0.17 s of its going, by half a toast's height or
-more within the slide's 0.5 s (a toast's height: its box's, or its first strip's when two slid in
-together, the appearance growing by half that strip's height while sliding in). The toast moved and the
-next one took its slot; neither went. The notice ends at the push, and its **stack** is followed from
-there over its **column**: the toast's columns, from the slot new toasts come to as far as a stack
-reaches (60% of the frame's height).
+**A push.** Windows puts a new toast in the bottom slot and pushes the ones showing up a slot, and closes
+the stack up when one goes. A notice's going is a push when its own change reaches beyond its box, along
+its column (within two tiles of it), within 0.17 s of its going, by half a toast's height or more within
+the slide's 0.5 s (a toast's height: its box's, or its first strip's when two slid in together, the
+appearance growing by half that strip's height while sliding in), and when its box, where the next toast
+now shows, settles: within 2 s of the push it has two analysed frames in a row with no change along its
+column touching it (the next toast slides in within 0.5 s; changes going on there longer are a video
+playing in its place, its motion one box after another, no push). The toast moved and the next one took
+its slot; neither went. The notice ends at the push, and its **stack** is followed from there over its
+**column**: the toast's columns, from the slot new toasts come to as far as a stack reaches (60% of the
+frame's height).
 
 **The rule: what each row of the column holds.** Each row of tiles of the column is **empty**, **held**
 (a toast is there) or **in doubt** (a toast there may have gone in a change the look data cannot read). A
@@ -2799,32 +2804,51 @@ held from the push or when a toast is seen coming into it, and emptied only when
 row puts it in doubt: one with the page (its toast may have slid out under it, or been clicked open), or
 one across it in a single frame next to such a change. A change with the page across an empty row may
 have brought a toast unseen: the row is not covered for it, but when the row is later seen holding or
-losing a toast nobody saw come, its cover starts at the first such change within 30 s before. A held row
-is covered until it is emptied, and at most 30 s from the last frame of the change that brought its toast
-(a toast's life); a row in doubt until it is emptied or, after those 30 s, to its last change that could
-have been its going. The stack is covered while any row is held or in doubt, over every row that was (and
-its own changes in that time); it is followed while one is, while a change with the page in the last 30 s
-may have brought a toast, and until 30 s after the last change that could have brought one, a change with
-the page bringing one unseen only in that time (followed for as long as the page keeps changing, any later
+losing a toast nobody saw come, its cover starts at the first such change within 30 s before. A going can
+be misread too, for the toasts are see-through: a change behind them (a page's chat panel closing at
+once, or toward the right edge) or a toast replaced or redrawn in its slot at once reads as one. So when
+a toast is seen going from two rows or more none of which held one, nobody having seen it come, it
+stayed: its rows are covered from the going that emptied them within 30 s before, or from the first
+change with the page that may have brought it, the earlier. So is a toast seen moving in (pushed up by
+a newer one) from rows none of which held one, across the column from the first frame of the run that
+moves it: its rows are covered from the going that emptied the rows it moved from within 30 s before, or
+from the change with the page that may have brought it, the earlier. With animations off a toast's going
+is itself a change in one frame, so one across rows none of which holds a toast, that a going taller
+than a toast (a slot and a row) emptied within 30 s before, covers them back the same way. A held row is covered until
+it is emptied, and at most 30 s from the last frame of the change that brought its toast (a toast's
+life); a row in doubt until it is emptied or, after those 30 s, to its last change that could have been
+its going. The stack is covered while any row is held or in doubt, over every row that was (and its own
+changes in that time); it is followed while one is, while a change with the page in the last 30 s may
+have brought a toast, and until 30 s after the last change that could have brought one, a change with the
+page bringing one unseen only in that time (followed for as long as the page keeps changing, any later
 pop-up in the corner could be taken for a toast that came unseen); a row held or in doubt when the
 recording ends is covered to the end. So a stack's cover ends at most 30 s after the last change in its
 column that could have brought a toast, and a toast that came unseen is covered from at most 30 s before
 the change that shows it.
 
 **The evidence, row by row.** The stack's own changes are its column's regions (none is an appearance of
-its own); any other change counts in a row when it changes 80% or more of the row's tiles across the
-column (a change with the page). Own changes in consecutive frames are a run, read when it ends: at the
-first frame without one, before that frame's change with the page counts. Its push's run holds every row
-it changes. A run going on past 2 s is no toast sliding or moving (each takes at most 0.5 s): it is read
-then, and its changes count as with the page until a frame without one (a video in the column). Each row
-is read from the tracks in the run that may be a toast's (rows changed in a frame whose left columns are
-within two tiles, followed from frame to frame): one changing in one frame alone, one whose left column
-changes (sliding), or one whose rows drift by two or more (moving); a change in place, the same left
-column and rows in every frame (a video), is none:
+its own): those within two tiles of the toast's columns, the stack with them staying within 60% of the
+frame's height. The columns are the toast's, never what has grown around them, so the pointer leaving the
+column draws no cover after it, and the cover is at most two tiles wider on each side than the toast. Any
+other change counts in a row when it changes 80% or more of the row's tiles across the column (a change
+with the page). Own changes in consecutive frames are a run, ending at the first frame without one; own
+changes in analysed frames at most two apart are a stretch (a video repeats a frame now and then, as a 24
+or 25 fps one in a 30 fps recording does every fifth or sixth). A run is read when its stretch ends, or
+before a change with the page counts if one comes first, in the order the runs came; its push's run is
+read at once and holds every row it changes. A stretch going on past 2 s is no toast sliding or moving
+(each takes at most 0.5 s): its runs are dropped unread, the push's excepted, and its changes count as
+with the page until it ends (a video in the column). Each row is read from the tracks in the run that may
+be a toast's (rows changed in a frame whose left columns are within two tiles, followed from frame to
+frame): one changing in one frame alone, one whose left column changes (sliding), or one whose rows drift
+by two or more (moving); a change in place, the same left column and rows in every frame (a video), is
+none. A row's change spans the column (is across it) when it reaches within a tile of both its sides (a
+toast at rest can end a tile short of the box its slide-in reached), and is a strip at the right edge when
+it is narrower and reaches the column's last tile, as a toast sliding in or out always does (a page's
+control a tile short of it is none):
 
 - *Coming* (held): the row's last change spans the column after a toast slid or moved there. A toast
-  that moved in from rows holding none may have come there unseen; one whose first strip shows right
-  after a change with the page started sliding in during it. Rows a moving toast passed through are
+  that moved in from rows holding none may have come there unseen, or stayed there after a misread going
+  (above); one whose first strip shows right after a change with the page started sliding in during it. Rows a moving toast passed through are
   emptied (its strip goes on a row further in the next frame without them), and so is a single row left
   next to the rows a toast left, on the side toasts come from (the row it swept in its move's last
   frame).
@@ -2836,16 +2860,20 @@ column and rows in every frame (a video), is none:
 - *Maybe coming*: a strip at the edge of an empty row that a change with the page cuts may be a toast
   starting to slide in (one more change that may have brought a toast unseen).
 - *A change across in one frame alone* (with animations off toasts appear, vanish and move at once),
-  read from what its inner rows held (an end row may be shared with the toast beside): held rows a slot
-  high lost their toast (it vanished); held rows higher than that are in doubt (two slots closing up at
-  once, or a taller toast vanishing); held rows with empty ones on the side toasts come from had their
-  toast drop into the slot one closed below it left (the empty rows are held, the held ones emptied);
-  empty rows got a toast (it appeared, and the ones beyond moved up a slot at once); rows in doubt, or
-  that a change with the page may have brought a toast to, are in doubt in the slot toasts come to (a
-  toast may have gone, or come) and emptied elsewhere. Next to a change with the page (within 0.5 s
-  before, or in the next frame) it is in doubt both ways. Where this PC slides its toasts in (its first
-  toast, or one in the push, showed as a strip at the edge narrower than the column), it is a toast
-  going, clicked or closed: none ever appears at once.
+  read over the column's rows only (not the taskbar's below the slot toasts come to) and when it spans
+  two rows or more, as a toast does at every setup; a lone row is the edge of a toast going or moving
+  (its shadow, the row it swept): a toast held there has left it, and nothing more is read from it. A
+  change of two rows or more is read from what its inner rows held (an end row may be shared with the
+  toast beside): held rows a slot high lost their toast (it vanished); held rows higher than that are in
+  doubt (two slots closing up at once, or a taller toast vanishing); held rows with empty ones on the
+  side toasts come from had their toast drop into the slot one closed below it left (the empty rows are
+  held, the held ones emptied); empty rows got a toast (it appeared, and the ones beyond moved up a slot
+  at once); rows in doubt, or that a change with the page may have brought a toast to, are in doubt in
+  the slot toasts come to (a toast may have gone, or come) and emptied elsewhere. Next to a change with
+  the page (within 0.5 s before, or in the next frame) it is in doubt both ways. Where this PC slides
+  its toasts in (its first toast, or one in the push, showed as a strip at the edge narrower than the
+  column), it is a toast going, clicked or closed: none slides in at once. One replaced or redrawn in
+  its slot at once reads so too, and is covered back when it is seen going (above).
 
 **What stays uncovered.** A toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes) is covered for 30 s from its coming and not after: the cap is a toast's life, and the
@@ -2853,7 +2881,24 @@ price of ending a stack behind a busy page at all. A toast arriving in the empti
 after the last change that could have brought one is the stack's no more: it is a notice of its own,
 or, when a change with the page hides its appearance, not found. Notices are found only where they
 appear from still surroundings, so a first toast or a push the page hides, and a lone toast clicked open
-(one region with the page as it goes), are not found.
+(one region with the page as it goes), are not found. A lone toast replaced in its slot at once by a newer
+one of its app ends its notice there (a going is never an appearance), and the newer one goes uncovered.
+On a frame 5120 px wide at 100% a toast (104 px) is less than two tiles (64 px each) high, and its move a
+slot up reaches one tile beyond its box, less than half the three rows the box spans: no push is found,
+and a pushed stack goes uncovered after its first toast's notice. Toasts wider than 840 px (more than 200%
+display scale) are no notice. At 1080p from 150%, three toasts stacked reach past 60% of the frame's
+height, so the top one's moves are no change of the stack's own and are read as changes with the page:
+23,418 of the corpus' toast frames go uncovered for this, most at 1080p and 200% (a 70% cap would cover
+them, reading a 570x840 panel behind a stack at 1440p and 150% as the stack's own instead). The pointer
+moving over the column for more than 2 s (in the video with Chromium capture) is a stretch of own changes
+going long: a toast arriving meanwhile is read as a change with the page, covered only once it is seen
+going, so one still showing when the recording ends goes uncovered.
+
+**What is covered with no toast.** Two things look as a toast does. A window closing at once over a video
+that played in the corner, within 30 s of the recording's end, is a box appearing at once and staying
+still to the end: a notice, as a toast appearing with animations off and staying would be. With
+animations off, a window opening at once over the slot toasts come to while a stack is followed is a
+toast appearing there: its rows are held, covered at most 30 s.
 
 **What earlier rules got wrong.** They counted the stack's toasts, one number for the whole column, so
 a misread change was a wrong end nothing later corrected: kept by any change touching it, a stack stayed
@@ -2865,25 +2910,29 @@ and a look-ahead that kept a stack its count had ended took a toast arriving in 
 one still there. A row's state is evidence about that row only: a misread change stays in its rows, the
 next change there corrects it, and a change that can mean two things keeps the cover until its cap.
 
-**Measured** on the stack corpus (6,095 distinct cases: every case the review, the four checks and the
+**Measured** on the stack corpus (6,550 distinct cases: every case the review, the four checks and the
 fixers wrote; new families of long gaps, animations off, clicks, scrolls, distractors, the top-right
 corner, twins and opaque toasts; 3,800 random stacks and sessions; 120 recordings without a toast, real
-and made; and 144 busy 10-minute pages long after a stack): 921,707 of 9,023,073 toast frames
-uncovered, against 1,178,156 by the counting rule (no case more) and 1,017,439 to 5,884,797 by the four
-rules before it. 736,495 of them are in stacks no notice ever held (a first toast or push the page
-hides, a toast clicked open as it comes), 102,985 come before the first notice holding their stack
-starts, and 82,227 after its cover ended (among them toasts shown past 30 s). The cover runs 33,374 s
-past the stacks' toasts in all (35,907 s by the counting rule); 47 stacks are covered more than 30 s past
-their last toast (the longest 40 s, 38 of them with animations off, where a toast vanishing reads as well
-as one appearing after the last went unseen with the page), each because a change after its last toast
-could have brought another, and every span of cover ends within 30 s of the change that could have
-brought its toast (checked span by span over the corpus). On the corpus before its last family 192
-notices lie over no toast, against 263: none on the 46 real recordings without a toast or the 240
-minutes of pages without one, and 44 on the 240 minutes of pages with corner pop-ups the user opens (the
-rule for a notice, the same under every stack rule). Long after a stack, on 1,440 minutes of busy pages,
-the stack adds 6 notices over no toast (370 s), each a pop-up opened within a minute of the stack's last
-toast; a stack followed for as long as the page kept changing added 66 there (4,808 s). `findNotices` on
-a 10-minute chat (a toast every 3 s, the page scrolling every 7 s): about 0.5 s.
+and made; 144 busy 10-minute pages long after a stack; and the 455 cases of the row rule's first check
+and its fixes: a chat panel behind the see-through toasts, closing before a newer toast pushes them or
+not, toasts replaced or redrawn in place, a picture-in-picture video in the corner, 19 display setups, a
+stack inserted into the real recordings' look data, the pointer leaving the column): 627,205 of 9,164,405
+toast frames uncovered, against 934,709 before that check's fixes and 1,184,862 by the counting rule (no
+case more than either). 397,277 of them are in stacks no
+notice ever held (a first toast or push the page hides, a toast clicked open as it comes), 114,235 come
+before the first notice holding their stack starts, and 115,693 after its cover ended (among them toasts
+shown past 30 s). The cover runs 36,725 s past the stacks' toasts in all (34,066 s before those fixes,
+most of the rise the stacks at 1080p and 200% now found, and toasts covered back to a going they may
+have stayed after; 36,856 s by the counting rule); 47 stacks are covered more than 30 s past their last toast (the longest 40 s), each because a
+change after its last toast could have brought another. No notice lies over no toast on the 46 real
+recordings without a toast or the 240 minutes of pages without one; 45 do on the 240 minutes of pages
+with corner pop-ups the user opens (the rule for a notice; one more than before, a pop-up as wide as a
+toast at 100% on a 4K page). Long after a stack, on 1,440 minutes of busy pages, the stack adds 6 notices
+over no toast (297 s), each a pop-up opened within a minute of the stack's last toast; a stack followed
+for as long as the page kept changing added 66 there (4,808 s). On 18 recordings of a picture-in-picture
+video with no toast, 14 notices (262 s), each the window closing within 30 s of the recording's end (182
+notices, 2,880 s, before; 48 by the counting rule); after a stack, the video keeps it followed no longer.
+`findNotices` on a 10-minute chat (a toast every 3 s, the page scrolling every 7 s): about 0.5 s.
 
 Decision 8 requires at most one false hit per 10 minutes on real recordings; above that, the default
 turns off.
