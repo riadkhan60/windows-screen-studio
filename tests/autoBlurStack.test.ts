@@ -665,6 +665,22 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(coversIn(r.found, 29, 90)).toBe(false)
   })
 
+  it('A toast pushed up into rows holding none by a newer one is a toast seen arriving: a stack pushed again is followed 30 s after that push, so a toast whose slide-in the page hides there is covered when it is seen going', () => {
+    // A pushed by B at 12 s; C pushes both up at 30 s; A goes at 35 s, B at 38 s, C at 50 s. D slides in at 55 s while the
+    // page changes (54.9-55.4 s) and slides out at 59 s.
+    const r = run(
+      [
+        { from: 10, to: 35, y0: LOW, moves: [[12, HIGH], [30, TOP3]] },
+        { from: 12, to: 38, y0: LOW, moves: [[30, HIGH]] },
+        { from: 30, to: 50, y0: LOW },
+        { from: 55, to: 59, y0: LOW },
+      ],
+      70,
+      page([[54.9, 55.4]]),
+    )
+    expect(r.bad).toEqual([])
+  })
+
   it('A stack is followed 30 s after its last change that could have brought a toast, no longer: with nothing else changing, a panel opening at once over the slot toasts come to 33 s after the push is no toast of it', () => {
     // Animations off: A pushed by B at 12 s (the push's change is over by the next analysed frame), gone at 16 and 18 s; a
     // panel as wide as a toast opens at once at 45 s and closes at once at 46 s (too short a life for a notice of its own).
