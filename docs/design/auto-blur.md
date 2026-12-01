@@ -3221,7 +3221,12 @@ just made (decision 11).
 - **Each hit becomes a private bleep** (§4.4) from its first word's start − 0.05 s to its last word's
   end + 0.05 s (0.15 s for estimated times, as `Bleep` widens), `auto: true`, kind and group in
   `word`. Hits of the same said text (the same digit string, or the same folded words) share one
-  group. A hit inside an existing bleep adds nothing. The total stays at or under `MAX_BLEEPS` (§4.4):
+  group. A hit inside an existing private bleep (Find run again) adds nothing. A hit inside an ordinary
+  bleep the user made before Find (the Bleep tool, a bleep word list) gets its private bleep over it, both
+  muting the word: only a private bleep gives a secret its spoken forms (§7.3), its masked translations
+  (§7.4) and its masked AI requests (§7.6), and Find lists it (check round 3 after the rebuild: with no
+  private bleep there, "my PIN is 4829" bleeped by hand kept "Type 4829" in a chapter, its translation and
+  every AI request readable, the same at `1907446`). The total stays at or under `MAX_BLEEPS` (§4.4):
   neighbouring private bleeps of the same group within 1 s are merged first, then across groups,
   each merge only growing a bleep; a hit that still cannot be placed is reported
   (`privacy.run.saidFull`), never dropped silently.

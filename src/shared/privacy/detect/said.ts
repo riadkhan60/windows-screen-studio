@@ -362,13 +362,17 @@ interface Pending {
 /**
  * The private bleeps of said hits (§7.2, §4.4): each from its first word's start − 0.05 s to its last
  * word's end + 0.05 s (0.15 s for guessed times), `auto`, its kind and group in its word; hits of one
- * said text share a group; a hit inside an existing bleep adds nothing. The total with `existing`
- * stays at or under MAX_BLEEPS: private bleeps of one group within 1 s are merged first, then across
- * groups, each merge only growing a bleep (it keeps the earlier group); the hits that still cannot be
- * placed are counted in `unplaced`, never dropped silently. Returns the new bleeps only.
+ * said text share a group; a hit inside an existing private bleep adds nothing. One inside an ordinary
+ * bleep the user made before Find gets its private bleep over it: only a private bleep gives the hit its
+ * spoken forms, its masked translation and its masked AI requests (§7.3-7.6), and both mute the word.
+ * The total with `existing` stays at or under MAX_BLEEPS: private bleeps of one group within 1 s are
+ * merged first, then across groups, each merge only growing a bleep (it keeps the earlier group); the
+ * hits that still cannot be placed are counted in `unplaced`, never dropped silently. Returns the new
+ * bleeps only.
  */
 export function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] | undefined, random: () => number): { bleeps: Bleep[]; unplaced: number } {
   const have = existing ?? []
+  const privately = have.filter(isPrivateBleep)
   const groups = new Map<string, string>()
   const used = new Set<string>()
   for (const b of have) {
@@ -382,7 +386,7 @@ export function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] 
     const start = Math.max(0, h.start - pad)
     const end = h.end + pad
     if (!(end > start)) continue
-    if (have.some((b) => b.start <= start + 1e-9 && b.end >= end - 1e-9)) continue
+    if (privately.some((b) => b.start <= start + 1e-9 && b.end >= end - 1e-9)) continue
     let g = groups.get(h.group)
     if (!g) groups.set(h.group, (g = groupId(random, used)))
     const prev = list.find((p) => p.group === g && p.start <= end && start <= p.end)
