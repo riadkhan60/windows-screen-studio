@@ -170,16 +170,19 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
       // A number is read in the run it was said in, as the spoken rules read it (fillers, "oh", "double", every
       // language's number words), so every number they find has its digits; and every other reading of the run, so a
       // typed copy is masked however the number reads ("Four. Eight. Two. Nine. Two more steps" gives 48292 and 4829).
-      const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : runsOf(said)
+      // A password's runs of four digits or more give their digit forms beside its phrase ("the password is 4829 1357"),
+      // a short number in it none ("hunter two").
+      const password = kind === 'password'
+      const runs = kind === 'email' || kind === 'name' ? [] : runsOf(said)
       if (runs.length) {
         // Every way the run reads (variantsOf: its pairs as one number or as two).
         for (const r of runs.flatMap(variantsOf)) {
           // The tokens of the run the saying holds a word of.
           const held = r.spans.flatMap(([a, b], k) => (said.some((i) => i >= a && i <= b) ? [k] : []))
           if (!held.length) continue
-          for (const d of runForms(r, held[0], held[held.length - 1])) for (const g of groupings(d)) digits.add(g)
+          for (const d of runForms(r, held[0], held[held.length - 1])) if (!password || d.length >= 4) for (const g of groupings(d)) digits.add(g)
         }
-        continue
+        if (!password) continue
       }
       const address = kind === 'email' || texts.length === 1 ? saidAddress(texts) : null
       if (address) phrases.add(address)

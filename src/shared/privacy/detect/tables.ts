@@ -513,7 +513,7 @@ export const SAID_DATE = /^(?:19|20)\d\d-[01]\d-[0-3]\d$/
 /** Label words said before a run (the 12 words or 10 s before it), per kind. */
 export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'password', RegExp>> = Object.freeze({
   card: /\b(?:card|credit|debit|visa|mastercard|amex)\b|কার্ড|tarjeta|कार्ड/iu,
-  code: /\b(?:code|otp|verification|passcode|pin)\b|কোড|ওটিপি|পিন|código|कोड|ओटीपी|पिन/iu,
+  code: /\b(?:code|otp|verification|passcode|pin|one[- ]time password)\b|কোড|ওটিপি|পিন|código|कोड|ओटीपी|पिन/iu,
   phone: /\b(?:phone|number|call|mobile|cell|whatsapp)\b|ফোন|মোবাইল|নম্বর|নাম্বার|teléfono|número|फ़ोन|फोन|नंबर|मोबाइल/iu,
   id: /\b(?:social security|ssn|account|routing|passport|licen[cs]e|national insurance|aadhaar|nid)\b|অ্যাকাউন্ট|হিসাব|পাসপোর্ট|এনআইডি|cuenta|खाता|आधार/iu,
   password: /\b(?:password|passphrase|passcode)\b|পাসওয়ার্ড|পাসওয়ার্ড|contraseña|पासवर्ड/iu

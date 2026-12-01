@@ -713,7 +713,7 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     }
   })
 
-  it('a saying is the own words of a group that follow one another, the words of an address, a name or a password are never read as digits, and a word whose middle lies only in a bleep\'s widening is no own word: an address said twice is masked as itself, and a password with a number word or a short word before it is masked as its words (found by check round 2 after the rebuild: no test failed with any of them taken out)', () => {
+  it('a saying is the own words of a group that follow one another, the words of an address or a name are never read as digits, nor a short number in a password, and a word whose middle lies only in a bleep\'s widening is no own word: an address said twice is masked as itself, and a password with a number word or a short word before it is masked as its words (found by check round 2 after the rebuild: no test failed with any of them taken out)', () => {
     const email = found('my email is jsmith@gmail.com and we talked for a while about the weather and the trains until I said write to jsmith@gmail.com again')
     expect(email.mask('Mail jsmith@gmail.com')).toBe('Mail ••••••@•••••.•••')
     const password = found('the password is hunter two. Then log in')
@@ -827,5 +827,32 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('the code review: 48 29 comments')).toEqual([])
     expect(kinds('the password field: shown as dots')).toEqual([])
     expect(kinds('a password manager = safer logins')).toEqual([])
+  })
+
+  it('a number said as a password gives the digit forms of its runs of four digits or more beside its phrase, a password that ends inside a run of digits ends where the run ends, and "one-time password" is a code word (found by check round 3 after the rebuild: a password gave its phrase alone, so "OTP 482913" typed stayed readable, one said digit by digit lost its last digits past six words, and "enter the one-time password 482913" gave no hit)', () => {
+    for (const [words, want, typed] of [
+      ['your one-time password is 482913 and it expires in ten minutes', 'password: 482913 and it expires in ten', ['OTP 482913', 'Code 482 913', 'Password: 482913']],
+      ['the wifi password is 4829 1357 so write it down', 'password: 4829 1357 so write it down', ['Wifi 48291357', 'Wifi 4829 1357']],
+      // The code rule reads the same six words (a one-time password is a code), first among hits of one span.
+      ['the one time password is four eight two nine one three', 'code: four eight two nine one three', ['OTP 482913', 'OTP 482 913']],
+      ['the password is 1 2 3 4 5 6 and nothing else', 'password: 1 2 3 4 5 6', ['Password 123456']],
+      ['my password is one two three four five six seven eight', 'password: one two three four five six seven eight', ['Password 12345678']],
+      ['la contraseña es cuatro ocho dos nueve uno tres', 'password: cuatro ocho dos nueve uno tres', ['Contraseña 482913']],
+      ['পাসওয়ার্ড হলো চার আট দুই নয় এক তিন', 'password: চার আট দুই নয় এক তিন', ['পাসওয়ার্ড ৪৮২৯১৩']],
+      ['my password = 48291357', 'password: 48291357', ['Password 48291357']],
+      ['enter the one-time password 482913 to continue', 'code: 482913', ['OTP 482913']],
+      ['type the one time password, four eight two nine one three, and press OK', 'code: four eight two nine one three,', ['OTP 482913']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${words}: ${t}`).toBe(hidden(t))
+    }
+    // A password with a short number in it gives no digit form; its phrase is masked whole, as before.
+    const short = found('the password is hunter two. Then log in')
+    expect(short.digits).toEqual([])
+    expect(short.mask('Step 2 of 4')).toBe('Step 2 of 4')
+    // A run of more than 20 digits is no number a rule reads: the password keeps its six words.
+    expect(kinds('the password is one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen')).toEqual(['password: one two three four five six'])
+    // "one-time" alone is no code word.
+    expect(kinds('a one-time payment of 4999 rupees and then you are done')).toEqual([])
   })
 })

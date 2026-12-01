@@ -132,6 +132,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   const { words, starts } = wordsInTime(transcript)
   if (!words.length) return []
   const found: SaidHit[] = []
+  const runsSaid = digitRuns(words, starts)
   const contextOf = (i: number): string => {
     const t0 = words[i].start - CONTEXT_SECONDS
     const out: string[] = []
@@ -217,7 +218,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   const numbers = (): { hits: SaidHit[]; codes: Set<string> } => {
     const out: SaidHit[] = []
     const codes = new Set<string>()
-    for (const run of digitRuns(words, starts)) {
+    for (const run of runsSaid) {
       /** Every reading of the run, in its own tokens (a and b), whichever way of its pairs it was read in (variantsOf). */
       const readings: { a: number; b: number; kind: PrivateKind; score: number; digits: string }[] = []
       for (const r of variantsOf(run)) {
@@ -326,7 +327,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     })
   }
   // A password said after its word: "the password is hunter two", then up to 6 words, to a pause over 1 s or the sentence's end.
-  // A colon or an equals sign on the password word, or as a word of its own after it, is its "is" ("the password: …").
+  // A colon or an equals sign on the password word, or as a word of its own after it, is its "is" ("the password: …"). A
+  // password that ends inside a run of digits ends where the run ends, when the run is a number a rule reads (20 digits at
+  // most): "my password is one two three four five six seven eight" keeps no digit heard.
   const saysIs = (k: number): boolean => k < words.length && (SAID_IS.has(bare[k]) || IS_SIGN.test(words[k].text.trim()))
   for (let i = 0; i < words.length; i++) {
     const text = words[i].text.normalize('NFC').trim()
@@ -337,6 +340,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     if (j >= words.length) continue
     let k = j
     while (k + 1 < words.length && k - j < 5 && words[k + 1].start - words[k].end <= PASSWORD_PAUSE && !SENTENCE_END.test(words[k].text)) k++
+    const inRun = runsSaid.find((r) => r.first <= k && k < r.last)
+    if (inRun && inRun.digits.length <= MAX_RULE_DIGITS) k = inRun.last
     found.push(hitOf(words, 'password', 0.9, j, k, wordsKey(words, j, k)))
   }
   if (kinds.has('name')) for (const h of saidNames(words, options.names)) found.push({ ...h, group: wordsKey(words, h.words[0], h.words[1]) })
