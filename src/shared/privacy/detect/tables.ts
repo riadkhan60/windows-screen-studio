@@ -518,6 +518,8 @@ export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'pa
   id: /\b(?:social security|ssn|account|routing|passport|licen[cs]e|national insurance|aadhaar|nid)\b|অ্যাকাউন্ট|হিসাব|পাসপোর্ট|এনআইডি|cuenta|खाता|आधार/iu,
   password: /\b(?:password|passphrase|passcode)\b|পাসওয়ার্ড|পাসওয়ার্ড|contraseña|पासवर्ड/iu
 })
+/** A card's CVV word said right before its value, a word or two as compared (saidWord): CVV, CVC, CSC, "security code", "card code". */
+export const SAID_CVV = /^(?:cvv2?|cvc2?|csc|security code|card code)$/u
 /**
  * Words after a password word, or between a code's word and its value, that say its value follows: "is", "was" and "be"
  * and their translations (Bangla হলো, হল, হচ্ছে, ছিল, হবে; Spanish es, era, fue, ser, será; Hindi है, था, थी, होगा, होगी).
@@ -576,7 +578,7 @@ export function everyPattern(): { name: string; pattern: RegExp }[] {
     NOT_A_KEY_VALUE, OTP_SECRET, KEY_LABEL_BOX, PASSWORD_LABEL_BOX, CVV_LABEL_LINE, CVV_AFTER, CVV_VALUE_LINE, PRODUCT_KEY, LICENCE_VALUE, PLACEHOLDER_PAYLOAD, PEM_END, JWT_HEAD, SPACED_KEY,
     TOKEN_AT_END, TOKEN_AT_START, SHORT_TAIL, PLAIN_WORD, SECRET_PARAM, PARAM_PLACEHOLDER, ISO_DATE, CLI_SECRET_FLAG, P_FLAG_COMMANDS, FLAG_NOT_SECRET, P_FLAG, ASSIGNMENT, NAME_WORD, NAME_LIKE, QR_SECRET,
     QR_PERSONAL, WIFI_PASSWORD, STREET, STREET_FIRST, BLOCK_ADDRESS, POSTCODE, PASSWORD_DOTS, RANDOM_STRING, PHONE_CANDIDATE, PHONE_NOT, DECIMAL, NOT_PHONE_LINE, CARD_CANDIDATE, IBAN_CANDIDATE, SSN, NINO, ID_VALUE,
-    VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
+    VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SAID_CVV, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
   }
   for (const [name, p] of Object.entries(own)) if (p instanceof RegExp) out.push({ name, pattern: p })
   for (const [k, p] of Object.entries(LABELS)) out.push({ name: `LABELS.${k}`, pattern: p })

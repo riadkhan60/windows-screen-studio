@@ -20,7 +20,7 @@ import { detectFrame } from './detect'
 import { saidNames, type NameMatcher, NO_NAMES } from './names'
 import { validPhone } from './phones'
 import { digitRuns, edgesOf, MAX_RULE_DIGITS, saidWord, SENTENCE_STOP, variantsOf, wordsInTime, type DigitRun } from './saidDigits'
-import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
+import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_CVV, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
 
 export { digitRuns, saidWord, type DigitRun }
 
@@ -146,16 +146,17 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    * between, a phrase of at most three words may come before it that starts with a pronoun, a preposition or a modal
    * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …"). A colon or an equals
    * sign says "is" too, written as a word of its own or on the phrase's last word ("the PIN for this account: …"). How
-   * far back the code word is said is bounded by the label context, which the code rule needs it in.
+   * far back the code word is said is bounded by the label context, which the code rule needs it in. `labelAt`: whether
+   * word k is the code's word (or a CVV's).
    */
-  const codeRightBefore = (first: number): boolean => {
+  const valueOf = (first: number, labelAt: (k: number, text: string) => boolean): boolean => {
     let afterIs = false
     let phrase = 0
     let lead = ''
     for (let k = first - 1; k >= 0; k--) {
       const text = words[k].text.normalize('NFC').trim()
       if (SENTENCE_STOP.test(text) && !ELLIPSIS.test(text)) return false
-      if (SAID_LABELS.code.test(text)) return !phrase || SAID_CODE_PHRASE.has(lead)
+      if (labelAt(k, text)) return !phrase || SAID_CODE_PHRASE.has(lead)
       const w = saidWord(text)
       if (SAID_IS.has(w) || IS_SIGN.test(text)) afterIs = true
       else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || SAID_BEFORE_VALUE.has(w)) continue
@@ -167,6 +168,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     }
     return false
   }
+  const codeRightBefore = (first: number): boolean => valueOf(first, (_k, text) => SAID_LABELS.code.test(text))
+  /** Whether what is said from word `first` is said as the value of a card's CVV word, as a code's value is (valueOf). */
+  const cvvRightBefore = (first: number): boolean => valueOf(first, (k, text) => SAID_CVV.test(saidWord(text)) || (k > 0 && SAID_CVV.test(`${saidWord(words[k - 1].text)} ${saidWord(text)}`)))
   /**
    * The digit strings of the codes read in the captions (the first reading of the numbers): every other saying of one,
    * before or after it, however far from it and from a code's word, is a code in each shape a code is said in.
@@ -189,6 +193,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     // An amount written with a decimal point or a currency sign ("The code coverage is 48.29 percent", "$15.99"), or a
     // date written year, month and day ("2021-05-05"), is no code.
     if (d.length >= 4 && d.length <= 8 && (again || said('code')) && !r.notCode.includes(true) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
+    // A card's CVV said as the value of its word ("the CVV is one two three", "the security code on the back is 456").
+    if ((d.length === 3 || d.length === 4) && !r.notCode.includes(true) && cvvRightBefore(r.first)) return { kind: 'card', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
     if (d.length >= 7 && d.length <= 15 && (said('phone') || (BD_MOBILE.test(d) && !inList))) {

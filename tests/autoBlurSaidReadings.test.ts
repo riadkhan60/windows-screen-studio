@@ -855,4 +855,22 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     // "one-time" alone is no code word.
     expect(kinds('a one-time payment of 4999 rupees and then you are done')).toEqual([])
   })
+
+  it('a card\'s CVV said as the value of its word (CVV, CVC, CSC, "security code", "card code"), read as a code\'s value is, three or four digits, is a card\'s secret and its typed copies are masked; three digits said elsewhere are none (found by check round 3 after the rebuild: no spoken rule took three digits, so the CVV said after a card number was heard and "CVV 123" typed stayed readable)', () => {
+    for (const [words, want, typed] of [
+      ['my card number is 4917 6123 4567 8904, it expires twelve twenty six and the CVV is one two three', 'card: one two three', 'CVV 123'],
+      ['the security code on the back is four five six', 'card: four five six', 'CVV 456'],
+      ['and the CVC is 789', 'card: 789', 'CVC 789'],
+      ['the card code, um, is 4 5 6 and then you pay', 'card: 4 5 6', 'Code 456'],
+      ['the CVV: 1234 on the front of the Amex', 'card: 1234', 'CID 1234']
+    ]) {
+      expect(kinds(words), words).toContain(want)
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
+    }
+    // Not the value of a CVV word: none.
+    expect(kinds('the CVV field takes three digits like 123')).toEqual([])
+    expect(kinds('the CVV check failed after 123 tries')).toEqual([])
+    expect(kinds('the security code review has 123 comments')).toEqual([])
+    expect(kinds('we sold 123 cards')).toEqual([])
+  })
 })
