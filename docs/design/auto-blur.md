@@ -3018,7 +3018,10 @@ just made (decision 11).
   joined with hyphens, each part's digits in order (`four-eight-two-nine`, `two-one-three`,
   `forty-eight-twenty-nine`; a hyphen word with any other part, `one-to-one`, says none; check round 2 after
   the rebuild: read as no number, a PIN or a phone dictated so gave no hit); `double` and `triple` (ডাবল,
-  ট্রিপল, `doble`, डबल, ट्रिपल);
+  ট্রিপল, `doble`, डबल, ट्रिपल), which say the one digit after them two or three times, in words however the
+  transcriber wrote the digit ("double four" and "double 4" are 44 said in words, so "the code is 48, 29, 13.
+  Double 2 more tries" is no code, as "… Two more tries" is none), and nothing before a number of two digits or
+  more ("double 48", "double forty-eight" and "double forty eight" are each 48);
   Bangla শূন্য … নয় and the English digits said in Bangla script (জিরো, ওয়ান, টু, থ্রি, …); Spanish `cero`
   … `nueve` (`o` is zero inside a run only: it is "or");
   Hindi शून्य … नौ. Fillers inside a run: `um`, `umm`, `uh`, `uhm`, `erm`, `hmm`, `eh`, `like`, `then`,

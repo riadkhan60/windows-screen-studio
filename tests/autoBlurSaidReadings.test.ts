@@ -400,6 +400,21 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('the code review took double the time, four eight hours')).toEqual([])
   })
 
+  it('"double" and "triple" say one digit two or three times and nothing before a number of two digits or more, so a number after them is read the same however the transcriber wrote it (found by check round 2 after the rebuild: no test failed with a number written in digits after "double" said twice)', () => {
+    for (const words of ['my PIN is double 48 29', 'my PIN is double forty-eight twenty nine', 'my PIN is double forty eight twenty nine']) {
+      expect(kinds(words), words).toEqual([`code: ${words.slice('my PIN is '.length)}`])
+      const { digits, mask } = found(words)
+      expect(digits, words).toContain('4829')
+      expect(digits, words).not.toContain('484829')
+      expect(mask('PIN 4829'), words).toBe('PIN ••••')
+    }
+    expect(found('the code is double 4 8 2 9').mask('Code 44829')).toBe('Code •••••')
+  })
+
+  it('a digit said with "double" or "triple" is said in words however the transcriber wrote it, so "Double 2" alone beyond a break beside a list read aloud joins no pairs, as "Two" does (found by check round 2 after the rebuild: no test failed with a digit written after "double" read as one written in digits, which takes "the code is 48, 29, 13. Double 2 more tries" for a code)', () => {
+    for (const words of ['the code is 48, 29, 13. Two more tries', 'the code is 48, 29, 13. Double two more tries', 'the code is 48, 29, 13. Double 2 more tries']) expect(kinds(words), words).toEqual([])
+  })
+
   it('pairs are a code word\'s value after every modal before "be", and after "has to", "needs to" and "is going to"; a noun the code word qualifies still parts them (found by check round 1: §7.2 said "a modal" but the code took only will, would, should and must, so "the code could be 48 29" was heard)', () => {
     for (const [words, want] of [
       ['the code could be 48 29 and then you press enter', 'code: 48 29'],
