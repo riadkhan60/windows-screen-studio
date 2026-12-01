@@ -549,6 +549,22 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.end).toBeLessThan(r.last + 0.6)
   })
 
+  it("A toast that may have come unseen with the page is covered from that change, whether it is later seen going, moving or still there: a strip at the edge the page cut, a toast pushed up out of rows it came to unseen, a toast in doubt when the recording ends", () => {
+    // A pushed by B at 12 s, both shown until 37 s; C starts sliding in at 41.9 s, two frames of its strip showing before
+    // a change with the page 41.96-42.6 s hides the rest; it slides out at 68 s, more than 30 s after the corner emptied.
+    const strip = run([{ from: 10, to: 37, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 37, y0: LOW }, { from: 41.9, to: 68, y0: LOW }], 90, page([[41.96, 42.6]]))
+    expect(strip.bad).toEqual([])
+    // A pushed by B at 12 s, gone at 16 and 18 s; C slides in at 41 s hidden in a change with the page 40.9-41.5 s; D slides
+    // in at 50 s pushing C up; both go at 60 s.
+    const pushed = run(lifted([[10, 16, 104], [12, 18, 104], [41, 60, 104], [50, 60, 104]], false), 90, page([[40.9, 41.5]]))
+    expect(pushed.bad).toEqual([])
+    // A pushed by B at 12 s, A gone at 16 s; the page changes 18-18.4 s across B; a scroll bar thumb a toast high at the
+    // right edge changes in place for three frames right after; the recording ends at 24 s with B showing.
+    const thumb = (t: number): Box[] => (t > 18.42 && t < 18.52 ? [[1888, LOW, 24, 104]] : [])
+    const end = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 30, y0: LOW }], 24, (t) => [...page([[18, 18.4]])(t), ...thumb(t)])
+    expect(end.bad).toEqual([])
+  })
+
   it('A toast closing up into rows that held one is no change that could bring a toast: the stack is followed 30 s after the push, not after the close-up', () => {
     // A pushed by B at 12 s; B slides out at 25 s and A drops into its slot, then slides out at 28 s; the page changes at
     // 50 s, 37.7 s after the push; at 52 s a panel as large as a toast, there from the start, slides out to the right
