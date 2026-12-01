@@ -3123,9 +3123,15 @@ caption and every run were read again (check round 1 after the rebuild):
 its letters and digits, keeping spaces and punctuation. Word and phrase forms match **on word
 boundaries only** and case-insensitively, so "weight", "fourteen" and "Four ways to save" stay as they
 are. Digit forms are compared on the digit view, ignoring spaces and dashes between digits, and only
-where the digits are not part of a longer digit run. A form of fewer than 4 letters or digits is used
-only as a whole phrase. `maskPrivate` returns `text` itself when nothing matched, and when the
-project has no private bleeps it is never called.
+where the digits are not part of a longer digit run. A phone number said aloud is typed in other forms
+too, so a run is also read as a phone number is written: joined by brackets and dots as well
+("(213) 373-4253", "213.373.4253"; one dot alone is a decimal point, so "$48.29" stays as it is when
+4829 is a form, and "4.8.2.9" is masked), after "+" without a country code of one to three digits,
+with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678", "+44 7791 234567" for "07791
+234567" said), and eleven digits starting with 1 without it ("1-213-373-4253"). Check round 1 after
+the rebuild found these typed copies of a phone said aloud unmasked in every version. A form of fewer
+than 4 letters or digits is used only as a whole phrase. `maskPrivate` returns `text` itself when
+nothing matched, and when the project has no private bleeps it is never called.
 
 ### 7.4 Captions and translations
 

@@ -335,6 +335,26 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('the verification code is 25-48-91')).toEqual(['code: 25-48-91'])
   })
 
+  it('a typed copy of a phone number said aloud is masked in its usual written forms: with brackets, with dots, after "+" and its country code with or without the trunk 0, and as eleven digits starting with 1; one dot alone is a decimal point (found by check round 1: "(213) 373-4253" kept its area code and "+1 213 373 4253" or "+880 1712-345678" stayed unmasked)', () => {
+    const us = found('call me on 213 373 4253 tomorrow')
+    for (const t of ['Tel (213) 373-4253', 'Tel 213.373.4253', 'Tel +1 213 373 4253', 'Tel +1 (213) 373-4253', 'Tel 1-213-373-4253', 'Tel 213 373 4253']) expect(us.mask(t), t).toBe(hidden(t))
+    const bd = found('my number is 01712 345678 thanks')
+    for (const t of ['Mobile +880 1712-345678', 'Mobile +8801712345678', 'WhatsApp +880 1712 345678', 'Mobile 01712-345678']) expect(bd.mask(t), t).toBe(hidden(t))
+    const india = found('मेरा नंबर 98765 43210 है')
+    for (const t of ['Mobile +91 98765 43210', 'Mobile +919876543210']) expect(india.mask(t), t).toBe(hidden(t))
+    // A country code of up to three digits, the national number said with its trunk 0.
+    const uk = found('call me on 07791 234567 tomorrow')
+    for (const t of ['Mobile +44 7791 234567', 'Mobile +44 (0) 7791 234567', 'Mobile 07791 234567']) expect(uk.mask(t), t).toBe(hidden(t))
+    const ireland = found('call me on oh eight seven one two three four five six seven tomorrow')
+    expect(ireland.mask('Mobile +353 87 123 4567')).toBe(hidden('Mobile +353 87 123 4567'))
+    // One dot alone is a decimal point, and a number holding more than the phone's digits is another number.
+    const pin = found('my PIN is 4829')
+    expect(pin.mask('It costs $48.29')).toBe('It costs $48.29')
+    expect(pin.mask('Release 4.8.2.9 is out')).toBe('Release •.•.•.• is out')
+    expect(us.mask('Order 2133734253 1')).toBe('Order 2133734253 1')
+    expect(us.mask('Call 0 213 373 4253')).toBe('Call 0 213 373 4253')
+  })
+
   it('a caption edit reads again only the caption it changed and the runs of the private bleeps: the spoken forms of a two-hour transcript cost a small part of reading every caption (found by a check: each keystroke read every caption and every run of the transcript again, about 32 ms against 3.6 ms before)', () => {
     // About 20,000 words in captions of 12, numbers said at 12 places.
     const filler = ['the', 'export', 'dialog', 'opens', 'and', 'we', 'pick', 'a', 'size', 'then', 'click', 'save', 'so', 'it', 'renders', 'fast']

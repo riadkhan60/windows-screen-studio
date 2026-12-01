@@ -236,13 +236,39 @@ function matcherOf(forms: SpokenForms): { phrase: RegExp | null; digits: Readonl
 }
 
 /** A space, a dash or a no-break space between the digits of one number. */
-const SEP = /^[\s \-‐‑‒–—]$/u
+const SEP = /^[\s \-‐‑‒–—]$/u
+/** Those, brackets or a dot between the digits of a number written as a phone number is ("(213) 373-4253", "213.373.4253"). */
+const SEP_WRITTEN = /^[\s \-‐‑‒–—().]$/u
+
+/**
+ * The end of the run of digits from `i` and its digits (§7.3): digits joined by at most `gap` separators (`sep`)
+ * between each, and how many of the joins hold a dot.
+ */
+function runFrom(chars: readonly string[], i: number, sep: RegExp, gap: number, dots: boolean): { end: number; digits: string; dotJoins: number } {
+  let end = i + 1
+  let digits = String(digitOf(chars[i]))
+  let dotJoins = 0
+  for (;;) {
+    let k = end
+    let dot = false
+    while (k < chars.length && k - end < gap && sep.test(chars[k]) && (dots || chars[k] !== '.')) dot = chars[k++] === '.' || dot
+    if (k >= chars.length || digitOf(chars[k]) < 0) break
+    digits += String(digitOf(chars[k]))
+    end = k + 1
+    if (dot) dotJoins++
+  }
+  return { end, digits, dotJoins }
+}
 
 /**
  * `text` with every occurrence of a spoken form masked (§7.3): '•' for each letter and digit, spaces
  * and punctuation kept. Phrase forms match on word boundaries, case-insensitively; digit forms on the
- * digit view (spaces and dashes between digits ignored) and only as a whole digit run, never part of
- * a longer one; a form of fewer than 4 digits only as a whole word. `text` itself when nothing matched.
+ * digit view and only as a whole digit run, never part of a longer one. A run is digits joined by spaces
+ * or dashes, or also by brackets and dots as a phone number is written ("(213) 373-4253", "213.373.4253";
+ * one dot alone is a decimal point, "$48.29"), and after "+" its digits without a country code of one to
+ * three digits, with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678"), and eleven digits
+ * starting with 1 without it ("1-213-373-4253"), are compared too. A form of fewer than 4 digits matches
+ * only as a whole word. `text` itself when nothing matched.
  */
 export function maskPrivate(text: string, forms: SpokenForms | null): string {
   if (!text || !forms || (!forms.phrases.length && !forms.digits.length)) return text
@@ -257,40 +283,44 @@ export function maskPrivate(text: string, forms: SpokenForms | null): string {
   }
   if (m.digits.size || m.short.size) {
     const chars = [...out]
+    /** Whether the digits of a run starting at `start` are a form: as they are, or as a phone number with its country code. */
+    const isForm = (digits: string, start: number): boolean => {
+      if (m.digits.has(digits)) return true
+      if (start > 0 && chars[start - 1] === '+') for (let cc = 1; cc <= 3; cc++) if (m.digits.has(digits.slice(cc)) || m.digits.has(`0${digits.slice(cc)}`)) return true
+      return digits.length === 11 && digits[0] === '1' && m.digits.has(digits.slice(1))
+    }
+    const mask = (start: number, end: number): void => {
+      for (let k = start; k < end; k++) if (digitOf(chars[k]) >= 0) chars[k] = '•'
+      changed = true
+    }
     let i = 0
     while (i < chars.length) {
       if (digitOf(chars[i]) < 0) {
         i++
         continue
       }
-      // A run: digits joined by at most two spaces or dashes between each.
-      const start = i
-      let end = i + 1
-      let digits = String(digitOf(chars[i]))
-      let j = end
-      for (;;) {
-        let k = j
-        let gap = 0
-        while (k < chars.length && SEP.test(chars[k]) && gap < 2) {
-          k++
-          gap++
-        }
-        if (k < chars.length && digitOf(chars[k]) >= 0) {
-          digits += String(digitOf(chars[k]))
-          end = k + 1
-          j = end
+      // The run as a phone number is written (brackets and dots too, but not one dot alone), else the runs inside it
+      // joined by spaces and dashes only.
+      let written = runFrom(chars, i, SEP_WRITTEN, 3, true)
+      if (written.dotJoins === 1) written = runFrom(chars, i, SEP_WRITTEN, 3, false)
+      if (isForm(written.digits, i)) {
+        mask(i, written.end)
+        i = written.end
+        continue
+      }
+      for (let j = i; j < written.end; ) {
+        if (digitOf(chars[j]) < 0) {
+          j++
           continue
         }
-        break
+        const { end, digits } = runFrom(chars, j, SEP, 2, false)
+        const before = j > 0 ? chars[j - 1] : ''
+        const after = end < chars.length ? chars[end] : ''
+        const wordEdge = !/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)
+        if (isForm(digits, j) || (m.short.has(digits) && wordEdge)) mask(j, end)
+        j = end
       }
-      const before = start > 0 ? chars[start - 1] : ''
-      const after = end < chars.length ? chars[end] : ''
-      const wordEdge = !/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)
-      if (m.digits.has(digits) || (m.short.has(digits) && wordEdge)) {
-        for (let k = start; k < end; k++) if (digitOf(chars[k]) >= 0) chars[k] = '•'
-        changed = true
-      }
-      i = end
+      i = written.end
     }
     if (changed) out = chars.join('')
   }
