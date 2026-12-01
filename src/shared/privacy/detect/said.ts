@@ -51,26 +51,30 @@ const MERGE_GAP = 1.0
 /** A word that ends in an ellipsis: a pause (Whisper writes one for a hesitation), never a sentence's end. */
 const ELLIPSIS = /(?:\.\.\.|…)["'”’»)\]]*$/u
 
-/** Two or three pairs said in one go ("forty eight twenty nine", "25 48 91"), no year among them and no break parting them. */
-function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks'>): boolean {
+/**
+ * Two or three pairs ("forty eight twenty nine", "25 48 91"), no year among them. Nothing parts them, or, said as the
+ * code's value (`asValue`), a sentence end, an ellipsis or a new caption does ("my PIN is forty eight. twenty nine
+ * thirteen", a hesitation Whisper writes as a stop); a clause end never does ("the code is 48, 29, 13": a list).
+ */
+function saidInPairs(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops'>, asValue = false): boolean {
   const t = r.tokens
-  return t.length >= 2 && t.length <= 3 && !r.breaks.length && t.every((x) => x.length === 2) && !t.some((x, i) => YEAR.test(x) || (i > 0 && YEAR.test(t[i - 1] + x)))
+  const parted = asValue ? r.breaks.some((k) => !r.stops.includes(k)) : r.breaks.length > 0
+  return t.length >= 2 && t.length <= 3 && !parted && t.every((x) => x.length === 2) && !t.some((x, i) => YEAR.test(x) || (i > 0 && YEAR.test(t[i - 1] + x)))
 }
 
 /**
- * A run said as a code: one 4-8 digit number, single digits (4 or more), groups of 3-4, or two or
- * three pairs said in one go ("forty eight twenty nine", "25 48 91"); never a year or a version, nor
- * pairs that say a year ("twenty twenty-four") or that a sentence or clause end parts ("chapter
- * twelve. Thirty four tests", "lines 12, 34"). Pairs are a code only said as the code's value
- * (`asValue`: "my PIN is forty eight twenty nine", or a code found said again): a time, a price, a
- * score or a ratio is said as two pairs too ("we meet at ten thirty", "fifteen ninety nine a month",
- * "sixty forty"), and within the 12 words of a code word ("the code review starts at eleven fifteen")
- * each was taken for a code.
+ * A run said as a code: one 4-8 digit number, single digits (4 or more), groups of 3-4, or two or three pairs; never a
+ * year or a version, nor pairs that say a year ("twenty twenty-four"). Pairs are a code said as the code's value
+ * (`asValue`: "my PIN is forty eight twenty nine", or a code found said again), or three said in one go anywhere in the
+ * label context ("the code for step two. 48 29 13"): a time, a price, a score or a ratio is said as two pairs too ("we
+ * meet at ten thirty", "fifteen ninety nine a month", "sixty forty"), and within the 12 words of a code word ("the code
+ * review starts at eleven fifteen") each was taken for a code; and pairs a stop parts away from the code word are a
+ * list as often ("Look at the code on line twelve. Fifteen. Twenty.").
  */
-function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks'>, asValue: boolean): boolean {
+function codeShaped(r: Pick<DigitRun, 'tokens' | 'breaks' | 'stops'>, asValue: boolean): boolean {
   const t = r.tokens
   if (t.some((x) => YEAR.test(x))) return false
-  return (t.length === 1 && t[0].length >= 4) || (t.length >= 4 && t.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || (asValue && saidInPairs(r))
+  return (t.length === 1 && t[0].length >= 4) || (t.length >= 4 && t.every((x) => x.length <= 2)) || (t.length >= 2 && t.every((x) => x.length === 3 || x.length === 4)) || (asValue && saidInPairs(r, true)) || (t.length === 3 && saidInPairs(r))
 }
 
 /** Every caption word in time order (guessed times where the caption has none). */

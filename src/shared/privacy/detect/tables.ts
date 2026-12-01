@@ -519,12 +519,13 @@ export const SAID_IS: ReadonlySet<string> = new Set(['is', 'was', 'be', '=', ':'
 /** The word for "number" in each language the spoken rules read, said between a code's word and its value ("my PIN number is 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯"). */
 export const SAID_NUMBER: ReadonlySet<string> = new Set(['number', 'নম্বর', 'নাম্বার', 'नंबर', 'número'].map((w) => w.normalize('NFC')))
 /**
- * Words that may start a phrase of at most three words between a code's word and the `is` before its value: a pronoun
- * or a preposition, so the code's word still heads what the value is of ("the code you need is 48 29", "the PIN for
- * this account is 48 29", "el código de verificación es 48 29"); never a noun it qualifies ("the code review is …").
+ * Words that may start a phrase of at most three words between a code's word and the `is` before its value: a pronoun,
+ * a preposition, or a modal before `be`, so the code's word still heads what the value is of ("the code you need is 48
+ * 29", "the PIN for this account is 48 29", "el código de verificación es 48 29", "the code must be 48 29"); never a
+ * noun it qualifies ("the code review is …").
  */
 export const SAID_CODE_PHRASE: ReadonlySet<string> = new Set(
-  ['you', "you'll", 'you’ll', "you've", 'you’ve', 'we', "we'll", 'we’ll', "we've", 'we’ve', 'i', "i'll", 'i’ll', "i've", 'i’ve', 'they', "they'll", 'they’ll', 'that', 'which', 'for', 'of', 'on', 'to', 'from', 'de', 'del', 'para', 'que', 'will', 'would', 'should'].map((w) => w.normalize('NFC'))
+  ['you', "you'll", 'you’ll', "you've", 'you’ve', 'we', "we'll", 'we’ll', "we've", 'we’ve', 'i', "i'll", 'i’ll', "i've", 'i’ve', 'they', "they'll", 'they’ll', 'that', 'which', 'for', 'of', 'on', 'to', 'from', 'de', 'del', 'para', 'que', 'will', 'would', 'should', 'must'].map((w) => w.normalize('NFC'))
 )
 /** Words said between the `is` before a code's value and the value ("the code is now 48 29", "el código es el 48 29"). */
 export const SAID_BEFORE_VALUE: ReadonlySet<string> = new Set(['now', 'just', 'still', 'also', 'again', 'el', 'la'].map((w) => w.normalize('NFC')))

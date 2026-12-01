@@ -88,6 +88,23 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(found('the code for step two. 48 29 13 and press enter').digits).toEqual(expect.arrayContaining(['2482913', '482913']))
   })
 
+  it('pairs that a sentence end, an ellipsis or a new caption parts are a code as the code word\'s value, and three pairs said in one go are a code anywhere in the label context; pairs a stop parts away from the code word, or a comma parts, are none (found by the corpus: these codes were heard in every export)', () => {
+    for (const [words, want] of [
+      ['my PIN is forty eight. twenty nine thirteen', 'code: forty eight. twenty nine thirteen'],
+      ['my PIN is forty eight... twenty nine', 'code: forty eight... twenty nine'],
+      ['the code is 48… 29 then press enter', 'code: 48… 29'],
+      ['the code is forty eight || twenty nine', 'code: forty eight twenty nine'],
+      ['the code for step two <pause 2.1> || forty eight twenty nine thirteen', 'code: forty eight twenty nine thirteen'],
+      ['the PIN for card one <pause 2.1> || 48 29 13 and press enter', 'code: 48 29 13'],
+      ['the code must be 48 29', 'code: 48 29']
+    ])
+      expect(kinds(words), words).toEqual([want])
+    expect(found('my PIN is forty eight. twenty nine thirteen').mask('Code 48 29 13')).toBe('Code •• •• ••')
+    expect(found('the code is forty eight || twenty nine').mask('PIN 4829')).toBe('PIN ••••')
+    // Away from the code word a stop parts pairs as a list does: lines, times and counts said with full stops.
+    for (const none of ['Look at the code on line twelve. Fifteen. Twenty.', "Let's look at the code. It runs at ten. Eleven. Twelve.", 'In the code, lines 12. 15. 20 changed.', 'the code is 48, 29, 13', 'my PIN is 48, 29']) expect(kinds(none), none).toEqual([])
+  })
+
   it('a number said again in its run is the code read first, wherever its label context ends', () => {
     // The third saying is more than 12 words after "PIN": it is a code as the one read before it in its run.
     expect(kinds('my PIN is 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3')).toEqual(['code: 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3'])
