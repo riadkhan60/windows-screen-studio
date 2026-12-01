@@ -2870,10 +2870,11 @@ control a tile short of it is none):
   held, the held ones emptied); empty rows got a toast (it appeared, and the ones beyond moved up a slot
   at once); rows in doubt, or that a change with the page may have brought a toast to, are in doubt in
   the slot toasts come to (a toast may have gone, or come) and emptied elsewhere. Next to a change with
-  the page (within 0.5 s before, or in the next frame) it is in doubt both ways. Where this PC slides
-  its toasts in (its first toast, or one in the push, showed as a strip at the edge narrower than the
-  column), it is a toast going, clicked or closed: none slides in at once. One replaced or redrawn in
-  its slot at once reads so too, and is covered back when it is seen going (above).
+  the page (within 0.5 s before, or in the next frame) it is in doubt both ways, a toast that may have
+  come in it covered from the first source frame that change can show in, as every cover is. Where this
+  PC slides its toasts in (its first toast, or one in the push, showed as a strip at the edge narrower
+  than the column), it is a toast going, clicked or closed: none slides in at once. One replaced or
+  redrawn in its slot at once reads so too, and is covered back when it is seen going (above).
 
 **What stays uncovered.** A toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes) is covered for 30 s from its coming and not after: the cap is a toast's life, and the

@@ -128,6 +128,13 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(pushed.bad).toEqual([])
   })
 
+  it('A toast read in doubt both ways, its change right before a change with the page, is covered from the first source frame that change can show in too, not from the analysed frame that saw it', () => {
+    // Animations off: A pushed by B at 12 s, gone at 14 and 16 s; C appears at once at 20.0167 s, a source frame between
+    // analysed ones (seen at 20.033 s), and the page changes from the next analysed frame, 20.067 s, to 20.35 s.
+    const r = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 16, y0: LOW, ...OFF }, { from: 20.016, to: 30, y0: LOW, ...OFF }], 40, page([[20.05, 20.35]]))
+    expect(r.bad).toEqual([])
+  })
+
   it("The first toast's notice ends where its stack's cover starts: the two never overlap, so no union of them lasting a microsecond becomes a cover item of its own", () => {
     // A pushed by B at 12 s (every second frame analysed at 60 fps, so the push's first source frame is worked out).
     const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }], 30)

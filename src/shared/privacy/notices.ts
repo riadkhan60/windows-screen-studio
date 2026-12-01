@@ -339,14 +339,17 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       came[r] = last
       pages[r] = []
     }
-    /** Row `r` in doubt: a toast there may have gone in a change ending at `t`, or (`newcomer`) one may have come at that time. */
+    /**
+     * Row `r` in doubt: a toast there may have gone in a change ending at `t`, or (`newcomer`, that change's frame) one may
+     * have come in it, covered from the first source frame the change can show in.
+     */
     const doubt = (r: number, t: number, newcomer: number | null): void => {
       if (!here(r)) {
-        from[r] = cameUnseen(r, newcomer ?? t) ?? newcomer ?? t
-        came[r] = newcomer ?? t
+        from[r] = newcomer !== null ? (cameUnseen(r, frames[newcomer].t) ?? shown(newcomer)) : (cameUnseen(r, t) ?? t)
+        came[r] = newcomer !== null ? frames[newcomer].t : t
         until[r] = t
       } else {
-        if (newcomer !== null) came[r] = newcomer
+        if (newcomer !== null) came[r] = frames[newcomer].t
         if (t > until[r]) until[r] = t
       }
       state[r] = DOUBT
@@ -527,7 +530,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       // Next to a change with the page that may hide the rest of it (the end or the start of a slide), a toast may have
       // gone or come. Elsewhere, where toasts slide, it is toasts going (clicked or closed).
       if (afterPage(k, lo, hi) || paged(k + 1, lo, hi)) {
-        for (let r = lo; r <= hi; r++) doubt(r, at(k), frames[k].t)
+        for (let r = lo; r <= hi; r++) doubt(r, at(k), k)
         lastCame = Math.max(lastCame, k)
         return
       }
@@ -572,7 +575,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       } else if (upward ? hi >= box.r1 - 1 : lo <= box.r0 + 1) {
         // Rows in doubt, or a change with the page may have brought a toast to, in the slot new toasts come to: a toast
         // may have gone, or come.
-        for (let r = lo; r <= hi; r++) doubt(r, at(k), frames[k].t)
+        for (let r = lo; r <= hi; r++) doubt(r, at(k), k)
         lastCame = Math.max(lastCame, k)
       } else goes(lo, hi, () => at(k))
     }
