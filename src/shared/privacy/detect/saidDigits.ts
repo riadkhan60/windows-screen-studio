@@ -36,8 +36,9 @@ export interface DigitRun {
   stops: number[]
   /**
    * The tokens k that, with token k + 1, also read as one number: a tens number and the ones word said right after it
-   * that a mark written on the tens word or a new caption parts, or a tens number written in digits ("thirty… two",
-   * "thirty || two", "30 two": 30 and 2, or 32). The run is read both ways (variantsOf).
+   * that a mark written on the tens word or a new caption parts, a tens number written in digits, or a ones word of
+   * another script ("thirty… two", "thirty || two", "30 two", "forty এক": 30 and 2, or 32). The run is read both ways
+   * (variantsOf).
    */
   pairs: number[]
 }
@@ -121,12 +122,13 @@ export function digitRuns(words: readonly CaptionWord[], captionStarts: Readonly
     }
     let d = wordDigits(w)
     // "oh" is zero inside a run, and starts one ("oh seven seven nine one …", a PIN "oh four eight two") when it is
-    // English "oh" with no mark written on it and the next word says digits ("double" too): "Oh, four people came",
-    // "oh well" and Spanish "o" ("or") stay out.
+    // English "oh" with no mark written on it and the next word, said within the 2.0 s that end a run, says digits
+    // ("double" too): "Oh, four people came", "oh well" and Spanish "o" ("or") stay out.
     if (ZERO_INSIDE_ONLY.has(w) && !cur) {
       const next = i + 1 < words.length ? saidWord(words[i + 1].text) : ''
       const text = words[i].text.trim()
-      if (w !== 'oh' || SENTENCE_STOP.test(text) || CLAUSE_END.test(text) || !(wordDigits(next) || Object.hasOwn(SAID_REPEAT, next))) d = ''
+      const starts = w === 'oh' && !SENTENCE_STOP.test(text) && !CLAUSE_END.test(text) && (!!wordDigits(next) || Object.hasOwn(SAID_REPEAT, next)) && words[i + 1].start - words[i].end <= RUN_PAUSE
+      if (!starts) d = ''
     }
     // "twenty five": a tens number and the ones word said right after it. Said in English words with nothing written
     // between them they are one number. A mark written on the tens word or a new caption between them may part them, and
@@ -208,8 +210,8 @@ export function wordsInTime(transcript: Pick<Transcript, 'segments'> | null | un
   return { words, starts }
 }
 
-/** Whether a word as compared (saidWord) can be inside a run of digits: a number word or token, a filler, "double" or "triple", "oh" or "o". */
-const inRun = (w: string): boolean => !!wordDigits(w) || Object.hasOwn(SAID_REPEAT, w) || SAID_FILLERS.has(w) || ZERO_INSIDE_ONLY.has(w)
+/** Whether a word as compared (saidWord) can be inside a run of digits: a number word or token ("oh" and "o" too), a filler, "double" or "triple". */
+const inRun = (w: string): boolean => !!wordDigits(w) || Object.hasOwn(SAID_REPEAT, w) || SAID_FILLERS.has(w)
 
 /**
  * The runs of digits said around word `i` (§7.3), as digitRuns reads them over every word: from the word after the

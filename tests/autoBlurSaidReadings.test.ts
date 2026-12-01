@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { maskedSegments } from '../src/shared/captions/cleanup'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, digitRuns, saidBleeps, transcriptWords } from '../src/shared/privacy/detect/said'
-import { runForms, runReadingsOf, sayingsOf, timedWords, variantsOf, wordsInTime } from '../src/shared/privacy/detect/saidDigits'
+import { runForms, runReadingsOf, runsNear, sayingsOf, timedWords, variantsOf, wordsInTime } from '../src/shared/privacy/detect/saidDigits'
 import { captionWordTimes } from '../src/shared/editor/transcript'
 import { SAID_KINDS } from '../src/shared/privacy/kinds'
 import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
@@ -286,6 +286,11 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       for (const t of typed) expect(found(words).mask(t), `${t} after "${words}"`).toBe(hidden(t))
     }
     for (const none of ['Oh, four people came to the code review.', 'oh two more steps and the code is done', 'el código tiene o cuatro o cinco cifras']) expect(kinds(none), none).toEqual([])
+    // A pause over 2.0 s after "oh" ends the run it would start, as it ends any run: the runs read around a bleep's words
+    // (runsNear) are the runs of the whole stream.
+    const { words, starts } = wordsInTime(speechTranscript('the code is oh <pause 2.5> four eight two nine'))
+    expect(digitRuns(words, starts).map((r) => r.tokens)).toEqual([['4', '8', '2', '9']])
+    expect(runsNear(words, starts, 3)).toEqual([])
   })
 
   it('a digit said with "double" or "triple" counts as that digit said two or three times in a code\'s shape, so a short code with one is a code; "double the time, four eight hours" is none (found by check round 1: read as one token of two or three digits, "my PIN is double four eight two" was no code shape and was heard)', () => {
@@ -395,6 +400,27 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(median(edits)).toBeLessThan(aligned / 2)
     expect([...spokenForms(project)!.digits].sort()).toEqual([...before.digits].sort())
     expect(before.digits).toEqual(expect.arrayContaining(['482913', '2133734253', '4917612345678904']))
+  })
+
+  it('the runs read around a word are the runs the whole stream gives there, so the spoken forms read only around the bleeps read what the rules read', () => {
+    for (const said of [
+      'my PIN is forty… eight twenty nine and then press enter',
+      'call me on oh seven seven nine one two three four five six seven tomorrow',
+      'my card number is 4917 6123 4567 8904 || 213 373 4253 is my phone',
+      'the code is oh <pause 2.5> four eight two nine',
+      'double <pause 3> four eight two nine and forty <pause 2.5> eight',
+      'my PIN is double four eight two um, 13. Here are the scores. sixty five, fifty three, twenty one',
+      'el código es cuatro o cinco || y uno dos tres cuatro',
+      'আমার পিন চার আট দুই নয়। এক তিন',
+      'um is four eight || oh oh seven 30 two'
+    ]) {
+      const { words, starts } = wordsInTime(speechTranscript(said))
+      const all = digitRuns(words, starts)
+      words.forEach((_w, i) => {
+        const whole = all.filter((r) => i >= r.first && i <= r.last)
+        expect(runsNear(words, starts, i).filter((r) => i >= r.first && i <= r.last), `${said}: word ${i}`).toEqual(whole)
+      })
+    }
   })
 
   it('a caption read as stored gives the words and times aligning it with its text gives, and any other caption is aligned', () => {
