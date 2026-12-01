@@ -873,4 +873,13 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('the security code review has 123 comments')).toEqual([])
     expect(kinds('we sold 123 cards')).toEqual([])
   })
+
+  it('a card dictated digit by digit, a comma after each digit and more digits after it in the same run, is found with no card word: the card readings of a run of single digits join as far as the run, which is their cap (check round 3 after the rebuild: a bound taking no card reading without its word out of a run of more than 19 single digits would leave such a card heard)', () => {
+    const words = 'pay with four, nine, one, seven, six, one, two, three, four, five, six, seven, eight, nine, zero, four, one, two, two, six. Thanks.'
+    const [hit] = kinds(words)
+    expect(hit).toMatch(/^card: four, nine, one, seven, six, one, two, three, four, five, six, seven, eight, nine, zero, four,/)
+    expect(found(words).mask('Card 4917 6123 4567 8904')).toBe('Card •••• •••• •••• ••••')
+    // The digits of pi read aloud are such a run: one card hit, as long as its readings reach.
+    expect(kinds('The digits of pi are three, one, four, one, five, nine, two, six, five, three, five, eight, nine, seven, nine, three, two, three, eight, four, six, two, six, four, three, three, eight, three, two, seven, nine, five. That is all.')).toEqual(['card: three, eight, four, six, two, six, four, three, three, eight, three, two, seven, nine, five.'])
+  })
 })

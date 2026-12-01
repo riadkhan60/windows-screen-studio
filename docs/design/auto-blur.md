@@ -3163,8 +3163,21 @@ just made (decision 11).
 - **The cap**: a hit covers only the number words and fillers of one run that a reading holds; a reading
   is at most 20 digits, a code 8. Every word a hit bleeps is a word of a reading that passes a rule, or a
   filler between two readings that meet: joining readings into one hit bleeps no word their readings would
-  not bleep on their own, so what bounds a hit is what makes a reading, and the list rule above keeps lists
-  read aloud from being chains of card readings. On check round 1's 64 long lists (scores, bingo calls, a
+  not bleep on their own, so what bounds a hit is what makes a reading. The list rule above keeps lists of
+  numbers of two digits read aloud from being chains of card readings, but not a list of single digits read
+  with commas or stops, which is how a card is dictated (the digits of pi in a lesson, random digits read
+  out): from most of its starts a stretch of 13 to 19 digits passes Luhn with an issuer prefix, so the card
+  readings of such a run join as far as the run reaches, and a hit there is capped by its run alone (a
+  pause over 2.0 s or any other word ends it). On 100 random lists of 100 single digits read with commas 208
+  hits bleep 6,705 words, the longest 99 (304, 5,140 and 19 at `1907446`); on 100 of 40 digits 99 hits,
+  2,329 words, the longest 38 (110, 1,829, 19); on 100 of 20 digits 33, 518 and 19 (33, 500, 19); "The digits
+  of pi are three, one, four, …" (32 digits) gives one card hit of 15 words (check round 3 after the rebuild
+  found this sentence claimed every list). A bound taking no card reading without its word out of a run of
+  more than 19 single digits would leave a card dictated so and followed by more digits heard: the 8 of the
+  speech corpus' cards written with a comma after each digit, an expiry or a CVV after them and no card word,
+  all clean now, would all leak (125 words heard, 32 typed copies), so the run stays the cap. Written with
+  no mark between the digits, such a run has no edge inside it and no stretch of it is a reading: the card
+  is heard (4 vectors, the same at `1907446`), a stated limit. On check round 1's 64 long lists (scores, bingo calls, a
   table read row by row, counting to fifty, a times table) there is no hit (47 hits and 737 words bleeped
   before, 49 and 698 at `1907446`), and on 300 random lists of 40 numbers 6 hits of 81 words, the longest
   16 words (279 hits of 4,694 words before, the longest 51; 294 of 4,290 at `1907446`, the longest 19).
