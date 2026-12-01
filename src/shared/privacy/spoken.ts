@@ -42,8 +42,19 @@ function groupings(digits: string): string[] {
 
 const AT_WORDS = new Set(['at', 'অ্যাট', 'এট', 'arroba', 'एट'].map((w) => w.normalize('NFC')))
 const DOT_WORDS = new Set(['dot', 'ডট', 'punto', 'डॉट'].map((w) => w.normalize('NFC')))
+/**
+ * How a word said in an address is written, in its name as in its domain: "dot" ".", "underscore" "_", "dash" or
+ * "hyphen" "-", and a top-level domain said in Bangla script in Latin letters (কম "com").
+ */
+const ADDRESS_WRITTEN: ReadonlyMap<string, string> = new Map([
+  ...[...DOT_WORDS].map((w): [string, string] => [w, '.']),
+  ['underscore', '_'],
+  ...['dash', 'hyphen', 'ড্যাশ', 'guion', 'guión'].map((w): [string, string] => [w.normalize('NFC'), '-']),
+  ...[['কম', 'com'], ['নেট', 'net'], ['অর্গ', 'org']].map(([w, x]): [string, string] => [w.normalize('NFC'), x])
+])
+const writtenInAddress = (w: string): string => ADDRESS_WRITTEN.get(w.toLowerCase()) ?? w
 
-/** An address said aloud ("jane.doe at example dot com") as written, or null. */
+/** An address said aloud ("jane dot doe at example dot com") as it is written ("jane.doe@example.com"), or null. */
 function saidAddress(words: readonly string[]): string | null {
   const ws = words.map((w) => bare(w))
   if (ws.length === 1 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ws[0])) return ws[0]
@@ -52,11 +63,10 @@ function saidAddress(words: readonly string[]): string | null {
   // "at the rate"
   if (at > 0 && ws[at + 1]?.toLowerCase() === 'the' && ws[at + 2]?.toLowerCase() === 'rate') skip = 3
   if (at <= 0) return null
-  const name = ws.slice(0, at).join('')
+  const name = ws.slice(0, at).map(writtenInAddress).join('')
   const domain = ws.slice(at + skip)
   if (!domain.length || !domain.some((w) => DOT_WORDS.has(w.toLowerCase()))) return null
-  let host = ''
-  for (const w of domain) host += DOT_WORDS.has(w.toLowerCase()) ? '.' : w
+  const host = domain.map(writtenInAddress).join('')
   at = host.indexOf('.')
   return name && at > 0 && !host.endsWith('.') ? `${name}@${host}` : null
 }

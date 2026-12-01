@@ -3271,7 +3271,11 @@ caption and every run were read again (check round 1 after the rebuild):
   `1907446`): this one, a code read in "two zero two four", the false hit on two years said in pairs, and
   a vector whose secret is 2024; 868 typed copies stay unmasked against 9,563 at `1907446` (1,055 before
   check round 2's fixes, none of them in that round's family now).
-- For emails said aloud, the address as written (`name@domain.tld`).
+- For emails said aloud, the address as written (`name@domain.tld`), its name written as its domain is: "dot" as `.`,
+  "underscore" as `_`, "dash" or "hyphen" as `-`, and a top-level domain said in Bangla script in Latin letters (কম as
+  `com`), so "jane dot doe at example dot com" gives `jane.doe@example.com` (check round 3 after the rebuild: the name's
+  words were joined as said, `janedotdoe@example.com`, and the 4 addresses said so kept their 8 typed copies readable, the
+  same at `1907446`).
 
 `maskPrivate(text, forms): string` replaces every occurrence of a form in `text` with `•` for each of
 its letters and digits, keeping spaces and punctuation. Word and phrase forms match **on word

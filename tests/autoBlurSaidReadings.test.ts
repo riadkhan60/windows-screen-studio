@@ -769,4 +769,21 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     ]
     for (const seg of captions) expect(timedWords(seg), seg.id).toEqual(captionWordTimes(seg))
   })
+
+  it('an address said aloud is its form as it is written, the name as the domain: "dot" is ".", "underscore" "_", "dash" or "hyphen" "-", and a top-level domain said in Bangla script its Latin letters (found by check round 3 after the rebuild: the name\'s words were joined as said, "janedotdoe@example.com", so "jane.doe@example.com" typed stayed readable)', () => {
+    for (const [words, typed] of [
+      ['my email is jane dot doe at example dot com okay', 'Contact: jane.doe@example.com'],
+      ['contact me at john dot smith at gmail dot com', 'Mail John.Smith@gmail.com today'],
+      ['email me at jane underscore doe at example dot com', 'jane_doe@example.com'],
+      ['write to jane dash doe at example dot com', 'jane-doe@example.com'],
+      ['my mail id is rahul dot verma at the rate gmail dot com', 'rahul.verma@gmail.com'],
+      ['আমার ইমেইল riad অ্যাট gmail ডট কম', 'riad@gmail.com']
+    ]) {
+      const { mask } = found(words)
+      expect(mask(typed), words).toBe(typed.replace(/[^\s:]+@[^\s]+/, (a) => a.replace(/[\p{L}\p{N}]/gu, '•')))
+    }
+    // An address said with no dot in its name is masked as before, and the words around it stay.
+    expect(found('jsmith at gmail dot com').mask('Write to jsmith@gmail.com')).toBe('Write to ••••••@•••••.•••')
+    expect(found('my email is jane dot doe at example dot com okay').mask('Jane will see the doe at the example')).toBe('Jane will see the doe at the example')
+  })
 })
