@@ -291,7 +291,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const cameUnseen = (r: number, t: number): number | null => pages[r].find((p) => p >= t - LIFE[1]) ?? null
     /** The rows left in the run being closed, and when. */
     let leftNow = new Map<number, number>()
-    /** When each row was last emptied by a going (-Infinity: never, or a toast seen coming since), and whether that going was taller than a toast. */
+    /** When each row was last emptied by a going (-Infinity: never), and whether that going was taller than a toast. */
     const goneAt = new Float64Array(rows).fill(-Infinity)
     const tallGone = new Uint8Array(rows)
     /**
@@ -330,7 +330,6 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
      * `last` (its change's last frame: the cap counts from it).
      */
     const hold = (r: number, t: number, unseen: boolean, last = t): void => {
-      goneAt[r] = -Infinity
       if (!here(r)) from[r] = (unseen ? cameUnseen(r, t) : null) ?? t
       state[r] = HELD
       came[r] = last
@@ -638,7 +637,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         if (state[r] === HELD) {
           state[r] = DOUBT
           until[r] = at(k)
-        } else if (state[r] === DOUBT && now <= came[r] + LIFE[1]) until[r] = Math.max(until[r], at(k))
+        } else if (state[r] === DOUBT) until[r] = Math.max(until[r], at(k))
         if (lastPage[r] !== k - 1 && now <= frames[lastCame].t + LIFE[1]) pages[r].push(shown(k))
         lastPage[r] = k
       }
