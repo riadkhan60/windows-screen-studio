@@ -2797,9 +2797,11 @@ edge: from more than two tiles in from the column's left to its last tile. A vid
 does neither: its motion goes on one box after another and stops short of the frame's edge, so its box
 taken for a notice is no push. A change behind the see-through toasts (a web chat widget's messages
 scrolling, a spinner turning) can go on for seconds after a real push, so a push shown sliding in need
-not settle. The toast moved and the next one took its slot; neither went. The notice ends at the push, and its **stack** is followed from there over its
-**column**: the toast's columns, from the slot new toasts come to as far as a stack reaches (60% of the
-frame's height).
+not settle. The toast moved and the next one took its slot; neither went. The push starts with the
+changes in the notice's box within 0.17 s before the toast's move shows (the next toast's first strip):
+they are the push's, never a notice of their own. The notice ends where the push starts, and its
+**stack** is covered and followed from there over its **column**: the toast's columns, from the slot new
+toasts come to as far as a stack reaches (60% of the frame's height).
 
 **The rule: what each row of the column holds.** Each row of tiles of the column is **empty**, **held**
 (a toast is there) or **in doubt** (a toast there may have gone in a change the look data cannot read). A

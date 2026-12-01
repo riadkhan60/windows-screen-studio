@@ -143,6 +143,17 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.found.every((n) => n.end - n.start >= 1 / 60)).toBe(true)
   })
 
+  it("The newer toast's first strip, seen in its slot an analysed frame before the push shows, is the push's: it makes no notice of its own, so no union of it with the stack becomes a cover item, and the stack is covered from it", () => {
+    // A pushed by B from 11.9999 s: B's first strip, a tile wide at the frame's edge, shows at 12.0 s, before A's move
+    // (still under half a pixel then) shows at 12.033 s. B as tall as A, then taller (its strip reaching above A's box).
+    for (const h of [104, 150]) {
+      const r = run([{ from: 10, to: 16, y0: LOW, moves: [[11.9999, low(h) - 8 - 104]] }, { from: 11.9999, to: 18, y0: low(h), h }], 30)
+      expect(r.bad).toEqual([])
+      expect(r.found.filter((n) => n.stacked)).toEqual([])
+      expect(r.found.length).toBe(2)
+    }
+  })
+
   it('A toast the page hid moving into a row beyond the stack is covered when it is later seen going from there (the column holds every row the stack may reach, not only those it reached)', () => {
     // A and B stacked by 12 s; C arrives at 15 s while the page changes 14.9-15.4 s and pushes A to a third slot,
     // above every row the stack had reached. B goes at 20 s, C at 20.2 s, A last at 21 s.

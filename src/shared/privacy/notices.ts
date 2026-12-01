@@ -797,8 +797,17 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         for (let k2 = i; k2 < j; k2++) used.add(`${k2}:${box.c0}:${box.r0}`)
         for (const s of slid) used.add(s)
         for (const key of life.keys) used.add(key)
+        // The next toast's first strip, seen in the notice's box within PUSH_S before the push shows, is the push's: never a
+        // notice of its own, and the stack is covered from it.
+        let first = gone
+        for (let k2 = gone - 1; k2 > i && frames[gone].t - frames[k2].t <= PUSH_S; k2--)
+          for (const g of touching(k2, box)) {
+            used.add(`${k2}:${g.c0}:${g.r0}`)
+            first = k2
+          }
+        if (life.spans.length) life.spans[0][0] = Math.min(life.spans[0][0], startOf(first))
         // The first toast's notice ends where the stack's cover starts, so the two never overlap (no union of them).
-        found.push({ start: startOf(i), end: startOf(gone), box: px, stacked: false })
+        found.push({ start: startOf(i), end: life.spans.length ? life.spans[0][0] : startOf(gone), box: px, stacked: false })
         for (const [a, b] of life.spans) found.push({ start: a, end: b, box: boxOf(life.box), stacked: false })
         continue
       }
