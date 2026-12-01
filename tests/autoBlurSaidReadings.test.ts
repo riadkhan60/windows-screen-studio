@@ -146,10 +146,14 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(card.mask('Billing 4917 6123 4567 8904')).toBe('Billing •••• •••• •••• ••••')
   })
 
-  it('a number said again in its run is the code read first, wherever its label context ends', () => {
-    // The third saying is more than 12 words after "PIN": it is a code as the one read before it in its run.
+  it('a code read labels the same number said again in the label context after it, as a code word does, in its run or after a few words (found by the corpus: the third saying, more than 12 words after "PIN", was heard in every export)', () => {
+    // The third saying is more than 12 words after "PIN": it is a code as the saying before it is.
     expect(kinds('my PIN is 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3')).toEqual(['code: 4 8 2 9 1 3, 4 8 2 9 1 3, 4 8 2 9 1 3'])
     expect(kinds('my PIN is four eight two nine one three. four eight two nine one three. four eight two nine one three')).toEqual(['code: four eight two nine one three. four eight two nine one three. four eight two nine one three'])
+    expect(kinds('my PIN is four eight two nine. I repeat, four eight two nine. I repeat, four eight two nine')).toEqual(['code: four eight two nine.', 'code: four eight two nine.', 'code: four eight two nine'])
+    expect(kinds('my PIN is 4 8 2 9 1 3. Again, 4 8 2 9 1 3. Again, 4 8 2 9 1 3')).toEqual(['code: 4 8 2 9 1 3.', 'code: 4 8 2 9 1 3.', 'code: 4 8 2 9 1 3'])
+    // Only in the label context: said again long after, with no code word near, the number is no code.
+    expect(kinds('my PIN is 4829 and then we talked about the weather and the trains for a very long while until 4829 came up')).toEqual(['code: 4829'])
   })
 
   it('a reading of a kind turned off is no reading, so it never hides a reading of a kind turned on', () => {

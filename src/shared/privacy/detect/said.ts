@@ -152,14 +152,18 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   }
   /** The digit strings of the codes found: every saying of one in pairs is a code, however far from a code's word. */
   let known: ReadonlySet<string> = new Set()
-  /** The rule a run said passes (§7.2's table, the first that holds), or null. `before`: the codes read earlier in its run. */
-  const ruleOf = (r: DigitRun, before: ReadonlySet<string> = new Set()): { kind: PrivateKind; score: number } | null => {
+  /** Each code read so far, and the words its sayings end at. */
+  let saidAt = new Map<string, number[]>()
+  /** Whether a saying of code `d` ends in the label context of word `i` (the 12 words or 10 s before it). */
+  const saidNear = (d: string, i: number): boolean => (saidAt.get(d) ?? []).some((e) => e < i && e >= i - CONTEXT_WORDS && words[e].start >= words[i].start - CONTEXT_SECONDS)
+  /** The rule a run said passes (§7.2's table, the first that holds), or null. */
+  const ruleOf = (r: DigitRun): { kind: PrivateKind; score: number } | null => {
     const d = r.digits
     const context = contextOf(r.first)
     const said = (k: keyof typeof SAID_LABELS): boolean => SAID_LABELS[k].test(context)
     if (d.length >= 13 && d.length <= 19 && luhn(d) && cardNetwork(d)) return { kind: 'card', score: 0.96 }
     if (d.length >= 13 && d.length <= 19 && said('card')) return { kind: 'card', score: 0.85 }
-    const again = (known.has(d) && saidInPairs(r)) || before.has(d)
+    const again = (known.has(d) && saidInPairs(r)) || saidNear(d, r.first)
     if (d.length >= 4 && d.length <= 8 && (again || said('code')) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
@@ -181,7 +185,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    *   code is 255, 128, 0": no part of it is a code), as no part of a list is a number of its own;
    * - a number word alone at a reading's end, beyond a break beside digits, never joins pairs that a comma parts ("the
    *   code is 48, 29, 13. Two more tries" and "your code, step two: 25, 48, 91" are no code).
-   * A number said again in its run is the code read first in it, wherever the label context ends ("4829, 4829, 4829").
+   * A code read labels the same number said again in the label context after it, as a code word does, so every saying
+   * of a code said again and again is a code ("4829, 4829, 4829", "4829. I repeat, 4829. I repeat, 4829").
    */
   const numbers = (): { hits: SaidHit[]; codes: Set<string> } => {
     const out: SaidHit[] = []
@@ -199,8 +204,6 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
         return (from > a || to < b) && r.breaks.some((k) => k > from && k <= to && !r.stops.includes(k) && r.tokens[k - 1].length === 2 && r.tokens[k].length === 2)
       }
       const readings: { a: number; b: number; kind: PrivateKind; score: number; digits: string }[] = []
-      /** The codes read in this run so far, earlier sayings first. */
-      const inRun = new Set<string>()
       for (let i = 0; i + 1 < edges.length; i++) {
         for (let j = i + 1; j < edges.length; j++) {
           const a = edges[i]
@@ -208,12 +211,12 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
           const part = partOf(r, a, b)
           if (part.digits.length > MAX_RULE_DIGITS) break
           if (cutFromList(a, b) || loneOnPairs(a, b)) continue
-          const rule = ruleOf(part, inRun)
+          const rule = ruleOf(part)
           if (!rule || !kinds.has(rule.kind)) continue
           readings.push({ a, b, ...rule, digits: part.digits })
           if (rule.kind !== 'code') continue
           codes.add(part.digits)
-          inRun.add(part.digits)
+          saidAt.set(part.digits, [...(saidAt.get(part.digits) ?? []), part.last])
         }
       }
       readings.sort((x, y) => x.a - y.a || y.b - x.b)
@@ -232,12 +235,13 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     }
     return { hits: out, codes }
   }
-  // A code said again in pairs is a code wherever it is said ("my PIN is 48 29. Again, 48 29."), never right after its
-  // word: the numbers are read once more knowing the codes found, so every saying of one is bleeped and masked in the
-  // captions (§7.4). Said otherwise, a code needs only its word within the label context, as before.
+  // A code said again in pairs is a code wherever it is said, before its word too ("Type 48 29 when it asks. My PIN is 48
+  // 29."): the numbers are read once more knowing the codes found, so every saying of one is bleeped and masked in the
+  // captions (§7.4).
   let numbersSaid = numbers()
   if (numbersSaid.codes.size) {
     known = numbersSaid.codes
+    saidAt = new Map()
     numbersSaid = numbers()
   }
   found.push(...numbersSaid.hits)
