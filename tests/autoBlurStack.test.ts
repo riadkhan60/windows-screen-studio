@@ -294,7 +294,7 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.bad.filter((x) => Number(x.slice(2)) >= from)).toEqual([])
   })
 
-  it('A toast taller than four rows of tiles (a reply box, Snooze and Dismiss, a picture) pushed up a slot by an ordinary one moves by less than half its height: its going is a push when the change beyond its box spans its columns by two rows or more, the next toast slides into its box and it was seen still before, and both are covered', () => {
+  it('A toast taller than the one pushing it (a reply box, Snooze and Dismiss, a picture) is lifted by less than half its height: its going is a push when its box shows the next toast sliding in and it was seen still before, and both are covered', () => {
     // A 200, 260 or 340 px high from 10 s, pushed at 12 s by B (104 px), lifted by 112 px; with a third, C, pushing both at 14 s.
     for (const h of [200, 260, 340])
       for (const third of [false, true]) {
