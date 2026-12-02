@@ -360,9 +360,10 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     found.push(hitOf(words, 'password', 0.9, j, k, wordsKey(words, j, k)))
   }
   if (kinds.has('name')) for (const h of saidNames(words, options.names)) found.push({ ...h, group: wordsKey(words, h.words[0], h.words[1]) })
-  // Kinds on; a hit inside a larger one is dropped, but not when either is an email: an email's forms are whole addresses
-  // only, so a number, a name or a password said as an address's name ("my PIN is 4829 at mybank.com", "john smith at
-  // gmail.com" with John Smith listed), or an address said inside a password, keeps its own hit and forms (§7.2).
+  // Kinds on; a hit inside a larger one is dropped, but not when either is an email: an email's forms are its whole
+  // address, as written and as said, and nothing of it alone, so a number, a name or a password said as an address's
+  // name ("my PIN is 4829 at mybank.com", "john smith at gmail.com" with John Smith listed), or an address said inside a
+  // password, keeps its own hit and forms (§7.2).
   const live = found.filter((h) => kinds.has(h.kind)).sort((a, b) => b.words[1] - b.words[0] - (a.words[1] - a.words[0]) || b.score - a.score)
   const kept: SaidHit[] = []
   for (const h of live) if (!kept.some((k) => k.kind !== 'email' && h.kind !== 'email' && k.words[0] <= h.words[0] && k.words[1] >= h.words[1])) kept.push(h)

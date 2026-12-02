@@ -3389,21 +3389,22 @@ just made (decision 11).
   | name | a caption word whose double-metaphone codes equal a listed word's and within edit distance 2 (Latin script); Bangla-script words against Bangla entries by edit distance of their NFC forms |
 
 - **A hit inside a larger one** is dropped, its words bleeped by the larger one, but not when either of the two is an
-  email: an email's forms are whole addresses only (§7.3), so a number, a listed name or a password said as an
-  address's name keeps its own hit and forms beside the email's, and so does an address said inside a password ("my
-  password is jsmith at gmail.com and then I log in") or written as one word inside another (`jsmith@gmail.com at
-  example dot com`). The words cannot tell "my PIN is four eight two nine at mybank.com", "my card number is 4917 6123
-  4567 8904 at amazon.com" or "and Riad Hasan at github.com" (Riad Hasan listed) from an address said, so both readings
-  are bleeped and masked. The regression check after the final round found the email hit dropping the code, card,
-  phone, ID, name or password inside it once a domain written as one word made one there: the words stayed bleeped,
-  but their typed copies stayed readable, and Review listed them as an email, which a user is likely to delete as a
-  false hit (its 136 vectors on the speech corpus, a PIN, a code, an OTP, a card, a phone, an account, member, order
-  or social security number or a password said right before "at" and a site, and two listed names: all 136 leaked, 568
-  typed copies; at `b979e0d`, which found no address with a domain written as one word, only "my email is john smith at
-  gmail.com", its address heard after the name and typed readable, 2 words and 1 typed copy; at `1907446` 20 vectors, 2
-  words heard and 25 typed copies). A domain said with "dot" did so at `b979e0d` and `1907446` too ("the code is
-  482913 at example dot com" left "Code 482913" readable). The price is two items in Review over the same words, the
-  email and the number, the name or the password; deleting the email as a false hit keeps the other.
+  email: an email's forms are its whole address, as written and as said, and nothing of it alone (§7.3), so a number,
+  a listed name or a password said as an address's name keeps its own hit and forms beside the email's, and so does an
+  address said inside a password ("my password is jsmith at gmail.com and then I log in") or written as one word
+  inside another (`jsmith@gmail.com at example dot com`). The words cannot tell "my PIN is four eight two nine at
+  mybank.com", "my card number is 4917 6123 4567 8904 at amazon.com" or "and Riad Hasan at github.com" (Riad Hasan
+  listed) from an address said, so both readings are bleeped and masked. The regression check after the final round
+  found the email hit dropping the code, card, phone, ID, name or password inside it once a domain written as one word
+  made one there: the words stayed bleeped, but their typed copies stayed readable, and Review listed them as an
+  email, which a user is likely to delete as a false hit (its 136 vectors on the speech corpus, a PIN, a code, an OTP,
+  a card, a phone, an account, member, order or social security number or a password said right before "at" and a
+  site, and two listed names: all 136 leaked, 568 typed copies; at `b979e0d`, which found no address with a domain
+  written as one word, only "my email is john smith at gmail.com", its address heard after the name and typed
+  readable, 2 words and 1 typed copy; at `1907446` 20 vectors, 2 words heard and 25 typed copies). A domain said with
+  "dot" did so at `b979e0d` and `1907446` too ("the code is 482913 at example dot com" left "Code 482913" readable).
+  The price is two items in Review over the same words, the email and the number, the name or the password; deleting
+  the email as a false hit keeps the other.
 - **Conditions held by tests**: check round 3 after the rebuild found 26 conditions of these rules and
   of the forms (§7.3) that every test passed without: the label context's 12 words and 10 s on either side,
   the pair test of a number word alone beyond a break, the empty word passed over before a value, an ID's 6
