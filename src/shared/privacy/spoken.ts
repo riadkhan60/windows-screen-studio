@@ -6,7 +6,7 @@
  */
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
-import { runForms, runsNear, variantsOf, wordsInTime, type DigitRun } from './detect/saidDigits'
+import { digitRuns, edgesOf, MAX_RULE_DIGITS, runForms, runsNear, variantsOf, wordsInTime, type DigitRun } from './detect/saidDigits'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -42,8 +42,19 @@ function groupings(digits: string): string[] {
 
 const AT_WORDS = new Set(['at', 'অ্যাট', 'এট', 'arroba', 'एट'].map((w) => w.normalize('NFC')))
 const DOT_WORDS = new Set(['dot', 'ডট', 'punto', 'डॉट'].map((w) => w.normalize('NFC')))
+/**
+ * How a word said in an address is written, in its name as in its domain: "dot" ".", "underscore" "_", "dash" or
+ * "hyphen" "-", and a top-level domain said in Bangla script in Latin letters (কম "com").
+ */
+const ADDRESS_WRITTEN: ReadonlyMap<string, string> = new Map([
+  ...[...DOT_WORDS].map((w): [string, string] => [w, '.']),
+  ['underscore', '_'],
+  ...['dash', 'hyphen', 'ড্যাশ', 'guion', 'guión'].map((w): [string, string] => [w.normalize('NFC'), '-']),
+  ...[['কম', 'com'], ['নেট', 'net'], ['অর্গ', 'org']].map(([w, x]): [string, string] => [w.normalize('NFC'), x])
+])
+const writtenInAddress = (w: string): string => ADDRESS_WRITTEN.get(w.toLowerCase()) ?? w
 
-/** An address said aloud ("jane.doe at example dot com") as written, or null. */
+/** An address said aloud ("jane dot doe at example dot com") as it is written ("jane.doe@example.com"), or null. */
 function saidAddress(words: readonly string[]): string | null {
   const ws = words.map((w) => bare(w))
   if (ws.length === 1 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ws[0])) return ws[0]
@@ -52,11 +63,10 @@ function saidAddress(words: readonly string[]): string | null {
   // "at the rate"
   if (at > 0 && ws[at + 1]?.toLowerCase() === 'the' && ws[at + 2]?.toLowerCase() === 'rate') skip = 3
   if (at <= 0) return null
-  const name = ws.slice(0, at).join('')
+  const name = ws.slice(0, at).map(writtenInAddress).join('')
   const domain = ws.slice(at + skip)
   if (!domain.length || !domain.some((w) => DOT_WORDS.has(w.toLowerCase()))) return null
-  let host = ''
-  for (const w of domain) host += DOT_WORDS.has(w.toLowerCase()) ? '.' : w
+  const host = domain.map(writtenInAddress).join('')
   at = host.indexOf('.')
   return name && at > 0 && !host.endsWith('.') ? `${name}@${host}` : null
 }
@@ -160,16 +170,19 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
       // A number is read in the run it was said in, as the spoken rules read it (fillers, "oh", "double", every
       // language's number words), so every number they find has its digits; and every other reading of the run, so a
       // typed copy is masked however the number reads ("Four. Eight. Two. Nine. Two more steps" gives 48292 and 4829).
-      const runs = kind === 'email' || kind === 'name' || kind === 'password' ? [] : runsOf(said)
+      // A password's runs of four digits or more give their digit forms beside its phrase ("the password is 4829 1357"),
+      // a short number in it none ("hunter two").
+      const password = kind === 'password'
+      const runs = kind === 'email' || kind === 'name' ? [] : runsOf(said)
       if (runs.length) {
         // Every way the run reads (variantsOf: its pairs as one number or as two).
         for (const r of runs.flatMap(variantsOf)) {
           // The tokens of the run the saying holds a word of.
           const held = r.spans.flatMap(([a, b], k) => (said.some((i) => i >= a && i <= b) ? [k] : []))
           if (!held.length) continue
-          for (const d of runForms(r, held[0], held[held.length - 1])) for (const g of groupings(d)) digits.add(g)
+          for (const d of runForms(r, held[0], held[held.length - 1])) if (!password || d.length >= 4) for (const g of groupings(d)) digits.add(g)
         }
-        continue
+        if (!password) continue
       }
       const address = kind === 'email' || texts.length === 1 ? saidAddress(texts) : null
       if (address) phrases.add(address)
@@ -265,6 +278,35 @@ function runFrom(chars: readonly string[], i: number, sep: RegExp, gap: number, 
 }
 
 /**
+ * The words of `text` (split at white space, with their places) that say a digit form in number words (§7.3): its
+ * runs of digits read as the spoken rules read a run (digitRuns: number words in every language they read, digits,
+ * fillers, "oh", "double" and "triple", hyphen words; variantsOf: each way of its tens pairs), and of each run that
+ * holds a number word, the run or a stretch of it between two of its edges (edgesOf) whose digits, 4 to 20, are a digit
+ * form or a home form ("Type four eight two one" when 4821 was said). A single number word, or a run whose digits are
+ * no form, is never one.
+ */
+function formWords(text: string, m: Matcher): { at: number; length: number }[] {
+  const tokens: { at: number; length: number; text: string }[] = []
+  for (const t of text.matchAll(/\S+/gu)) tokens.push({ at: t.index, length: t[0].length, text: t[0] })
+  const hide = new Set<number>()
+  for (const run of digitRuns(tokens.map((t, i) => ({ text: t.text, start: i, end: i + 0.5 })))) {
+    if (!run.spelled.some(Boolean)) continue
+    for (const v of variantsOf(run)) {
+      const edges = edgesOf(v)
+      for (let x = 0; x < edges.length; x++) {
+        for (let y = x + 1; y < edges.length; y++) {
+          const d = v.tokens.slice(edges[x], edges[y]).join('')
+          if (d.length > MAX_RULE_DIGITS) break
+          if (!m.digits.has(d) && !m.national.has(d)) continue
+          for (let k = v.spans[edges[x]][0]; k <= v.spans[edges[y] - 1][1]; k++) hide.add(k)
+        }
+      }
+    }
+  }
+  return [...hide].sort((a, b) => a - b).map((k) => tokens[k])
+}
+
+/**
  * `text` with every occurrence of a spoken form masked (§7.3): '•' for each letter and digit, spaces
  * and punctuation kept. Phrase forms match on word boundaries, case-insensitively; digit forms on the
  * digit view and only as a whole digit run, never part of a longer one. A run is digits joined by spaces
@@ -273,7 +315,8 @@ function runFrom(chars: readonly string[], i: number, sep: RegExp, gap: number, 
  * three digits, with or without a trunk 0 ("+1 213 373 4253", "+880 1712-345678"), eleven digits
  * starting with 1 without it ("1-213-373-4253"), and a run of 8 digits or more starting with a trunk 0 with a
  * country code of one to three digits in its place ("01712-345678" for "+880 1712 345678" said), are compared
- * too. A form of fewer than 4 digits matches only as a whole word. `text` itself when nothing matched.
+ * too. A form of fewer than 4 digits matches only as a whole word. A digit form written in the number words it
+ * was said in is masked word by word (formWords: "Type four eight two one"). `text` itself when nothing matched.
  */
 export function maskPrivate(text: string, forms: SpokenForms | null): string {
   if (!text || !forms || (!forms.phrases.length && !forms.digits.length)) return text
@@ -286,6 +329,19 @@ export function maskPrivate(text: string, forms: SpokenForms | null): string {
       return maskChars(hit)
     })
   }
+  if (m.digits.size) {
+    const said = formWords(out, m)
+    if (said.length) {
+      let next = ''
+      let at = 0
+      for (const w of said) {
+        next += out.slice(at, w.at) + maskChars(out.slice(w.at, w.at + w.length))
+        at = w.at + w.length
+      }
+      out = next + out.slice(at)
+      changed = true
+    }
+  }
   if (m.digits.size || m.short.size) {
     const chars = [...out]
     /**
@@ -296,7 +352,7 @@ export function maskPrivate(text: string, forms: SpokenForms | null): string {
     const isForm = (digits: string, start: number): boolean => {
       if (m.digits.has(digits)) return true
       if (start > 0 && chars[start - 1] === '+') for (let cc = 1; cc <= 3; cc++) if (m.digits.has(digits.slice(cc)) || m.digits.has(`0${digits.slice(cc)}`)) return true
-      if (digits[0] === '0' && m.national.has(digits)) return true
+      if (m.national.has(digits)) return true
       return digits.length === 11 && digits[0] === '1' && m.digits.has(digits.slice(1))
     }
     const mask = (start: number, end: number): void => {

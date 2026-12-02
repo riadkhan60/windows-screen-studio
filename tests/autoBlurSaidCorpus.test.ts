@@ -6,11 +6,14 @@ import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
 import { speechTranscript } from './autoBlurRulesFixtures'
 
 /*
- * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 8,860 vectors): a few vectors of each of its
+ * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 9,015 vectors): a few vectors of each of its
  * families, with the corpus' truth, chosen where the rules get them right and, in every family where 1907446 leaked,
- * vectors it leaked (check-r1: the cases check round 1 after the rebuild found, each leaking at the rebuild's head). One letter a caption word: S a digit word of the secret (bleeped), I a word inside a saying (free),
- * M a neighbouring word the words cannot tell from a digit (free: the bounded over-cover), N a word that must not be
- * bleeped. Every typed copy is masked; every safe text stays as it is, and so do the texts every corpus vector holds.
+ * vectors it leaked (check-r1, check-r2 and check-r3: the cases check rounds 1, 2 and 3 after the rebuild found, each
+ * leaking at the head its round checked, but for a card dictated digit by digit with commas, written to price a bound on
+ * card readings that would leave it heard). One letter a caption word: S a digit word of the secret (bleeped), I a word
+ * inside a saying (free), M a neighbouring word the words cannot tell from a digit (free: the bounded over-cover), N a
+ * word that must not be bleeped. Every typed copy is masked; every safe text stays as it is, and so do the texts every
+ * corpus vector holds.
  */
 
 interface Vector {
@@ -128,6 +131,18 @@ const FAMILIES: Record<string, Vector[]> = {
     {"id": "check-r1/modals/could-be-digits", "said": "the code could be 48 29 and then you press enter", "labels": "NNNNSSNNNNN", "typed": ["Code 4829", "Code 48 29"]},
     {"id": "check-r1/typed-phone-formats/us-digits", "said": "call me on 213 373 4253 tomorrow", "labels": "NNNSSSN", "typed": ["Tel (213) 373-4253", "Tel 213.373.4253", "Tel +1 213 373 4253", "Tel 1-213-373-4253"]},
     {"id": "check-r1/decimal-price-score/2", "said": "The code costs $15.99 a month", "labels": "NNNNNN", "noHit": true},
+  ],
+  'check-r2': [
+    {"id": "check-r2/pairs/card-words-commas", "said": "pay with forty nine, seventeen, sixty one, twenty three, forty five, sixty seven, eighty nine, oh four", "labels": "NNSSSSSSSSSSSSSSS", "typed": ["Code 4917612345678904", "Code 49 17 61 23 45 67 89 0 4", "Code 4917-6123-4567-8904", "Card 4917 6123 4567 8904", "Card 4917612345678904", "Card 4917-6123-4567-8904"]},
+    {"id": "check-r2/pairs/bd-words-commas", "said": "you can reach me on zero one seven one two, thirty four, fifty six, seventy eight", "labels": "NNNNNSSSSSSSSSSS", "typed": ["Code 01712345678", "Code 0 1 7 1 2 34 56 78", "Code 01712-345678", "Call 01712345678", "Call 01712 345678", "Call 01712-345678", "Call +880 1712-345678"]},
+    {"id": "check-r2/tf/pin-um", "said": "my PIN is forty um eight twenty nine", "labels": "NNNSISSS", "typed": ["Code 4829", "Code 40 8 29", "PIN 4829", "PIN 48 29"]},
+  ],
+  'check-r3': [
+    {"id": "check-r3/colon-is/pin-account-colon", "said": "the PIN for this account: 48 29", "labels": "NNNNNSS", "typed": ["Code 4829", "Code 48 29", "PIN 4829"]},
+    {"id": "check-r3/hindi-english-digits/pin", "said": "मेरा पिन फोर एट टू नाइन है", "labels": "NNSSSSN", "typed": ["Code 4829", "Code 4 8 2 9", "पिन ४८२९", "PIN 4829"]},
+    {"id": "check-r3/password-numbers/otp-is-digits", "said": "your one-time password is 482913 and it expires in ten minutes", "labels": "NNNNSMMMMMN", "typed": ["Code 482913", "Code 482-913", "OTP 482913", "Code 482 913", "Password: 482913"]},
+    {"id": "check-r3/cvv/security-code", "said": "the security code on the back is four five six", "labels": "NNNNNNNSSS", "typed": ["Code 456", "Code 4 5 6", "CVV 456"]},
+    {"id": "check-r3/card-then-digits/comma-00", "said": "pay with three, seven, four, two, three, two, three, two, two, one, eight, three, four, zero, eight, two, nine, zero, four, two. Thanks.", "labels": "NNSSSSSSSSSSSSSSSMMMMMN", "typed": ["Code 374232322183408", "Code 3 7 4 2 3 2 3 2 2 1 8 3 4 0 8", "Code 3742-323221-83408", "Card 374232322183408"]},
   ],
   'check4-gen': [
     {"id": "check4-gen/0003", "said": "Now enter the code. Step two. 33... 90 One more thing.", "labels": "NNNNNMSSMNN", "typed": ["Code 3390", "Code 33 90"]},

@@ -472,7 +472,10 @@ export const LANGUAGE_REGION: Readonly<Record<string, string>> = Object.freeze({
 
 /* ---------- speech (§7.2) ---------- */
 
-/** Words that say one digit or one number, in English, Bangla (and English digits in Bangla script), Spanish and Hindi. */
+/**
+ * Words that say one digit or one number, in English, Bangla (and English digits in Bangla script), Spanish and Hindi (and
+ * English digits in Devanagari, as a Hindi transcript writes digits said in English: "नाइन एट सेवन …").
+ */
 export const SAID_DIGITS: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(
     (
@@ -482,7 +485,8 @@ export const SAID_DIGITS: Readonly<Record<string, string>> = Object.freeze(
         ['শূন্য', '0'], ['এক', '1'], ['দুই', '2'], ['দু', '2'], ['তিন', '3'], ['চার', '4'], ['পাঁচ', '5'], ['ছয়', '6'], ['ছ', '6'], ['সাত', '7'], ['আট', '8'], ['নয়', '9'],
         ['জিরো', '0'], ['ওয়ান', '1'], ['টু', '2'], ['থ্রি', '3'], ['ফোর', '4'], ['ফাইভ', '5'], ['সিক্স', '6'], ['সেভেন', '7'], ['এইট', '8'], ['নাইন', '9'],
         ['cero', '0'], ['uno', '1'], ['una', '1'], ['dos', '2'], ['tres', '3'], ['cuatro', '4'], ['cinco', '5'], ['seis', '6'], ['siete', '7'], ['ocho', '8'], ['nueve', '9'],
-        ['शून्य', '0'], ['एक', '1'], ['दो', '2'], ['तीन', '3'], ['चार', '4'], ['पांच', '5'], ['पाँच', '5'], ['छह', '6'], ['छः', '6'], ['सात', '7'], ['आठ', '8'], ['नौ', '9']
+        ['शून्य', '0'], ['एक', '1'], ['दो', '2'], ['तीन', '3'], ['चार', '4'], ['पांच', '5'], ['पाँच', '5'], ['छह', '6'], ['छः', '6'], ['सात', '7'], ['आठ', '8'], ['नौ', '9'],
+        ['ज़ीरो', '0'], ['जीरो', '0'], ['वन', '1'], ['टू', '2'], ['थ्री', '3'], ['फोर', '4'], ['फ़ोर', '4'], ['फाइव', '5'], ['फ़ाइव', '5'], ['सिक्स', '6'], ['सेवन', '7'], ['एट', '8'], ['एइट', '8'], ['नाइन', '9']
       ] as const
     ).map(([w, d]) => [w.normalize('NFC'), d])
   )
@@ -509,17 +513,21 @@ export const SAID_DATE = /^(?:19|20)\d\d-[01]\d-[0-3]\d$/
 /** Label words said before a run (the 12 words or 10 s before it), per kind. */
 export const SAID_LABELS: Readonly<Record<'card' | 'code' | 'phone' | 'id' | 'password', RegExp>> = Object.freeze({
   card: /\b(?:card|credit|debit|visa|mastercard|amex)\b|কার্ড|tarjeta|कार्ड/iu,
-  code: /\b(?:code|otp|verification|passcode|pin)\b|কোড|ওটিপি|পিন|código|कोड|ओटीपी|पिन/iu,
+  code: /\b(?:code|otp|verification|passcode|pin|one[- ]time password)\b|কোড|ওটিপি|পিন|código|कोड|ओटीपी|पिन/iu,
   phone: /\b(?:phone|number|call|mobile|cell|whatsapp)\b|ফোন|মোবাইল|নম্বর|নাম্বার|teléfono|número|फ़ोन|फोन|नंबर|मोबाइल/iu,
   id: /\b(?:social security|ssn|account|routing|passport|licen[cs]e|national insurance|aadhaar|nid)\b|অ্যাকাউন্ট|হিসাব|পাসপোর্ট|এনআইডি|cuenta|खाता|आधार/iu,
   password: /\b(?:password|passphrase|passcode)\b|পাসওয়ার্ড|পাসওয়ার্ড|contraseña|पासवर्ड/iu
 })
+/** A card's CVV word said right before its value, a word or two as compared (saidWord): CVV, CVC, CSC, "security code", "card code". */
+export const SAID_CVV = /^(?:cvv2?|cvc2?|csc|security code|card code)$/u
 /**
  * Words after a password word, or between a code's word and its value, that say its value follows: "is", "was" and "be"
  * and their translations (Bangla হলো, হল, হচ্ছে, ছিল, হবে; Spanish es, era, fue, ser, será; Hindi है, था, थी, होगा, होगी).
+ * Words are compared without their punctuation (saidWord), so a colon or an equals sign, which says the same, is read
+ * from the word as written (said.ts).
  */
 export const SAID_IS: ReadonlySet<string> = new Set(
-  ['is', 'was', 'be', '=', ':', 'হলো', 'হল', 'হচ্ছে', 'ছিল', 'হবে', 'es', 'era', 'fue', 'ser', 'será', 'है', 'था', 'थी', 'होगा', 'होगी', 'its', "it's"].map((w) => w.normalize('NFC'))
+  ['is', 'was', 'be', 'হলো', 'হল', 'হচ্ছে', 'ছিল', 'হবে', 'es', 'era', 'fue', 'ser', 'será', 'है', 'था', 'थी', 'होगा', 'होगी', 'its', "it's"].map((w) => w.normalize('NFC'))
 )
 /** The word for "number" in each language the spoken rules read, said between a code's word and its value ("my PIN number is 48 29", "আমার পিন নম্বর হলো ৪৮ ২৯"). */
 export const SAID_NUMBER: ReadonlySet<string> = new Set(['number', 'নম্বর', 'নাম্বার', 'नंबर', 'número'].map((w) => w.normalize('NFC')))
@@ -570,7 +578,7 @@ export function everyPattern(): { name: string; pattern: RegExp }[] {
     NOT_A_KEY_VALUE, OTP_SECRET, KEY_LABEL_BOX, PASSWORD_LABEL_BOX, CVV_LABEL_LINE, CVV_AFTER, CVV_VALUE_LINE, PRODUCT_KEY, LICENCE_VALUE, PLACEHOLDER_PAYLOAD, PEM_END, JWT_HEAD, SPACED_KEY,
     TOKEN_AT_END, TOKEN_AT_START, SHORT_TAIL, PLAIN_WORD, SECRET_PARAM, PARAM_PLACEHOLDER, ISO_DATE, CLI_SECRET_FLAG, P_FLAG_COMMANDS, FLAG_NOT_SECRET, P_FLAG, ASSIGNMENT, NAME_WORD, NAME_LIKE, QR_SECRET,
     QR_PERSONAL, WIFI_PASSWORD, STREET, STREET_FIRST, BLOCK_ADDRESS, POSTCODE, PASSWORD_DOTS, RANDOM_STRING, PHONE_CANDIDATE, PHONE_NOT, DECIMAL, NOT_PHONE_LINE, CARD_CANDIDATE, IBAN_CANDIDATE, SSN, NINO, ID_VALUE,
-    VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
+    VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SAID_CVV, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
   }
   for (const [name, p] of Object.entries(own)) if (p instanceof RegExp) out.push({ name, pattern: p })
   for (const [k, p] of Object.entries(LABELS)) out.push({ name: `LABELS.${k}`, pattern: p })

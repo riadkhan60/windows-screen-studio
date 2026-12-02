@@ -3,12 +3,13 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { maskedSegments } from '../src/shared/captions/cleanup'
 import { MAX_BLEEPS } from '../src/shared/captions/studioData'
-import { isPrivateBleep, privateGroupOf, privateKindOf } from '../src/shared/privacy/coverData'
+import { isPrivateBleep, privateBleepWord, privateGroupOf, privateKindOf } from '../src/shared/privacy/coverData'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, digitRuns, saidBleeps, saidWord, transcriptWords, type SaidHit } from '../src/shared/privacy/detect/said'
 import { runReadingsOf, sayingsOf } from '../src/shared/privacy/detect/saidDigits'
 import { SAID_KINDS } from '../src/shared/privacy/kinds'
-import { maskPrivate, privateView, spokenForms, type SpokenForms } from '../src/shared/privacy/spoken'
+import { maskRequest } from '../src/shared/privacy/aiRequest'
+import { maskPrivate, privateView, spokenForms, trackText, type SpokenForms } from '../src/shared/privacy/spoken'
 import type { Bleep, Project, Transcript } from '../src/shared/types'
 import { base } from './autoBlurFixtures'
 import { ROOT, speechTranscript } from './autoBlurRulesFixtures'
@@ -104,7 +105,7 @@ describe('auto-blur P3: secrets said aloud', () => {
     expect(kinds('আমার ইমেইল riad অ্যাট gmail ডট কম')).toEqual(['email: riad অ্যাট gmail ডট কম'])
   })
 
-  it('132. saidBleeps: widening of 0.05 s and 0.15 s for estimated times, kind and group markers, no bleep inside an existing one', () => {
+  it('132. saidBleeps: widening of 0.05 s and 0.15 s for estimated times, kind and group markers, no bleep inside an existing private one', () => {
     const hit = (start: number, end: number, group: string, estimated = false, kind: SaidHit['kind'] = 'card'): SaidHit => ({ kind, score: 0.96, start, end, estimated, group, words: [0, 1] })
     const { bleeps, unplaced } = saidBleeps([hit(10, 12, 'd:4917'), hit(20, 21, 'w:jane', true, 'email')], [], sequence(5))
     expect(unplaced).toBe(0)
@@ -119,14 +120,40 @@ describe('auto-blur P3: secrets said aloud', () => {
     }
     expect(privateKindOf(bleeps[0])).toBe('card')
     expect(privateKindOf(bleeps[1])).toBe('email')
-    // Inside an existing bleep: nothing added; overlapping one only partly: added.
-    const existing: Bleep[] = [{ id: 'b-1', start: 9, end: 13, word: 'damn', sound: 'tone' }]
+    // Inside an existing private bleep (Find run again): nothing added; overlapping one only partly: added.
+    const existing: Bleep[] = [{ id: 'b-1', start: 9, end: 13, word: privateBleepWord('card', 'k3v9q2m8xa'), sound: 'tone', auto: true }]
     expect(saidBleeps([hit(10, 12, 'd:4917')], existing, sequence(6)).bleeps).toEqual([])
     expect(saidBleeps([hit(12, 14, 'd:4917')], existing, sequence(6)).bleeps).toHaveLength(1)
+    // Inside an ordinary bleep the user made before Find: a private bleep over it too (check round 3 after the rebuild).
+    const ordinary: Bleep[] = [{ id: 'b-2', start: 9, end: 13, word: 'damn', sound: 'tone' }]
+    const over = saidBleeps([hit(10, 12, 'd:4917')], ordinary, sequence(6)).bleeps
+    expect(over).toHaveLength(1)
+    expect(over[0]).toMatchObject({ start: 9.95, end: 12.05 })
+    expect(isPrivateBleep(over[0])).toBe(true)
     // Times never start before 0; ids are unique beside the existing ones.
     const early = saidBleeps([hit(0.01, 0.5, 'd:1'), hit(3, 4, 'd:2')], existing, sequence(7)).bleeps
     expect(early[0].start).toBe(0)
     expect(new Set([...early, ...existing].map((b) => b.id)).size).toBe(3)
+  })
+
+  it('a secret Find hears inside an ordinary bleep made before Find gets a private bleep over it, so its typed copies, its translation and the AI requests are masked as under any private bleep, and the sound stays muted (found by check round 3 after the rebuild: no private bleep was added, so none of them was masked)', () => {
+    const transcript = speechTranscript('my PIN is 4829 and then press enter')
+    const word = transcriptWords(transcript)[3]
+    // The user bleeped "4829" with the Bleep tool before running Find.
+    const ordinary: Bleep = { id: 'b-user', start: word.start - 0.05, end: word.end + 0.05, word: '4829', sound: 'tone' }
+    const hits = detectSaid(transcript, { kinds: SAID_KINDS, regions: ['US'], names: NO_NAMES })
+    expect(hits.map((h) => h.kind)).toEqual(['code'])
+    const added = saidBleeps(hits, [ordinary], sequence(12)).bleeps
+    expect(added).toHaveLength(1)
+    expect(added[0].start).toBeLessThanOrEqual(word.start)
+    expect(added[0].end).toBeGreaterThanOrEqual(word.end)
+    const project: Project = { ...base('ordinary-bleep', 30), transcript: { ...transcript, language: 'en' }, bleeps: [ordinary, ...added], chapters: [{ id: 'ch1', t: 0, title: 'Type 4829' }] }
+    expect(maskPrivate('PIN 4829', spokenForms(project))).toBe('PIN ••••')
+    expect(privateView(project).chapters![0].title).toBe('Type ••••')
+    expect(trackText(project, { id: transcript.segments[0].id, text: 'mi PIN es 4829 y luego pulsa intro' })).toBe('•• ••• •• •••• • ••••• ••••• •••••')
+    expect(JSON.stringify(maskRequest({ task: 'chapters', segments: transcript.segments }, project))).not.toContain('4829')
+    // The caption shows the word masked, and both bleeps mute it.
+    expect(maskedSegments(transcript.segments, project.bleeps)[0].text).not.toMatch(/4829/)
   })
 
   it('133. speech false hits: Flown’s docs read as speech give at most 10 hits', () => {

@@ -713,7 +713,7 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     }
   })
 
-  it('a saying is the own words of a group that follow one another, the words of an address, a name or a password are never read as digits, and a word whose middle lies only in a bleep\'s widening is no own word: an address said twice is masked as itself, and a password with a number word or a short word before it is masked as its words (found by check round 2 after the rebuild: no test failed with any of them taken out)', () => {
+  it('a saying is the own words of a group that follow one another, the words of an address or a name are never read as digits, nor a short number in a password, and a word whose middle lies only in a bleep\'s widening is no own word: an address said twice is masked as itself, and a password with a number word or a short word before it is masked as its words (found by check round 2 after the rebuild: no test failed with any of them taken out)', () => {
     const email = found('my email is jsmith@gmail.com and we talked for a while about the weather and the trains until I said write to jsmith@gmail.com again')
     expect(email.mask('Mail jsmith@gmail.com')).toBe('Mail ••••••@•••••.•••')
     const password = found('the password is hunter two. Then log in')
@@ -768,5 +768,171 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
       { id: 'inner', start: 1, end: 3, text: 'New York 4829', words: [w('New York', 1, 1.6), w('4829', 1.7, 3)] }
     ]
     for (const seg of captions) expect(timedWords(seg), seg.id).toEqual(captionWordTimes(seg))
+  })
+
+  it('an address said aloud is its form as it is written, the name as the domain: "dot" is ".", "underscore" "_", "dash" or "hyphen" "-", and a top-level domain said in Bangla script its Latin letters (found by check round 3 after the rebuild: the name\'s words were joined as said, "janedotdoe@example.com", so "jane.doe@example.com" typed stayed readable)', () => {
+    for (const [words, typed] of [
+      ['my email is jane dot doe at example dot com okay', 'Contact: jane.doe@example.com'],
+      ['contact me at john dot smith at gmail dot com', 'Mail John.Smith@gmail.com today'],
+      ['email me at jane underscore doe at example dot com', 'jane_doe@example.com'],
+      ['write to jane dash doe at example dot com', 'jane-doe@example.com'],
+      ['my mail id is rahul dot verma at the rate gmail dot com', 'rahul.verma@gmail.com'],
+      ['আমার ইমেইল riad অ্যাট gmail ডট কম', 'riad@gmail.com']
+    ]) {
+      const { mask } = found(words)
+      expect(mask(typed), words).toBe(typed.replace(/[^\s:]+@[^\s]+/, (a) => a.replace(/[\p{L}\p{N}]/gu, '•')))
+    }
+    // An address said with no dot in its name is masked as before, and the words around it stay.
+    expect(found('jsmith at gmail dot com').mask('Write to jsmith@gmail.com')).toBe('Write to ••••••@•••••.•••')
+    expect(found('my email is jane dot doe at example dot com okay').mask('Jane will see the doe at the example')).toBe('Jane will see the doe at the example')
+  })
+
+  it('English digits a Hindi transcript writes in Devanagari are digits, as those written in Bangla script are: a phone, a PIN or an OTP said so is found and its typed copies are masked; one such word alone is no number, and एट still says "at" in an address (found by check round 3 after the rebuild: "मेरा पिन फोर एट टू नाइन है" gave no hit)', () => {
+    for (const [words, want, typed] of [
+      ['मेरा नंबर नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो है', 'phone: नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो', ['Call 9876543210', 'Call +91 98765 43210', 'कॉल ९८७६५४३२१०']],
+      ['मेरा पिन फोर एट टू नाइन है', 'code: फोर एट टू नाइन', ['PIN 4829', 'पिन ४८२९']],
+      ['ओटीपी है फोर एट टू नाइन वन थ्री', 'code: फोर एट टू नाइन वन थ्री', ['OTP 482913']],
+      ['मेरा नंबर नाइन आठ सेवन छह फाइव चार थ्री दो वन शून्य है', 'phone: नाइन आठ सेवन छह फाइव चार थ्री दो वन शून्य', ['Call 9876543210']],
+      // With the nukta written apart or as one character (ज़, फ़ are composition exclusions), and the spellings without it.
+      ['मेरा पिन ज़ीरो फ़ोर फ़ाइव एइट है', 'code: ज़ीरो फ़ोर फ़ाइव एइट', ['PIN 0458']],
+      ['मेरा पिन जीरो फोर फाइव एट है', 'code: जीरो फोर फाइव एट', ['PIN 0458']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${words}: ${t}`).toBe(hidden(t))
+    }
+    // One word alone says one digit, no number: "वन विभाग" (the forest department), "सेवन" (taking a medicine).
+    expect(kinds('मेरा नंबर वन विभाग में है')).toEqual([])
+    expect(kinds('दवा का सेवन दिन में दो बार करें')).toEqual([])
+    // एट is "at" in an address said aloud, as it was.
+    expect(kinds('मेरा ईमेल riad एट gmail डॉट com है')).toEqual(['email: riad एट gmail डॉट com'])
+  })
+
+  it('a colon or an equals sign written on a word, or as a word of its own, says a value follows as "is" does: after a code\'s phrase, the word it is written on being the phrase\'s last, and after a password word; a noun the code word qualifies still parts the pairs, and a password word followed by any other word is none (found by check round 3 after the rebuild: every word was compared without its punctuation, so ":" and "=" in the tables never matched and "the PIN for this account: 48 29" was heard)', () => {
+    for (const [words, want, typed, masked] of [
+      ['the PIN for this account: 48 29', 'code: 48 29', 'PIN 4829', 'PIN ••••'],
+      ['the code you need: forty eight twenty nine', 'code: forty eight twenty nine', 'Code 4829', 'Code ••••'],
+      ['the PIN for this account = 48 29', 'code: 48 29', 'PIN 4829', 'PIN ••••'],
+      ['el código de verificación: 48 29', 'code: 48 29', 'Código 4829', 'Código ••••'],
+      ['my PIN, um: 48 29', 'code: 48 29', 'PIN 4829', 'PIN ••••'],
+      ['the password: hunter two', 'password: hunter two', 'Password hunter two', 'Password •••••• •••'],
+      ['the password = hunter two', 'password: hunter two', 'Password hunter two', 'Password •••••• •••']
+    ]) {
+      expect(kinds(words), words).toEqual([want])
+      expect(found(words).mask(typed), words).toBe(masked)
+    }
+    expect(kinds('"password": "hunter2" and the user')).toEqual(['password: "hunter2" and the user'])
+    expect(kinds('my password = 4829')).toEqual(['password: 4829'])
+    expect(kinds('the wifi password: 4829 1357. Write it down')).toEqual(['password: 4829 1357.'])
+    // A noun the code word qualifies parts the pairs from it, colon or not; a password word needs its "is" or its sign.
+    expect(kinds('the code review: 48 29 comments')).toEqual([])
+    expect(kinds('the password field: shown as dots')).toEqual([])
+    expect(kinds('a password manager = safer logins')).toEqual([])
+  })
+
+  it('a number said as a password gives the digit forms of its runs of four digits or more beside its phrase, a password that ends inside a run of digits ends where the run ends, and "one-time password" is a code word (found by check round 3 after the rebuild: a password gave its phrase alone, so "OTP 482913" typed stayed readable, one said digit by digit lost its last digits past six words, and "enter the one-time password 482913" gave no hit)', () => {
+    for (const [words, want, typed] of [
+      ['your one-time password is 482913 and it expires in ten minutes', 'password: 482913 and it expires in ten', ['OTP 482913', 'Code 482 913', 'Password: 482913']],
+      ['the wifi password is 4829 1357 so write it down', 'password: 4829 1357 so write it down', ['Wifi 48291357', 'Wifi 4829 1357']],
+      // The code rule reads the same six words (a one-time password is a code), first among hits of one span.
+      ['the one time password is four eight two nine one three', 'code: four eight two nine one three', ['OTP 482913', 'OTP 482 913']],
+      ['the password is 1 2 3 4 5 6 and nothing else', 'password: 1 2 3 4 5 6', ['Password 123456']],
+      ['my password is one two three four five six seven eight', 'password: one two three four five six seven eight', ['Password 12345678']],
+      ['la contraseña es cuatro ocho dos nueve uno tres', 'password: cuatro ocho dos nueve uno tres', ['Contraseña 482913']],
+      ['পাসওয়ার্ড হলো চার আট দুই নয় এক তিন', 'password: চার আট দুই নয় এক তিন', ['পাসওয়ার্ড ৪৮২৯১৩']],
+      ['my password = 48291357', 'password: 48291357', ['Password 48291357']],
+      ['enter the one-time password 482913 to continue', 'code: 482913', ['OTP 482913']],
+      ['type the one time password, four eight two nine one three, and press OK', 'code: four eight two nine one three,', ['OTP 482913']]
+    ] as const) {
+      expect(kinds(words), words).toEqual([want])
+      for (const t of typed) expect(found(words).mask(t), `${words}: ${t}`).toBe(hidden(t))
+    }
+    // A password with a short number in it gives no digit form; its phrase is masked whole, as before.
+    const short = found('the password is hunter two. Then log in')
+    expect(short.digits).toEqual([])
+    expect(short.mask('Step 2 of 4')).toBe('Step 2 of 4')
+    // A run of more than 20 digits is no number a rule reads: the password keeps its six words.
+    expect(kinds('the password is one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen')).toEqual(['password: one two three four five six'])
+    // "one-time" alone is no code word.
+    expect(kinds('a one-time payment of 4999 rupees and then you are done')).toEqual([])
+  })
+
+  it('a card\'s CVV said as the value of its word (CVV, CVC, CSC, "security code", "card code"), read as a code\'s value is, three or four digits, is a card\'s secret and its typed copies are masked; three digits said elsewhere are none (found by check round 3 after the rebuild: no spoken rule took three digits, so the CVV said after a card number was heard and "CVV 123" typed stayed readable)', () => {
+    for (const [words, want, typed] of [
+      ['my card number is 4917 6123 4567 8904, it expires twelve twenty six and the CVV is one two three', 'card: one two three', 'CVV 123'],
+      ['the security code on the back is four five six', 'card: four five six', 'CVV 456'],
+      ['and the CVC is 789', 'card: 789', 'CVC 789'],
+      ['the card code, um, is 4 5 6 and then you pay', 'card: 4 5 6', 'Code 456'],
+      ['the CVV: 1234 on the front of the Amex', 'card: 1234', 'CID 1234'],
+      ['the CSC is 123', 'card: 123', 'CSC 123'],
+      ['and the CVV2 is four five six', 'card: four five six', 'Code 456'],
+      ['the CVC2: 789', 'card: 789', 'CVC 789']
+    ]) {
+      expect(kinds(words), words).toContain(want)
+      expect(found(words).mask(typed), words).toBe(hidden(typed))
+    }
+    // Not the value of a CVV word: none.
+    expect(kinds('the CVV field takes three digits like 123')).toEqual([])
+    expect(kinds('the CVV check failed after 123 tries')).toEqual([])
+    expect(kinds('the security code review has 123 comments')).toEqual([])
+    expect(kinds('we sold 123 cards')).toEqual([])
+  })
+
+  it('the conditions check round 3 after the rebuild found no test held, each pinned by a vector that fails without it: a number word alone beyond a break never joins pairs a comma parts but joins single digits, the label context is 12 words and 10 s on both sides, an empty word before a value is skipped, an ID is 6 digits or more and a phone 7, a hyphen word joins a tens word with a ones digit only, a mark on a filler is a break, a short number beside a long one is of one or two digits, a home form is 8 digits or more, and a guessed time shrinks own words by 0.15 s', () => {
+    // A number word alone beyond a break beside digits is left out only of pairs a comma parts, never of single digits.
+    expect(kinds('Here is the code: two... 2... 8 || 5, 2 and then press enter')).toEqual(['code: two... 2... 8 5, 2'])
+    expect(kinds('the PIN is one... 5, 0... 5 1 1 3')).toEqual(['code: one... 5, 0... 5 1 1 3'])
+    expect(kinds('Now enter the code: one. 2, 7 4... 9 and press OK')).toEqual(['code: one. 2, 7 4... 9'])
+    // The label context: a code word 12 words back, or 9.6 s back, is in it; 10.6 s back it is not.
+    expect(kinds('the code is um uh um uh um uh um uh um uh 48 29')).toEqual(['code: 48 29'])
+    expect(kinds('my PIN is <pause 8.8> 4829')).toEqual(['code: 4829'])
+    expect(kinds('Here is the code. <pause 10.2> 4829 people came')).toEqual([])
+    // An empty word, a dash written as a word of its own, before a code's value is passed over.
+    expect(kinds('my PIN is — forty eight twenty nine')).toEqual(['code: forty eight twenty nine'])
+    // An ID of 6 digits; a phone of 7.
+    expect(kinds('my account number is 482913 at the bank')).toEqual(['id: 482913'])
+    expect(kinds('call me on five five five zero one three four tonight')).toEqual(['phone: five five five zero one three four'])
+    // A hyphen word joins a tens word with a ones digit only: "twenty-fifteen" says 20 and 15.
+    expect(kinds('my PIN is twenty-fifteen and then press enter')).toEqual(['code: twenty-fifteen'])
+    // A comma written on a filler is a break: pairs with one after each are a list, no code.
+    expect(kinds('the code is 48 um, 29 um, 13')).toEqual([])
+    // A number of three digits beside a longer one is no edge: "45678" alone is no reading.
+    expect(kinds('the code took 123 45678 cycles')).toEqual([])
+    // A home form is 8 digits or more: "+353 1 234 567" said is typed "01 234 567" at home.
+    expect(found('call me on plus three five three, one, two three four, five six seven').mask('Call 01 234 567')).toBe('Call •• ••• •••')
+    // Inside a run written as a phone number is ("48 -29 (13)"), digits two spaces or dashes apart are one number.
+    expect(found('my PIN is 48 29 and then press enter').mask('PIN 48 -29 (13)')).toBe('PIN •• -•• (13)')
+    // A caption without word times: the own words of a bleep are shrunk by its 0.15 s widening, so "is" is no own word
+    // and the password's phrase is its words alone.
+    const guessed: Transcript = { provider: 'local', model: 'm', createdAt: '2026-12-01T00:00:00.000Z', segments: [{ id: 's0', start: 0, end: 3.2, text: 'the password is hunter two. Then log in' }] }
+    expect(found('the password is hunter two. Then log in', guessed).mask('Password hunter two')).toBe('Password •••••• •••')
+  })
+
+  it('every word of the spoken tables says what it does, each pinned by a vector that fails without it: the fillers "then", "is", "y" and "space"; "its" and the translations of "is" (হল, হচ্ছে, है); and "double" and "triple" in Bangla, Hindi and Spanish (found by check round 3 after the rebuild: no test held them)', () => {
+    for (const [words, want] of [
+      ['my PIN is four eight then two nine', 'code: four eight then two nine'],
+      ['my card number is 4917 is 6123 is 4567 is 8904', 'card: 4917 is 6123 is 4567 is 8904'],
+      ['mi PIN es cuatro y ocho y dos y nueve', 'code: cuatro y ocho y dos y nueve'],
+      ['my PIN is four eight space two nine', 'code: four eight space two nine'],
+      ['the PIN its 48 29', 'code: 48 29'],
+      ['আমার পিন হল ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['আমার পিন হচ্ছে ৪৮ ২৯', 'code: ৪৮ ২৯'],
+      ['मेरा पिन है 48 29', 'code: 48 29'],
+      ['আমার পিন ডাবল চার আট দুই', 'code: ডাবল চার আট দুই'],
+      ['আমার পিন ট্রিপল সাত এক', 'code: ট্রিপল সাত এক'],
+      ['मेरा पिन डबल चार आठ दो है', 'code: डबल चार आठ दो'],
+      ['मेरा पिन ट्रिपल सात एक है', 'code: ट्रिपल सात एक'],
+      ['mi PIN es doble cuatro ocho dos', 'code: doble cuatro ocho dos']
+    ]) {
+      expect(kinds(words), words).toEqual([want])
+    }
+  })
+
+  it('a card dictated digit by digit, a comma after each digit and more digits after it in the same run, is found with no card word: the card readings of a run of single digits join as far as the run, which is their cap (check round 3 after the rebuild: a bound taking no card reading without its word out of a run of more than 19 single digits would leave such a card heard)', () => {
+    const words = 'pay with four, nine, one, seven, six, one, two, three, four, five, six, seven, eight, nine, zero, four, one, two, two, six. Thanks.'
+    const [hit] = kinds(words)
+    expect(hit).toMatch(/^card: four, nine, one, seven, six, one, two, three, four, five, six, seven, eight, nine, zero, four,/)
+    expect(found(words).mask('Card 4917 6123 4567 8904')).toBe('Card •••• •••• •••• ••••')
+    // The digits of pi read aloud are such a run: one card hit, as long as its readings reach.
+    expect(kinds('The digits of pi are three, one, four, one, five, nine, two, six, five, three, five, eight, nine, seven, nine, three, two, three, eight, four, six, two, six, four, three, three, eight, three, two, seven, nine, five. That is all.')).toEqual(['card: three, eight, four, six, two, six, four, three, three, eight, three, two, seven, nine, five.'])
   })
 })

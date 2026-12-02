@@ -20,7 +20,7 @@ import { detectFrame } from './detect'
 import { saidNames, type NameMatcher, NO_NAMES } from './names'
 import { validPhone } from './phones'
 import { digitRuns, edgesOf, MAX_RULE_DIGITS, saidWord, SENTENCE_STOP, variantsOf, wordsInTime, type DigitRun } from './saidDigits'
-import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
+import { BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_CVV, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
 
 export { digitRuns, saidWord, type DigitRun }
 
@@ -50,6 +50,10 @@ const WIDEN_ESTIMATED = 0.15
 const MERGE_GAP = 1.0
 /** A word that ends in an ellipsis: a pause (Whisper writes one for a hesitation), never a sentence's end. */
 const ELLIPSIS = /(?:\.\.\.|…)["'”’»)\]]*$/u
+/** A colon or an equals sign written at a word's end ("account:", "password="), which says a value follows as "is" does. */
+const IS_MARK = /[:=]["'”’»)\]]*$/u
+/** A word that is only a colon or an equals sign ("the code : 48 29", "my password = 4829"): "is" too. */
+const IS_SIGN = /^[:=]+$/u
 
 /**
  * Two pairs or more ("forty eight twenty nine", "25 48 91"; four are also four numbers of one or two digits, a code's
@@ -128,6 +132,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   const { words, starts } = wordsInTime(transcript)
   if (!words.length) return []
   const found: SaidHit[] = []
+  const runsSaid = digitRuns(words, starts)
   const contextOf = (i: number): string => {
     const t0 = words[i].start - CONTEXT_SECONDS
     const out: string[] = []
@@ -139,27 +144,33 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
    * ellipsis is a pause, not its end), past fillers, adverbs and articles and the word for "number" ("my PIN is …",
    * "code: …", "the code is, um, …", "the code is now …", "el código es el …", "আমার পিন নম্বর হলো …"); with an `is`
    * between, a phrase of at most three words may come before it that starts with a pronoun, a preposition or a modal
-   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …"). How far back the code
-   * word is said is bounded by the label context, which the code rule needs it in.
+   * ("the code you need is …", "the PIN for this account is …", "el código de verificación es …"). A colon or an equals
+   * sign says "is" too, written as a word of its own or on the phrase's last word ("the PIN for this account: …"). How
+   * far back the code word is said is bounded by the label context, which the code rule needs it in. `labelAt`: whether
+   * word k is the code's word (or a CVV's).
    */
-  const codeRightBefore = (first: number): boolean => {
+  const valueOf = (first: number, labelAt: (k: number, text: string) => boolean): boolean => {
     let afterIs = false
     let phrase = 0
     let lead = ''
     for (let k = first - 1; k >= 0; k--) {
       const text = words[k].text.normalize('NFC').trim()
       if (SENTENCE_STOP.test(text) && !ELLIPSIS.test(text)) return false
-      if (SAID_LABELS.code.test(text)) return !phrase || SAID_CODE_PHRASE.has(lead)
+      if (labelAt(k, text)) return !phrase || SAID_CODE_PHRASE.has(lead)
       const w = saidWord(text)
-      if (SAID_IS.has(w)) afterIs = true
+      if (SAID_IS.has(w) || IS_SIGN.test(text)) afterIs = true
       else if (!w || SAID_FILLERS.has(w) || SAID_NUMBER.has(w) || SAID_BEFORE_VALUE.has(w)) continue
-      else if (afterIs && phrase < 3) {
+      else if ((afterIs || IS_MARK.test(text)) && phrase < 3) {
+        afterIs = true
         phrase++
         lead = w
       } else return false
     }
     return false
   }
+  const codeRightBefore = (first: number): boolean => valueOf(first, (_k, text) => SAID_LABELS.code.test(text))
+  /** Whether what is said from word `first` is said as the value of a card's CVV word, as a code's value is (valueOf). */
+  const cvvRightBefore = (first: number): boolean => valueOf(first, (k, text) => SAID_CVV.test(saidWord(text)) || (k > 0 && SAID_CVV.test(`${saidWord(words[k - 1].text)} ${saidWord(text)}`)))
   /**
    * The digit strings of the codes read in the captions (the first reading of the numbers): every other saying of one,
    * before or after it, however far from it and from a code's word, is a code in each shape a code is said in.
@@ -182,6 +193,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     // An amount written with a decimal point or a currency sign ("The code coverage is 48.29 percent", "$15.99"), or a
     // date written year, month and day ("2021-05-05"), is no code.
     if (d.length >= 4 && d.length <= 8 && (again || said('code')) && !r.notCode.includes(true) && codeShaped(r, again || codeRightBefore(r.first))) return { kind: 'code', score: 0.9 }
+    // A card's CVV said as the value of its word ("the CVV is one two three", "the security code on the back is 456").
+    if ((d.length === 3 || d.length === 4) && cvvRightBefore(r.first)) return { kind: 'card', score: 0.9 }
     // An ID word is more particular than a phone word ("social security number"): IDs first.
     if (d.length >= 6 && d.length <= 20 && said('id')) return { kind: 'id', score: 0.85 }
     if (d.length >= 7 && d.length <= 15 && (said('phone') || (BD_MOBILE.test(d) && !inList))) {
@@ -211,7 +224,7 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
   const numbers = (): { hits: SaidHit[]; codes: Set<string> } => {
     const out: SaidHit[] = []
     const codes = new Set<string>()
-    for (const run of digitRuns(words, starts)) {
+    for (const run of runsSaid) {
       /** Every reading of the run, in its own tokens (a and b), whichever way of its pairs it was read in (variantsOf). */
       const readings: { a: number; b: number; kind: PrivateKind; score: number; digits: string }[] = []
       for (const r of variantsOf(run)) {
@@ -320,14 +333,21 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     })
   }
   // A password said after its word: "the password is hunter two", then up to 6 words, to a pause over 1 s or the sentence's end.
+  // A colon or an equals sign on the password word, or as a word of its own after it, is its "is" ("the password: …"). A
+  // password that ends inside a run of digits ends where the run ends, when the run is a number a rule reads (20 digits at
+  // most): "my password is one two three four five six seven eight" keeps no digit heard.
+  const saysIs = (k: number): boolean => k < words.length && (SAID_IS.has(bare[k]) || IS_SIGN.test(words[k].text.trim()))
   for (let i = 0; i < words.length; i++) {
-    if (!SAID_LABELS.password.test(words[i].text.normalize('NFC'))) continue
+    const text = words[i].text.normalize('NFC').trim()
+    if (!SAID_LABELS.password.test(text)) continue
     let j = i + 1
-    if (j >= words.length || !SAID_IS.has(bare[j])) continue
-    while (j < words.length && SAID_IS.has(bare[j])) j++
+    if (j >= words.length || !(saysIs(j) || IS_MARK.test(text))) continue
+    while (saysIs(j)) j++
     if (j >= words.length) continue
     let k = j
     while (k + 1 < words.length && k - j < 5 && words[k + 1].start - words[k].end <= PASSWORD_PAUSE && !SENTENCE_END.test(words[k].text)) k++
+    const inRun = runsSaid.find((r) => r.first <= k && k < r.last)
+    if (inRun && inRun.digits.length <= MAX_RULE_DIGITS) k = inRun.last
     found.push(hitOf(words, 'password', 0.9, j, k, wordsKey(words, j, k)))
   }
   if (kinds.has('name')) for (const h of saidNames(words, options.names)) found.push({ ...h, group: wordsKey(words, h.words[0], h.words[1]) })
@@ -362,13 +382,17 @@ interface Pending {
 /**
  * The private bleeps of said hits (§7.2, §4.4): each from its first word's start − 0.05 s to its last
  * word's end + 0.05 s (0.15 s for guessed times), `auto`, its kind and group in its word; hits of one
- * said text share a group; a hit inside an existing bleep adds nothing. The total with `existing`
- * stays at or under MAX_BLEEPS: private bleeps of one group within 1 s are merged first, then across
- * groups, each merge only growing a bleep (it keeps the earlier group); the hits that still cannot be
- * placed are counted in `unplaced`, never dropped silently. Returns the new bleeps only.
+ * said text share a group; a hit inside an existing private bleep adds nothing. One inside an ordinary
+ * bleep the user made before Find gets its private bleep over it: only a private bleep gives the hit its
+ * spoken forms, its masked translation and its masked AI requests (§7.3-7.6), and both mute the word.
+ * The total with `existing` stays at or under MAX_BLEEPS: private bleeps of one group within 1 s are
+ * merged first, then across groups, each merge only growing a bleep (it keeps the earlier group); the
+ * hits that still cannot be placed are counted in `unplaced`, never dropped silently. Returns the new
+ * bleeps only.
  */
 export function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] | undefined, random: () => number): { bleeps: Bleep[]; unplaced: number } {
   const have = existing ?? []
+  const privately = have.filter(isPrivateBleep)
   const groups = new Map<string, string>()
   const used = new Set<string>()
   for (const b of have) {
@@ -382,7 +406,7 @@ export function saidBleeps(hits: readonly SaidHit[], existing: readonly Bleep[] 
     const start = Math.max(0, h.start - pad)
     const end = h.end + pad
     if (!(end > start)) continue
-    if (have.some((b) => b.start <= start + 1e-9 && b.end >= end - 1e-9)) continue
+    if (privately.some((b) => b.start <= start + 1e-9 && b.end >= end - 1e-9)) continue
     let g = groups.get(h.group)
     if (!g) groups.set(h.group, (g = groupId(random, used)))
     const prev = list.find((p) => p.group === g && p.start <= end && start <= p.end)
