@@ -832,6 +832,29 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(found('you can reach me on jsmith at gmail dot com').mask('Reach me on jsmith@gmail.com or on Teams')).toBe('Reach me on ••••••@•••••.••• or on Teams')
   })
 
+  it('an email whose domain the transcript writes as one word ("john at gmail.com") is found when its name follows a word that says an address comes, and its typed copies are masked; a site named so in a sentence, one label, a word holding other characters or a last label that is no top-level domain is none (found by the final check: the email rule needed "dot" said as a word, so "My email is jsmith at gmail.com" gave no hit, its words heard and its typed copies readable)', () => {
+    const addressOf = (typed: string): string => typed.replace(/[^\s:]+@[^\s]+/, (a) => a.replace(/[\p{L}\p{N}]/gu, '•'))
+    for (const [words, hit, typed] of [
+      ['You can email me at john at gmail.com.', 'email: john at gmail.com.', 'Contact: john@gmail.com'],
+      ['My email is jsmith at gmail.com, so write that down.', 'email: jsmith at gmail.com,', 'jsmith@gmail.com'],
+      ["It's rahul.verma at gmail.com.", 'email: rahul.verma at gmail.com.', 'rahul.verma@gmail.com'],
+      ['Send it to jane.doe at example.com please.', 'email: jane.doe at example.com', 'jane.doe@example.com'],
+      ['Reach me at john dot smith at gmail.com', 'email: john dot smith at gmail.com', 'john.smith@gmail.com'],
+      ['My email is jsmith at Gmail.com.', 'email: jsmith at Gmail.com.', 'jsmith@gmail.com'],
+      ['write to support at mail.example.co.uk today', 'email: support at mail.example.co.uk', 'support@mail.example.co.uk']
+    ]) {
+      expect(kinds(words), words).toEqual([hit])
+      expect(found(words).mask(typed), words).toBe(addressOf(typed))
+    }
+    // A site named in a sentence: the name the hit would take follows no word that says an address comes.
+    expect(kinds('GPLv3 counts as Corresponding Source. The notice today points only at ffmpeg.org')).toEqual([])
+    expect(kinds('Use the app-specific password generated at appleid.apple.com.')).toEqual([])
+    // One label is no domain, nor a word holding other characters, nor one whose last label is no top-level domain.
+    expect(kinds('He waved and she smiled at me.')).toEqual([])
+    expect(kinds('and sign in at https://accounts.google.com to continue')).toEqual([])
+    expect(kinds('and look at main.py to continue')).toEqual([])
+  })
+
   it('English digits a Hindi transcript writes in Devanagari are digits, as those written in Bangla script are: a phone, a PIN or an OTP said so is found and its typed copies are masked; one such word alone is no number, and एट still says "at" in an address (found by check round 3 after the rebuild: "मेरा पिन फोर एट टू नाइन है" gave no hit)', () => {
     for (const [words, want, typed] of [
       ['मेरा नंबर नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो है', 'phone: नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो', ['Call 9876543210', 'Call +91 98765 43210', 'कॉल ९८७६५४३२१०']],

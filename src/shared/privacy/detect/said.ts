@@ -20,7 +20,7 @@ import { detectFrame } from './detect'
 import { saidNames, type NameMatcher, NO_NAMES } from './names'
 import { validPhone } from './phones'
 import { digitRuns, edgesOf, MAX_RULE_DIGITS, saidWord, SENTENCE_STOP, variantsOf, wordsInTime, type DigitRun } from './saidDigits'
-import { BD_MOBILE, SAID_ADDRESS_SEPARATORS, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_CVV, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
+import { BD_MOBILE, SAID_ADDRESS_SEPARATORS, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_AT, SAID_BEFORE_VALUE, SAID_CODE_PHRASE, SAID_CVV, SAID_DOMAIN, SAID_DOT, SAID_FILLERS, SAID_IS, SAID_LABELS, SAID_NUMBER, SAID_TLDS, SENTENCE_END, WORD_EDGES, YEAR } from './tables'
 
 export { digitRuns, saidWord, type DigitRun }
 
@@ -288,7 +288,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     numbersSaid = numbers()
   }
   found.push(...numbersSaid.hits)
-  // Emails said aloud: <a name of 1-4 name words> at | at the rate <domain word> dot <tld word> [dot <tld word>].
+  // Emails said aloud: <a name of 1-4 name words> at | at the rate <domain word> dot <tld word> [dot <tld word>], or the
+  // domain written as one word, its last label a top-level domain ("john at gmail.com", as Whisper often writes it).
   const bare = words.map((w) => saidWord(w.text))
   for (let i = 0; i < bare.length; i++) {
     let atLen = 0
@@ -303,7 +304,8 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
       dots++
       j += 2
     }
-    if (!dots) continue
+    const oneWord = !dots && SAID_DOMAIN.test(bare[j - 1]) && SAID_TLDS.has(bare[j - 1].slice(bare[j - 1].lastIndexOf('.') + 1))
+    if (!dots && !oneWord) continue
     // The name: up to 4 name words before `at`, said without a pause (an address is said in one go), and the separator
     // words said between them in any script ("dot", "underscore", "dash", ড্যাশ, guión), which are no name words.
     let first = i - 1
@@ -316,6 +318,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
       first--
       if (!separator) named++
     }
+    // A domain written as one word is how a site is named too ("The notice today points only at ffmpeg.org"): with one,
+    // the name follows a word that says an address comes ("my email is", "write to", "it's": a stop word).
+    if (oneWord && !SAID_ADDRESS_STOP.test(bare[first - 1] ?? '')) continue
     found.push(hitOf(words, 'email', 0.9, first, j - 1, wordsKey(words, first, j - 1)))
   }
   // An address, key or token written as one word (Whisper writes `jsmith@gmail.com` as one token): the screen's rules, on

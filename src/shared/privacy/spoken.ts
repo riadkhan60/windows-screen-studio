@@ -80,7 +80,8 @@ function saidAddresses(words: readonly string[]): string[] {
   // "at the rate"
   const skip = ws[at + 1]?.toLowerCase() === 'the' && ws[at + 2]?.toLowerCase() === 'rate' ? 3 : 1
   const domain = ws.slice(at + skip)
-  if (!domain.length || !domain.some((w) => SAID_DOT.has(w.toLowerCase()))) return []
+  // Its domain said with "dot", or written as one word ("john at gmail.com").
+  if (!domain.length || !domain.some((w) => SAID_DOT.has(w.toLowerCase()) || w.includes('.'))) return []
   const host = domain.map(writtenInAddress).join('')
   const dot = host.indexOf('.')
   if (dot <= 0 || host.endsWith('.')) return []
