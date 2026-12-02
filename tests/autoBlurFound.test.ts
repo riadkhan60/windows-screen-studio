@@ -9,7 +9,7 @@ import { findNotices } from '../src/shared/privacy/notices'
 import type { Box } from '../src/shared/privacy/protocol'
 import type { Cover, FindRecord, Project, RejectedPlace } from '../src/shared/types'
 import { base, coverOf, inside, key, rng, seededCovers } from './autoBlurFixtures'
-import { HD, lookOf } from './autoBlurScanFixtures'
+import { HD, lookOf, move } from './autoBlurScanFixtures'
 
 /*
  * Notifications, found covers and Find again (docs/design/auto-blur.md §5.10, §6.1, §6.13; §17.1 tests
@@ -263,6 +263,50 @@ describe('auto-blur P4: notices and found covers', () => {
     expect(union.map((x) => x.box)).toEqual([[W - 384, 0, 384, 160]])
   })
 
+  it("A toast on screen while the page under it scrolls is a notice: a move counts against a notice only when its region lies half or more inside the notice's box, as its changed tiles do; a box in the corner whose own content moves is none (found by a check: the helper reports a scroll's move with the scrolled region's box, around and under the toast, and any move overlapping a notice was taken for its own, so the toast was never found)", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const PAGE: Box = [0, 0, 1920, 1032]
+    /** Look data at 60 fps: the toasts' changes, and `region` changing and moving up 60 px during `spans` (its move in the look data, as the helper reports one). */
+    const scrolled = (toasts: Toast[], seconds: number, spans: [number, number][], region: Box) =>
+      lookOf(HD, 60, seconds, (_i, t) => {
+        const changed: Box[] = []
+        for (const at of toasts) {
+          const now = at(t)
+          const before = at(t - 2 / 60)
+          if (now && before && now.every((v, k) => Math.abs(v - before[k]) < 0.5)) continue
+          if (now) changed.push(now)
+          if (before) changed.push(before)
+        }
+        const on = spans.some(([a, b]) => t >= a && t < b)
+        return { changed: on ? [...changed, region] : changed, moves: on ? [move(region, 0, -60)] : [] }
+      })
+    // A toast sliding in at 10 s and out at 15 s, or appearing and vanishing at once; the page above the taskbar scrolls
+    // 11.5-12.1 s, its move's box the whole page.
+    const atOnce: Toast = (t) => (t >= 10 - 1e-6 && t < 15 - 1e-6 ? [TOAST_X, TOAST_LOW, TOAST_W, TOAST_H] : null)
+    for (const [name, toast] of [['sliding', winToast(10, 15, TOAST_LOW)], ['animations off', atOnce]] as const) {
+      const found = findNotices(scrolled([toast], 30, [[11.5, 12.1]], PAGE), at60)
+      expect(uncoveredToasts(found, [toast], 30), name).toEqual([])
+      expect(found.map((n) => n.box), name).toEqual([[1536, 896, 384, 128]])
+    }
+    // A pushed by B at 12 s, the page scrolling 10.8-11.1 s before the push: A is a notice, and the stack is found from it.
+    const pushed = [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW)]
+    expect(uncoveredToasts(findNotices(scrolled(pushed, 30, [[10.8, 11.1]], PAGE), at60), pushed, 30)).toEqual([])
+    // A web chat widget's message list docked at the bottom right (370x300), scrolling behind the see-through toast
+    // 11.5-12.1 s: its region lies about 40% inside the toast's box, so neither its changed tiles nor its move are the toast's.
+    const lone = [winToast(10, 15, TOAST_LOW)]
+    expect(uncoveredToasts(findNotices(scrolled(lone, 30, [[11.5, 12.1]], [1540, 732, 370, 300]), at60), lone, 30)).toEqual([])
+    // No toast: a pop-up opens at once in the corner at 20 s and closes at once at 26 s, the recording going on 34 s more (so
+    // its closing is no box appearing that lasts to the end). At 23 s its list scrolls by a line: two lines of text change
+    // (under a tenth of its box's tiles) and the helper finds their region's content moved, the region lying 62% inside the
+    // pop-up's box. Its own content moved: it is no notice. Without that move it is one.
+    const popup: Box = [1548, 720, 360, 300]
+    const lines: Box[] = [[1488, 800, 128, 32], [1488, 864, 128, 32]]
+    const scrolledOnce = (moves: boolean) =>
+      lookOf(HD, 60, 60, (_i, t) => (Math.abs(t - 20) < 0.01 || Math.abs(t - 26) < 0.01 ? { changed: [popup] } : Math.abs(t - 23) < 0.01 ? { changed: lines, moves: moves ? [move([1488, 800, 128, 192], 0, -32)] : [] } : {}))
+    expect(findNotices(scrolledOnce(true), at60)).toEqual([])
+    expect(findNotices(scrolledOnce(false), at60).map((n) => [n.start, n.end])).toEqual([[expect.closeTo(20 - 1 / 60, 3), expect.closeTo(26 + 1 / 30, 3)]])
+  })
+
   it('A toast pushed up a slot by the next one, as Windows stacks them, is covered at its new slot and the new one in the old slot, each in every source frame, until the last of them goes; the toasts going are no new notices (found by review: the push was taken for the first toast going, its regions never tried as an appearance, and each going became a cover to the end)', () => {
     // Windows' toasts at 1080p60: 364×104, 12 px from the right edge, the bottom slot 12 px above a 48 px
     // taskbar, the slot above 8 px higher; each slides in from the right over 0.3 s and out the same way.
@@ -385,7 +429,7 @@ describe('auto-blur P4: notices and found covers', () => {
     }
   })
 
-  it('The last toast of a pushed stack going together with a change of the screen behind it (clicked, so its app opens; or sliding out while the page scrolls, at every phase of the scroll) stays covered until it has gone, and the stack ends there (found by a check: the going was one region with the page, never a change of the stack, so the stack ended at its change before, and the toast went uncovered for up to 11 s)', () => {
+  it('The last toast of a pushed stack going together with a change of the screen behind it (clicked, so its app opens; or sliding out while the page scrolls, at every phase of the scroll) stays covered until it has gone, and, as it may as well have stayed through that change, as long as a held toast, never to the recording\'s end (found by a check: the going was one region with the page, never a change of the stack, so the stack ended at its change before, and the toast went uncovered for up to 11 s)', () => {
     const at60 = { capture: { ...screen.capture, fps: 60 } }
     const PAGE: Box = [0, 0, 1920, 1032]
     const pushed = (): Toast[] => [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW)]
@@ -411,8 +455,17 @@ describe('auto-blur P4: notices and found covers', () => {
     for (const [name, toasts, page] of cases) {
       const found = findNotices(toastLook(toasts, 60, page), at60)
       expect(uncoveredToasts(found, toasts, 60), name).toEqual([])
-      // The stack ends with the last change over its toasts (at most a 2 s scroll after the last one went), never at the recording's end.
-      expect(Math.max(...found.map((n) => n.end)), name).toBeLessThan(lastToastFrame(toasts, 60) + 2.1)
+      // The stack ends with the last toast's going where it is seen, at most a 2 s scroll after the last one went. Where that
+      // going is one region with the page (B clicked as its app opens, or sliding out wholly in a scroll), it looks the same
+      // as the page changing under B as it stays (the toasts are see-through): B is then covered as a held toast is, 30 s
+      // from the last frame of the change that brought it (its slide-in, ending at 12.3 s), or of a later one that could
+      // have (the first frame of its slide-out, seen across its slot right before the page). Never longer: never more than
+      // 30 s past its last frame, so never to the recording's end (the owner's decision of 2 Dec 2026, privacy first for
+      // K11; before it, every case ended within 2.1 s of the last toast frame).
+      const end = Math.max(...found.map((n) => n.end))
+      const last = lastToastFrame(toasts, 60)
+      if (/clicked/.test(name) || end >= last + 2.1) expect(end, name).toBeGreaterThanOrEqual(12.3 + 30 - 1e-6)
+      expect(end, name).toBeLessThan(last + 30)
     }
   }, 60_000)
 
@@ -495,12 +548,15 @@ describe('auto-blur P4: notices and found covers', () => {
     }
   })
 
-  it('A pushed stack follows its toasts however they differ or hide: taller ones end it when they go; a going the page hides but for its last strip ends it; two goings in one run cut by the page are each covered to their end; a toast arriving unseen with the page and pushed later keeps it; a toast sliding into the empty corner as it ends, with the page changing, is taken in; two toasts that slid in together before the push are both covered', () => {
+  it('A pushed stack follows its toasts however they differ or hide: taller ones end it when they go; a going the page hides but for its last strip ends it; two goings in one run cut by the page are each covered to their end; a toast arriving unseen with the page and pushed later keeps it; a toast sliding into the empty corner as it ends, with the page changing, is taken in; two toasts that slid in together before the push are both covered; a last toast whose going the page hides wholly is covered as long as a held toast', () => {
     const g = HD_GEO
     const PAGE: Box = [0, 0, 1920, 1032]
     const page = (spans: [number, number][]) => (t: number): Box[] => (spans.some(([a, b]) => t >= a && t < b) ? [PAGE] : [])
-    // Each case: every toast frame covered, and the stack ending within 0.6 s of the last toast frame unless `over` allows more.
-    const cases: [string, ToastSpec[] | Toast[], ((t: number) => Box[])?, number?][] = [
+    // Each case: every toast frame covered, and the stack ending within 0.6 s of the last toast frame unless `over` allows more;
+    // or, where `came` is given, the last toast's going hiding wholly in a change with the page, 30 s after the last frame of
+    // the change that brought it: that toast may as well have stayed through the change, so it is covered as long as a held
+    // toast (the owner's decision of 2 Dec 2026, privacy first for K11; before it, these stacks ended within 0.6 s of it).
+    const cases: [string, ToastSpec[] | Toast[], ((t: number) => Box[])?, number?, number?][] = [
       // Windows' toasts differ in height: a 200 px B pushes A up by its height and 8 px.
       ['A 104 px, B 200 px', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.LOW - 208]] }, { from: 12, to: 18, y0: g.low(200), h: 200 }]],
       ['A 160 px, B 104 px, C 160 px', [{ from: 10, to: 17, y0: g.low(160), h: 160, moves: [[12, g.low(160) - 112], [14, g.low(160) - 280]] }, { from: 12, to: 18, y0: g.LOW, moves: [[14, g.LOW - 168]] }, { from: 14, to: 19, y0: g.low(160), h: 160 }]],
@@ -514,22 +570,22 @@ describe('auto-blur P4: notices and found covers', () => {
       // B goes at 16 s; D slides into the empty corner at 16.32 s while the page changes 16.34-16.58 s.
       ['a toast sliding into the empty corner as the stack ends, the page changing', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 16, y0: g.LOW }, { from: 16.32, to: 24, y0: g.LOW }], page([[16.34, 16.58]])],
       // A at 10 s and B at 10.2 s, pushing A up as it slides in (one appearance); C pushes both at 12 s; C's going hides in the page.
-      ['two toasts sliding in together before the push', [{ from: 10, to: 16, y0: g.LOW, moves: [[10.2, g.HIGH], [12, g.TOP3]] }, { from: 10.2, to: 18, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 20, y0: g.LOW }], page([[19.9, 20.4]])],
+      ['two toasts sliding in together before the push', [{ from: 10, to: 16, y0: g.LOW, moves: [[10.2, g.HIGH], [12, g.TOP3]] }, { from: 10.2, to: 18, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 20, y0: g.LOW }], page([[19.9, 20.4]]), 0.6, 12.3],
       // Each of these hides the evidence a later run would give (a toast's going in a change with the page), so the count alone must hold.
       // B goes first at 17.98 s, A at 18.25 s, in one run the page ends at 18.4 s: each going is covered to its own end.
       ['two goings in one run, the page changing as the second still slides out', [{ from: 10, to: 18.25, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 17.98, y0: g.LOW }], page([[18.4, 19.32]])],
       // A's going starts as its own, the page hides its middle, its end shows again: one going; B's going hides in the page.
-      ["the rest of A's going after the page is no second going", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }], page([[16.1, 16.2], [17.9, 18.5]])],
+      ["the rest of A's going after the page is no second going", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }], page([[16.1, 16.2], [17.9, 18.5]]), 0.6, 12.3],
       // C arrives at 20 s while the page changes to 20.3 s: only the last frame of its slide-in shows, a frame across the column.
-      ['the end of a slide-in after the page, its going hidden', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 24, y0: g.LOW, moves: [[20, g.HIGH]] }, { from: 20, to: 26, y0: g.LOW }], page([[19.9, 20.3], [25.9, 26.5]])],
+      ['the end of a slide-in after the page, its going hidden', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 24, y0: g.LOW, moves: [[20, g.HIGH]] }, { from: 20, to: 26, y0: g.LOW }], page([[19.9, 20.3], [25.9, 26.5]]), 0.6, 20.3],
       // The page changes to 20.15 s: the rest of the push shows, B moving up, C's slide-in behind it.
-      ['the rest of a push after the page, its going hidden', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 24, y0: g.LOW, moves: [[20, g.HIGH]] }, { from: 20, to: 26, y0: g.LOW }], page([[19.9, 20.15], [25.9, 26.5]])],
+      ['the rest of a push after the page, its going hidden', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 24, y0: g.LOW, moves: [[20, g.HIGH]] }, { from: 20, to: 26, y0: g.LOW }], page([[19.9, 20.15], [25.9, 26.5]]), 0.6, 20.3],
       // C slides into B's slot as B slides out (out and back in), and goes while the page changes.
-      ["a toast sliding into the slot the last one leaves, its going hidden", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }, { from: 18.2, to: 24, y0: g.LOW }], page([[23.9, 24.5]])],
+      ["a toast sliding into the slot the last one leaves, its going hidden", [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 18, y0: g.LOW }, { from: 18.2, to: 24, y0: g.LOW }], page([[23.9, 24.5]]), 0.6, 18.5],
       // B lives 28 s; C arrives unseen with the page at 39 s, 27 s after the stack's last arrival, and goes at 45 s.
       ['a toast arriving unseen with the page long after the last arrival', [{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 40, y0: g.LOW, moves: [[39, g.HIGH]] }, { from: 39, to: 45, y0: g.LOW }], page([[38.9, 39.5]])],
       // Animations off: C pushes A and B up at once into a third slot, and vanishes while the page changes.
-      ['animations off: a push into a third slot, the last toast vanishing with the page', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [14, g.TOP3]], slide: 0, move: 0, vanish: true }, { from: 12, to: 18, y0: g.LOW, moves: [[14, g.HIGH]], slide: 0, move: 0, vanish: true }, { from: 14, to: 20, y0: g.LOW, slide: 0, move: 0, vanish: true }], page([[19.9, 20.3]])],
+      ['animations off: a push into a third slot, the last toast vanishing with the page', [{ from: 10, to: 16, y0: g.LOW, moves: [[12, g.HIGH], [14, g.TOP3]], slide: 0, move: 0, vanish: true }, { from: 12, to: 18, y0: g.LOW, moves: [[14, g.HIGH]], slide: 0, move: 0, vanish: true }, { from: 14, to: 20, y0: g.LOW, slide: 0, move: 0, vanish: true }], page([[19.9, 20.3]]), 0.6, 14],
       // From a randomized comparison. Animations off: B (104 px) pushes A (160 px) up, A vanishes, C pushes B up at once:
       // a change two slots of 104 px high, not higher than A's slot, read as a toast vanishing; B and C vanish later.
       ['animations off: toasts of 160 and 104 px', liftToasts(g, [[7.646, 15.103, 160, true], [12.064, 18.916, 104, true], [15.978, 21.277, 104, true]], true, false), page([[6.728, 7.615]])],
@@ -546,10 +602,11 @@ describe('auto-blur P4: notices and found covers', () => {
       // C, 160 px, slides in under B and pushes it up by its height: its slide-in is cut in two by B moving; a busy page after.
       ['a taller toast sliding in under the one it pushes, a busy page after', [{ from: 10, to: 13, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 16, y0: g.LOW, moves: [[14.7, g.LOW - 168]], vanish: true }, { from: 14.7, to: 19.5, y0: g.low(160), h: 160 }], page(Array.from({ length: 4 }, (_, k) => [21 + 10 * k, 21.2 + 10 * k] as [number, number]))]
     ]
-    for (const [name, specs, extra, over = 0.6] of cases) {
+    for (const [name, specs, extra, over = 0.6, came] of cases) {
       const r = stackRun(g, specs, 60, extra)
       expect(r.bad, name).toEqual([])
-      expect(r.end, name).toBeLessThan(r.last + over)
+      if (came === undefined) expect(r.end, name).toBeLessThan(r.last + over)
+      else expect(r.end, name).toBeCloseTo(came + 30, 1)
     }
   })
 

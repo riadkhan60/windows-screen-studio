@@ -59,8 +59,8 @@ interface TileBox {
  * The notifications of a recording (§6.13): each changed region that appears in one analysed frame
  * from still surroundings (its tiles filling 80% or more of its box), is 12-35% of the frame's width
  * or as wide as a Windows toast at 100-200% display scale (352-840 px) and 5-35% of its height, sits
- * within 3% of the right edge and 15% of the top or bottom, stays still (no moves, under 10% of its
- * tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its
+ * within 3% of the right edge and 15% of the top or bottom, stays still (no move of its own, under 10%
+ * of its tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its
  * whole life from the frame it starts sliding in; the union of a stack is covered while two or more
  * show. Nothing for an imported video or an area or window recording.
  */
@@ -105,7 +105,17 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const wide = (w >= WIDTH[0] || b[2] >= TOAST_PX[0]) && (w <= WIDTH[1] || b[2] <= TOAST_PX[1])
     return wide && h >= HEIGHT[0] && h <= HEIGHT[1] && nearRight && (nearTop || nearBottom)
   }
-  const moved = (i: number, b: Box): boolean => frames[i].moves.some((m) => (m.dx || m.dy) && m.box[0] < b[0] + b[2] && b[0] < m.box[0] + m.box[2] && m.box[1] < b[1] + b[3] && b[1] < m.box[1] + m.box[3])
+  /**
+   * Whether a region of its own moved at frame `i`: a move lying half or more inside the box `b`, as `ownCount` takes its
+   * changed tiles. A move's box is its whole region's, so the page scrolling around and under a toast is no move of the toast.
+   */
+  const moved = (i: number, b: Box): boolean =>
+    frames[i].moves.some((m) => {
+      if (!(m.dx || m.dy)) return false
+      const ox = Math.max(0, Math.min(m.box[0] + m.box[2], b[0] + b[2]) - Math.max(m.box[0], b[0]))
+      const oy = Math.max(0, Math.min(m.box[1] + m.box[3], b[1] + b[3]) - Math.max(m.box[1], b[1]))
+      return 2 * ox * oy >= m.box[2] * m.box[3]
+    })
 
   /**
    * Where a cover of a change seen at analysed frame `i` starts: the first source frame it can show in (the one after the
@@ -198,9 +208,9 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
    * cover. A row is held from the push or when a toast is seen coming into it, and emptied only when its toast is seen
    * going; any other change across a held row puts it in doubt. A change with the page across an empty row may have
    * brought a toast unseen: when the row is later seen holding or losing a toast nobody saw come, its cover starts at the
-   * first such change within LIFE[1] before. A held row is covered until it is emptied, at most LIFE[1] from the last
-   * frame of the change that brought its toast; a row in doubt until it is emptied or, after that, to its last change
-   * that could have been its going. The stack is covered while a row is held or in doubt, over every row that was; it is
+   * first such change within LIFE[1] before. A row held or in doubt is covered until it is emptied, at most LIFE[1] from
+   * the last frame of the change that brought its toast (a toast in doubt may as well have stayed through the change that
+   * put it in doubt). The stack is covered while a row is held or in doubt, over every row that was; it is
    * followed while one is, while a change with the page may still have brought a toast, and until LIFE[1] after the last
    * change that could have brought one; a row held or in doubt at the recording's end is covered to it. Returns the spans
    * in which some row may hold a toast, each covered over the stack's box, and the regions of its own changes in them.
@@ -297,13 +307,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     /**
      * Each row's toast: none, held (seen coming or moving there, and nothing since that could have taken it unseen) or in
      * doubt (it may have gone in a change the look data cannot read). For a held row or one in doubt: since when a toast
-     * may be there (`from`), when the last one may have come (`came`, the cap's clock) and, in doubt, when the last change
-     * that could be its going ends (`until`).
+     * may be there (`from`) and when the last one may have come (`came`, the cap's clock).
      */
     const state = new Uint8Array(rows)
     const from = new Float64Array(rows)
     const came = new Float64Array(rows)
-    const until = new Float64Array(rows)
     /** Each row's changes with the page that may have brought a toast unseen (their first source times), and the last frame of them. */
     const pages: number[][] = Array.from({ length: rows }, () => [])
     const lastPage = new Int32Array(rows).fill(-2)
@@ -335,7 +343,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const tallGone = new Uint8Array(rows)
     /**
      * For a toast held since it appeared at once in rows a going emptied within LIFE[1] before (animations off), where it
-     * appeared: its cover reaches back to that going until it is seen vanishing itself.
+     * appeared: its cover reaches back to that going, and where it is seen vanishing, outside the slot toasts come to, its
+     * cover starts there.
      */
     const appeared = new Float64Array(rows).fill(NaN)
     /**
@@ -392,11 +401,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (!here(r)) {
         from[r] = newcomer !== null ? (cameUnseen(r, frames[newcomer].t) ?? shown(newcomer)) : (cameUnseen(r, t) ?? t)
         came[r] = newcomer !== null ? frames[newcomer].t : t
-        until[r] = t
-      } else {
-        if (newcomer !== null) came[r] = frames[newcomer].t
-        if (t > until[r]) until[r] = t
-      }
+      } else if (newcomer !== null) came[r] = frames[newcomer].t
       state[r] = DOUBT
       pages[r] = []
     }
@@ -604,10 +609,19 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         // Held rows: a toast vanishing (a slot high), or two slots at once (a close-up with animations off, or a taller
         // toast vanishing: in doubt).
         if (hi - lo + 1 <= slot + 1) {
-          // A toast read as appearing into rows a going emptied, seen vanishing, is taken to have appeared there: its cover
-          // starts where it appeared. A newer toast appearing at once where a replaced one went looks the same (§6.13).
-          for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) from[r] = appeared[r]
-          goes(lo, hi, () => at(k))
+          // A toast vanishing. In the slot toasts come to, one read as appearing into rows a going emptied may as well have
+          // been the newer toast of one replaced in its slot at once going, and its vanishing a newer toast appearing at once
+          // (§6.13): in doubt both ways, its cover kept back to that going. Elsewhere no toast appears at once: it is taken to
+          // have appeared where it was read appearing, and its cover starts there.
+          let replaced = false
+          for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) replaced = true
+          if (replaced && (upward ? hi >= box.r1 - 1 : lo <= box.r0 + 1)) {
+            for (let r = lo; r <= hi; r++) doubt(r, at(k), k)
+            lastCame = Math.max(lastCame, k)
+          } else {
+            for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) from[r] = appeared[r]
+            goes(lo, hi, () => at(k))
+          }
         } else for (let r = lo; r <= hi; r++) doubt(r, at(k), null)
       } else if (!unsure && held && (upward ? noneAt / none > heldAt / held : noneAt / none < heldAt / held)) {
         // Held rows and empty ones where new toasts come: a toast dropping into the slot one closed below it left
@@ -620,7 +634,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         // Into empty rows, or held and empty ones beyond them: a toast appearing (and the toasts there moving up a slot:
         // a push with animations off). In rows a going emptied within LIFE[1] before, it may be a toast going instead, one
         // that stayed after that going (replaced or redrawn in its slot at once, read as vanishing): covered back to that
-        // going until it is seen vanishing itself.
+        // going.
         for (let r = lo; r <= hi; r++) {
           const g = state[r] === EMPTY && goneAt[r] >= at(k) - LIFE[1] && goneAt[r] < at(k) ? goneAt[r] : null
           hold(r, shown(k), false, frames[k].t, g)
@@ -654,15 +668,13 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     }
     for (let k = push; k < n; k++) {
       const now = frames[k].t
-      // Caps: a held toast shows LIFE[1] after it came at most; one in doubt went at the last change that could be its going.
+      // Caps: a toast held or in doubt shows LIFE[1] after it came at most (one in doubt may as well have stayed through the
+      // change that put it in doubt: a toast clicked open with the page and one staying through it look the same).
       let held = false
       let pending = false
       for (let r = 0; r < rows; r++) {
-        if (state[r] === HELD && came[r] + LIFE[1] <= now) {
+        if (here(r) && came[r] + LIFE[1] <= now) {
           span(from[r], came[r] + LIFE[1], r)
-          state[r] = EMPTY
-        } else if (state[r] === DOUBT && came[r] + LIFE[1] <= now) {
-          span(from[r], until[r], r)
           state[r] = EMPTY
         }
         while (pages[r].length && pages[r][0] + LIFE[1] <= now) pages[r].shift()
@@ -708,10 +720,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (waiting.length && (withPage.length > 0 || !recur)) flush()
       for (const r of withPage) {
         // A change with the page across a row: a toast there may have gone, one may have come.
-        if (state[r] === HELD) {
-          state[r] = DOUBT
-          until[r] = at(k)
-        } else if (state[r] === DOUBT) until[r] = Math.max(until[r], at(k))
+        if (state[r] === HELD) state[r] = DOUBT
         if (lastPage[r] !== k - 1 && now <= frames[lastCame].t + LIFE[1]) pages[r].push(shown(k))
         lastPage[r] = k
       }
