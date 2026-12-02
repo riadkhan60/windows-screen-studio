@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { maskedSegments } from '../src/shared/captions/cleanup'
+import { privateKindOf } from '../src/shared/privacy/coverData'
 import { compileNames, NO_NAMES } from '../src/shared/privacy/detect/names'
 import { detectSaid, digitRuns, saidBleeps, transcriptWords } from '../src/shared/privacy/detect/said'
 import { runForms, runReadingsOf, runsNear, sayingsOf, timedWords, variantsOf, wordsInTime } from '../src/shared/privacy/detect/saidDigits'
@@ -853,6 +854,54 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(kinds('He waved and she smiled at me.')).toEqual([])
     expect(kinds('and sign in at https://accounts.google.com to continue')).toEqual([])
     expect(kinds('and look at main.py to continue')).toEqual([])
+  })
+
+  it('a number or a listed name said as an address\'s name keeps its own hit beside the email\'s, and so does an address said inside a password: the words cannot tell the two readings apart, so both are bleeped and each gives its own forms (found by the regression check after the final round: the email hit over "4917 6123 4567 8904 at amazon.com" dropped the card hit inside it, and an email gives only address forms, so "Card 4917 6123 4567 8904" typed stayed readable)', () => {
+    const addressOf = (typed: string): string => typed.replace(/[^\s:]+@[^\s]+/, (a) => a.replace(/[\p{L}\p{N}]/gu, '•'))
+    for (const [words, hits, typed] of [
+      ['and my card number is 4917 6123 4567 8904 at amazon.com', ['email: 4917 6123 4567 8904 at amazon.com', 'card: 4917 6123 4567 8904'], ['Card 4917 6123 4567 8904', 'Billing 4917-6123-4567-8904']],
+      ['My PIN is four eight two nine at mybank.com', ['email: four eight two nine at mybank.com', 'code: four eight two nine'], ['PIN 4829', 'Code 48 29']],
+      // The address's name takes up to 4 words before "at" that are no stop word.
+      ['Open the browser and enter the code 482913 at login.live.com to sign in.', ['email: enter the code 482913 at login.live.com', 'code: 482913'], ['Code 482913', 'Code 482 913']],
+      // The domain said with "dot", as the transcript writes it when the speaker spells it out.
+      ['the code is 482913 at example dot com', ['email: 482913 at example dot com', 'code: 482913'], ['Code 482913']]
+    ] as const) {
+      expect(kinds(words), words).toEqual(hits)
+      const { mask } = found(words)
+      for (const t of typed) expect(mask(t), `${words} | ${t}`).toBe(hidden(t))
+    }
+    // The address the email reading gives is masked as before.
+    expect(found('and my card number is 4917 6123 4567 8904 at amazon.com').mask('4917612345678904@amazon.com')).toBe(addressOf('4917612345678904@amazon.com'))
+    // A listed name said as an address's name: its own words typed alone are masked, and so is the address.
+    for (const [words, name, want, typed] of [
+      ['My email is john smith at gmail.com so write it down', 'John Smith', ['email: john smith at gmail.com', 'name: john smith'], { 'Contact: John Smith': 'Contact: •••• •••••', 'johnsmith@gmail.com': '•••••••••@•••••.•••' }],
+      ['and Riad Hasan at github.com wrote this', 'Riad Hasan', ['email: Riad Hasan at github.com', 'name: Riad Hasan'], { 'Riad Hasan': '•••• •••••', 'riadhasan@github.com': '•••••••••@••••••.•••' }]
+    ] as const) {
+      const transcript = speechTranscript(words)
+      const flat = transcriptWords(transcript)
+      const hits = detectSaid(transcript, { kinds: SAID_KINDS, regions: ['US'], names: compileNames([name], []) })
+      expect(hits.map((h) => `${h.kind}: ${flat.slice(h.words[0], h.words[1] + 1).map((w) => w.text).join(' ')}`), words).toEqual(want)
+      const forms = spokenForms({ ...base('said-readings', 120), transcript: { ...transcript, language: 'en' }, bleeps: saidBleeps(hits, [], sequence(3)).bleeps })
+      for (const [t, out] of Object.entries(typed)) expect(maskPrivate(t, forms), `${words} | ${t}`).toBe(out)
+    }
+    // An address said inside a password keeps its own hit: the password's forms are its words as said, the address's
+    // the address as written.
+    expect(kinds('my password is jsmith at gmail.com and then I log in')).toEqual(['password: jsmith at gmail.com and then I', 'email: jsmith at gmail.com'])
+    expect(found('my password is jsmith at gmail.com and then I log in').mask('Mail jsmith@gmail.com')).toBe('Mail ••••••@•••••.•••')
+    // So does an address written as one word inside another said aloud: each email's forms are its own whole address.
+    expect(kinds('write to jsmith@gmail.com at example dot com')).toEqual(['email: jsmith@gmail.com at example dot com', 'email: jsmith@gmail.com'])
+    expect(found('write to jsmith@gmail.com at example dot com').mask('Mail jsmith@gmail.com')).toBe('Mail ••••••@•••••.•••')
+  })
+
+  it('an email said aloud is grouped apart from a password said in the same words, so each keeps its own private bleep and its own forms (found by the regression check after the final round: the two hits shared one group, so their bleeps merged into the email\'s, and "hunter4829" typed stayed readable)', () => {
+    const words = 'my password is hunter 4829 at github.com'
+    expect(kinds(words)).toEqual(['email: hunter 4829 at github.com', 'password: hunter 4829 at github.com'])
+    const { project, mask } = found(words)
+    expect(project.bleeps!.map((b) => privateKindOf(b)).sort()).toEqual(['email', 'password'])
+    expect(mask('hunter4829')).toBe('hunter••••')
+    expect(mask('Wifi 4829')).toBe('Wifi ••••')
+    expect(mask('Password: hunter 4829')).toBe('Password: hunter ••••')
+    expect(mask('hunter4829@github.com')).toBe('••••••••••@••••••.•••')
   })
 
   it('English digits a Hindi transcript writes in Devanagari are digits, as those written in Bangla script are: a phone, a PIN or an OTP said so is found and its typed copies are masked; one such word alone is no number, and एट still says "at" in an address (found by check round 3 after the rebuild: "मेरा पिन फोर एट टू नाइन है" gave no hit)', () => {

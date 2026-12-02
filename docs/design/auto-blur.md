@@ -3385,6 +3385,23 @@ just made (decision 11).
   | email | `<a name> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`, a top-level domain of the table (com, net, org, io, co, edu, gov, bd, uk, in, es, ai, dev, me, info, and কম, নেট, অর্গ: an address at another, "anna at acme dot de", "jsmith at rogers dot ca", gives no hit, and "jsmith at bigpond dot com dot au" one that leaves "dot au" heard, a stated limit, final check after the rebuild: 3 vectors, 12 words heard, 3 typed copies, the same at `1907446`); or the domain written as one word, labels of letters, digits and dashes joined by dots and the last a top-level domain of the table (`gmail.com`, `mail.example.co.uk`: Whisper often writes "john at gmail.com"; final check: the rule needed "dot" said as a word, so such an address gave no hit, 6 vectors, 20 words heard and 7 typed copies readable, the same at `1907446`), whose name follows a stop word (below), as a domain written so is how a site is named too ("The notice today points only at ffmpeg.org", "the app-specific password generated at appleid.apple.com": without it Flown's docs read as speech give 10 hits, test 133's limit, and the packages 108 (163 read one file a recording); a name after any other word, "Contact jsmith at gmail.com" at a sentence's start, gives no hit, and "The source code is available at github.com" is a false hit, as "… at github dot com" is); the name is the word right before `at` and up to 3 more name words before it, in Latin letters and none a stop word (is, me, my, email, mail, at, to, write, it's, its, or, and), said with no pause over 1.0 s, and the separator words said between them in any script (dot, ডট, punto, डॉट, underscore, dash, hyphen, ড্যাশ, guion, guión), which are no name words (final check: counted as name words, a name of two dots or with an underscore, "john dot smith dot junior", "mary underscore jones nineteen ninety", left its first word heard, and a separator in no Latin letters ended the name, so "riad ড্যাশ hasan" left "riad ড্যাশ" heard: 3 vectors, the same at `1907446`); and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email, key and link rules and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below) |
   | name | a caption word whose double-metaphone codes equal a listed word's and within edit distance 2 (Latin script); Bangla-script words against Bangla entries by edit distance of their NFC forms |
 
+- **A hit inside a larger one** is dropped, its words bleeped by the larger one, but not when either of the two is an
+  email: an email's forms are whole addresses only (§7.3), so a number, a listed name or a password said as an
+  address's name keeps its own hit and forms beside the email's, and so does an address said inside a password ("my
+  password is jsmith at gmail.com and then I log in") or written as one word inside another (`jsmith@gmail.com at
+  example dot com`). The words cannot tell "my PIN is four eight two nine at mybank.com", "my card number is 4917 6123
+  4567 8904 at amazon.com" or "and Riad Hasan at github.com" (Riad Hasan listed) from an address said, so both readings
+  are bleeped and masked. The regression check after the final round found the email hit dropping the code, card,
+  phone, ID, name or password inside it once a domain written as one word made one there: the words stayed bleeped,
+  but their typed copies stayed readable, and Review listed them as an email, which a user is likely to delete as a
+  false hit (its 136 vectors on the speech corpus, a PIN, a code, an OTP, a card, a phone, an account, member, order
+  or social security number or a password said right before "at" and a site, and two listed names: all 136 leaked, 568
+  typed copies; at `b979e0d`, which found no address with a domain written as one word, only "my email is john smith at
+  gmail.com", its address heard after the name and typed readable, 2 words and 1 typed copy; at `1907446` 20 vectors, 2
+  words heard and 25 typed copies). A domain
+  said with "dot" did so at `b979e0d` and `1907446` too ("the code is 482913 at example dot com" left "Code 482913"
+  readable). The price is two items in Review over the same words, the email and the number, the name or the
+  password; deleting the email as a false hit keeps the other.
 - **Conditions held by tests**: check round 3 after the rebuild found 26 conditions of these rules and
   of the forms (§7.3) that every test passed without: the label context's 12 words and 10 s on either side,
   the pair test of a number word alone beyond a break, the empty word passed over before a value, an ID's 6
@@ -3429,7 +3446,11 @@ just made (decision 11).
 - **Each hit becomes a private bleep** (§4.4) from its first word's start − 0.05 s to its last word's
   end + 0.05 s (0.15 s for estimated times, as `Bleep` widens), `auto: true`, kind and group in
   `word`. Hits of the same said text (the same digit string, or the same folded words) share one
-  group. A hit inside an existing private bleep (Find run again) adds nothing. A hit inside an ordinary
+  group, and hits of one group that overlap make one bleep of the first one's kind; an email said aloud has a group
+  of its own, as a bleep gives the forms of one kind (§7.3), so a password said in the same words ("my password is
+  hunter 4829 at github.com") keeps its own bleep and its digit forms (in one group, the regression check after the
+  final round found, both made the email's bleep and "hunter4829" typed stayed readable, masked at `b979e0d`).
+  A hit inside an existing private bleep (Find run again) adds nothing. A hit inside an ordinary
   bleep the user made before Find (the Bleep tool, a bleep word list) gets its private bleep over it, both
   muting the word: only a private bleep gives a secret its spoken forms (§7.3), its masked translations
   (§7.4) and its masked AI requests (§7.6), and Find lists it (check round 3 after the rebuild: with no
@@ -3519,7 +3540,10 @@ caption and every run were read again (check round 1 after the rebuild):
   does masked with it (`smith.junior@gmail.com` when "john dot smith dot junior at gmail dot com" was said). Spanish
   "guion bajo" (underscore) is no separator word: "juan guion bajo perez" is written `juan-bajoperez`, so
   `juan_perez@gmail.com` typed keeps "juan_" readable (the form from "perez" masks the rest), a stated limit found by
-  check round 3 after the rebuild.
+  check round 3 after the rebuild. An email's forms are these addresses and its phrase only, never a number's digits or a
+  name's words, so a number, a listed name or a password said as its name, or a password it lies in, keeps its own hit
+  and private bleep, and so its own forms (§7.2: "my card number is 4917 6123 4567 8904 at amazon.com" masks "Card 4917
+  6123 4567 8904" and `4917612345678904@amazon.com` alike).
 
 `maskPrivate(text, forms): string` replaces every occurrence of a form in `text` with `•` for each of
 its letters and digits, keeping spaces and punctuation. Word and phrase forms match **on word

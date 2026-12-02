@@ -6,11 +6,11 @@ import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
 import { speechTranscript } from './autoBlurRulesFixtures'
 
 /*
- * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 9,070 vectors): a few vectors of each of its
+ * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 9,206 vectors): a few vectors of each of its
  * families, with the corpus' truth, chosen where the rules get them right and, in every family where 1907446 leaked,
- * vectors it leaked (check-r1, check-r2, check-r3 and final: the cases check rounds 1, 2 and 3 and the final check after
- * the rebuild found, each leaking at the head its round checked, but for a card dictated digit by digit with commas,
- * written to price a bound on card readings that would leave it heard). One letter a caption word: S a word of the
+ * vectors it leaked (check-r1, check-r2, check-r3 and final: the cases check rounds 1, 2 and 3, the final check after
+ * the rebuild and the regression check after it found, each leaking at the head its round checked, but for a card
+ * dictated digit by digit with commas, written to price a bound on card readings that would leave it heard). One letter a caption word: S a word of the
  * secret (bleeped), I a word inside a saying (free), M a neighbouring word the words cannot tell from the secret's
  * (free: the bounded over-cover), N a word that must not be bleeped. Every typed copy is masked (every digit, or for a
  * secret said in words the text it must come out as); every safe text stays as it is, and so do the texts every corpus
@@ -156,6 +156,9 @@ const FAMILIES: Record<string, Vector[]> = {
     {"id": "final/email-domain-word/my-email-is", "said": "My email is jsmith at gmail.com, so write that down.", "labels": "NNNSSSNNNN", "typed": ["jsmith@gmail.com"], "masked": {"jsmith@gmail.com": "••••••@•••••.•••"}},
     {"id": "final/email-forms/reach-me-on", "said": "you can reach me on jsmith at gmail dot com", "labels": "NNNNMSSSSS", "typed": ["Contact: jsmith@gmail.com", "jsmith@gmail.com"], "masked": {"Contact: jsmith@gmail.com": "Contact: ••••••@•••••.•••", "jsmith@gmail.com": "••••••@•••••.•••"}},
     {"id": "final/email-forms/two-dots", "said": "my email is john dot smith dot junior at gmail dot com", "labels": "NNNSSSSSSSSS", "typed": ["john.smith.junior@gmail.com"], "masked": {"john.smith.junior@gmail.com": "••••.•••••.••••••@•••••.•••"}},
+    {"id": "final/number-before-domain/card-is", "said": "and my card number is 4917 6123 4567 8904 at amazon.com", "labels": "NNNNNSSSSMM", "typed": ["Code 4917612345678904", "Code 4917 6123 4567 8904", "Code 4917-6123-4567-8904", "Card 4917 6123 4567 8904", "4917612345678904", "4917-6123-4567-8904"]},
+    {"id": "final/number-before-domain/pin-words-is", "said": "My PIN is four eight two nine at mybank.com", "labels": "NNNSSSSMM", "typed": ["Code 4829", "Code 4 8 2 9", "PIN 4829", "4829"]},
+    {"id": "final/number-before-domain/password-digits", "said": "my password is hunter 4829 at github.com", "labels": "NNNSSMM", "typed": ["Code 4829", "hunter4829", "Password: hunter 4829"], "masked": {"hunter4829": "hunter••••", "Password: hunter 4829": "Password: hunter ••••"}},
   ],
 }
 
