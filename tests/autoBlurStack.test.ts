@@ -275,6 +275,15 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     // Phantom, C appearing at 44 s and going in a page scroll 47-47.6 s: covered to that change.
     const hidden = run([...AB, shown(15, 20), shown(44, 47.2)], 60, (t) => [...redraw(t), ...page([[47, 47.6]])(t)])
     expect(hidden.bad).toEqual([])
+    // The tray's badge lighting under A as it appears (at 10.033 s): A's box takes in a row of the taskbar, so the slot
+    // toasts come to ends a row below the toasts' boxes. A vanishing within a row of that slot's last row is in it: the
+    // twins are covered alike (read in that slot's last row only, the replaced toast's newer one and C went uncovered).
+    const badge = (t: number): Box[] => [...redraw(t), ...(Math.abs(t - 10 - 1 / 30) < 0.01 ? ([[1856, 1036, 40, 16]] as Box[]) : [])]
+    const phantomBadge = run([...AB, shown(15, 20), shown(25, 99)], 50, badge)
+    const lateBadge = run([...AB, shown(20, 25)], 50, badge)
+    expect(phantomBadge.bad).toEqual([])
+    expect(lateBadge.bad).toEqual([])
+    expect(lateBadge.found).toEqual(phantomBadge.found)
   })
 
   it('Animations off: a vanishing read both ways may have brought a toast, so changes with the page up to 30 s after it may bring one unseen too, and the stack is followed that long', () => {
