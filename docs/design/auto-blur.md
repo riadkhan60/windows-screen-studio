@@ -5169,7 +5169,8 @@ number of this list exists exactly once.
 131. Bangla: NFC with য়, ড় and ঢ়; punctuation stripped without vowel signs; the Bangla digit words and
      English digits said in Bangla script.
 132. `saidBleeps`: widening of 0.05 s and 0.15 s for estimated times, kind and group markers, no
-     bleep inside an existing one.
+     bleep inside an existing private one (Find run again), and a private bleep over a hit inside an
+     ordinary bleep the user made before Find (§7.2).
 133. Speech false hits: Flown's docs read as speech give at most 10 hits (this design left out: it quotes
      the spoken vectors, §6.15).
 134. Screen false hits: Flown's English UI catalogue gives 0; `docs` at most 2 per 10,000 lines (this
