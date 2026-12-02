@@ -787,6 +787,74 @@ describe('auto-blur §7.2-7.3: every reading of a number said aloud', () => {
     expect(found('my email is jane dot doe at example dot com okay').mask('Jane will see the doe at the example')).toBe('Jane will see the doe at the example')
   })
 
+  it('an address said aloud is given from each word its name may start at, its number words as said and in digits, and its name holds up to 4 name words with the separator words said between them in any script, which are no name words (found by the final check: after an ordinary word, "reach me on jsmith at gmail dot com", the only form was "onjsmith@gmail.com", a name said with digits was written in words, and a name of two dots, or a Bangla dash, left its first word heard)', () => {
+    const addressOf = (typed: string): string => typed.replace(/[^\s:]+@[^\s]+/, (a) => a.replace(/[\p{L}\p{N}]/gu, '•'))
+    for (const [words, typed] of [
+      // The word the hit takes before the name is no stop word: each word the name may start at gives a form.
+      ['you can reach me on jsmith at gmail dot com', 'Contact: jsmith@gmail.com'],
+      ['contact jsmith at gmail dot com for access', 'Mail jsmith@gmail.com'],
+      ['just use jsmith at gmail dot com', 'Mail jsmith@gmail.com'],
+      ['mi correo es juan arroba gmail punto com', 'Correo: juan@gmail.com'],
+      ['escríbeme a juan punto perez arroba gmail punto com', 'juan.perez@gmail.com'],
+      // Number words in the name, as said and in digits.
+      ['my email is john eighty five at gmail dot com okay', 'Mail john85@gmail.com'],
+      ['my email is john eighty five at gmail dot com okay', 'Mail johneightyfive@gmail.com'],
+      ['write to jsmith double seven at gmail dot com', 'jsmith77@gmail.com'],
+      // Separator words in any script join the name and are written as they are typed; they are no name words.
+      ['my email is john dot smith dot junior at gmail dot com', 'john.smith.junior@gmail.com'],
+      ['email me at mary underscore jones nineteen ninety at yahoo dot com', 'mary_jones1990@yahoo.com'],
+      ['write to jane hyphen doe at example dot com', 'jane-doe@example.com'],
+      ['আমার ইমেইল riad ড্যাশ hasan অ্যাট gmail ডট কম', 'riad-hasan@gmail.com'],
+      ['আমার ইমেইল riad ডট hasan অ্যাট gmail ডট কম', 'riad.hasan@gmail.com'],
+      ['मेरा ईमेल riad डॉट hasan एट gmail डॉट com है', 'riad.hasan@gmail.com'],
+      ['mi email juan guión perez arroba gmail punto com', 'juan-perez@gmail.com'],
+      ['mi email juan guion perez arroba gmail punto com', 'juan-perez@gmail.com'],
+      // A top-level domain said in Bangla script is written in Latin letters, and every word is looked up in lower case.
+      ['আমার ইমেইল riad অ্যাট isp ডট নেট', 'riad@isp.net'],
+      ['আমার ইমেইল riad অ্যাট ngo ডট অর্গ', 'riad@ngo.org'],
+      ['my email is Jane Dot Doe at Example Dot Com', 'jane.doe@example.com']
+    ]) expect(found(words).mask(typed), words).toBe(addressOf(typed))
+    // The name's first word is bleeped with it: separator words, in any script, are no name words.
+    expect(kinds('my email is john dot smith dot junior at gmail dot com')).toEqual(['email: john dot smith dot junior at gmail dot com'])
+    expect(kinds('email me at mary underscore jones nineteen ninety at yahoo dot com')).toEqual(['email: mary underscore jones nineteen ninety at yahoo dot com'])
+    expect(kinds('আমার ইমেইল riad ড্যাশ hasan অ্যাট gmail ডট কম')).toEqual(['email: riad ড্যাশ hasan অ্যাট gmail ডট কম'])
+    expect(kinds('mi email juan guión perez arroba gmail punto com')).toEqual(['email: juan guión perez arroba gmail punto com'])
+    // A name holds 4 name words at most: a fifth is not bleeped. Its words are said with no pause over 1.0 s between them.
+    expect(kinds('the address of our new account at acme dot com')).toEqual(['email: of our new account at acme dot com'])
+    expect(kinds('we met in the office <pause 1.2> jsmith at gmail dot com')).toEqual(['email: jsmith at gmail dot com'])
+    expect(kinds('write to john <pause 0.9> dot smith at gmail dot com')).toEqual(['email: john dot smith at gmail dot com'])
+    // At most 8 forms an address: a form from the first word and from each name word, as said and in digits, never from a separator word.
+    const { project } = found('email me at mary underscore jones nineteen ninety at yahoo dot com')
+    expect(spokenForms(project)!.phrases.filter((p) => p.includes('@')).sort()).toEqual(
+      ['1990@yahoo.com', '90@yahoo.com', 'jones1990@yahoo.com', 'jonesnineteenninety@yahoo.com', 'mary_jones1990@yahoo.com', 'mary_jonesnineteenninety@yahoo.com', 'nineteenninety@yahoo.com', 'ninety@yahoo.com'].sort()
+    )
+    // Every form is a whole address: the words around a typed copy stay.
+    expect(found('you can reach me on jsmith at gmail dot com').mask('Reach me on jsmith@gmail.com or on Teams')).toBe('Reach me on ••••••@•••••.••• or on Teams')
+  })
+
+  it('an email whose domain the transcript writes as one word ("john at gmail.com") is found when its name follows a word that says an address comes, and its typed copies are masked; a site named so in a sentence, one label, a word holding other characters or a last label that is no top-level domain is none (found by the final check: the email rule needed "dot" said as a word, so "My email is jsmith at gmail.com" gave no hit, its words heard and its typed copies readable)', () => {
+    const addressOf = (typed: string): string => typed.replace(/[^\s:]+@[^\s]+/, (a) => a.replace(/[\p{L}\p{N}]/gu, '•'))
+    for (const [words, hit, typed] of [
+      ['You can email me at john at gmail.com.', 'email: john at gmail.com.', 'Contact: john@gmail.com'],
+      ['My email is jsmith at gmail.com, so write that down.', 'email: jsmith at gmail.com,', 'jsmith@gmail.com'],
+      ["It's rahul.verma at gmail.com.", 'email: rahul.verma at gmail.com.', 'rahul.verma@gmail.com'],
+      ['Send it to jane.doe at example.com please.', 'email: jane.doe at example.com', 'jane.doe@example.com'],
+      ['Reach me at john dot smith at gmail.com', 'email: john dot smith at gmail.com', 'john.smith@gmail.com'],
+      ['My email is jsmith at Gmail.com.', 'email: jsmith at Gmail.com.', 'jsmith@gmail.com'],
+      ['write to support at mail.example.co.uk today', 'email: support at mail.example.co.uk', 'support@mail.example.co.uk']
+    ]) {
+      expect(kinds(words), words).toEqual([hit])
+      expect(found(words).mask(typed), words).toBe(addressOf(typed))
+    }
+    // A site named in a sentence: the name the hit would take follows no word that says an address comes.
+    expect(kinds('GPLv3 counts as Corresponding Source. The notice today points only at ffmpeg.org')).toEqual([])
+    expect(kinds('Use the app-specific password generated at appleid.apple.com.')).toEqual([])
+    // One label is no domain, nor a word holding other characters, nor one whose last label is no top-level domain.
+    expect(kinds('He waved and she smiled at me.')).toEqual([])
+    expect(kinds('and sign in at https://accounts.google.com to continue')).toEqual([])
+    expect(kinds('and look at main.py to continue')).toEqual([])
+  })
+
   it('English digits a Hindi transcript writes in Devanagari are digits, as those written in Bangla script are: a phone, a PIN or an OTP said so is found and its typed copies are masked; one such word alone is no number, and एट still says "at" in an address (found by check round 3 after the rebuild: "मेरा पिन फोर एट टू नाइन है" gave no hit)', () => {
     for (const [words, want, typed] of [
       ['मेरा नंबर नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो है', 'phone: नाइन एट सेवन सिक्स फाइव फोर थ्री टू वन ज़ीरो', ['Call 9876543210', 'Call +91 98765 43210', 'कॉल ९८७६५४३२१०']],

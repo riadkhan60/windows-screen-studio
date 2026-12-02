@@ -381,10 +381,11 @@ export function runForms(r: Pick<DigitRun, 'digits' | 'tokens' | 'spans' | 'spel
 }
 
 /**
- * The digit forms (runForms) of `texts` when they are one run from the first word to the last, as digitRuns reads them
- * (fillers inside it skipped, "oh" read as zero inside it, "double" and "triple", the number words of every language
- * the rules read), its digits first; null when they are not (§7.3). `starts`: the indices of the words that start a
- * caption.
+ * The digit forms (runForms of each way it reads, variantsOf) of `texts` when they are one run from the first word to the
+ * last, as digitRuns reads them (fillers inside it skipped, "oh" read as zero inside it, "double" and "triple", the
+ * number words of every language the rules read), its digits first; null when they are not. `starts`: the indices of
+ * the words that start a caption. Only tests read it: the spoken forms (§7.3) read the runs around a saying's own words
+ * (runsNear) with runForms.
  */
 export function runReadingsOf(texts: readonly string[], starts: ReadonlySet<number> = new Set()): string[] | null {
   if (!texts.length) return null

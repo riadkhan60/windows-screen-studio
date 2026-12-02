@@ -555,10 +555,21 @@ export const BD_MOBILE = /^(?:01[3-9]\d{8}|8801[3-9]\d{8})$/
 export const SAID_AT: ReadonlySet<string> = new Set(['at', 'অ্যাট', 'এট', 'arroba', 'एट'].map((w) => w.normalize('NFC')))
 export const SAID_DOT: ReadonlySet<string> = new Set(['dot', 'ডট', 'punto', 'डॉट'].map((w) => w.normalize('NFC')))
 export const SAID_TLDS: ReadonlySet<string> = new Set(['com', 'net', 'org', 'io', 'co', 'edu', 'gov', 'bd', 'uk', 'in', 'es', 'ai', 'dev', 'me', 'info', 'কম', 'নেট', 'অর্গ'].map((w) => w.normalize('NFC')))
+/**
+ * The words said between the parts of an address and how each is written: "dot" (ডট, punto, डॉट) ".", "underscore" "_",
+ * "dash" or "hyphen" (ড্যাশ, guion, guión) "-". In a name they join its words in any script, and are no name words.
+ */
+export const SAID_ADDRESS_SEPARATORS: ReadonlyMap<string, string> = new Map([
+  ...[...SAID_DOT].map((w): [string, string] => [w, '.']),
+  ['underscore', '_'],
+  ...['dash', 'hyphen', 'ড্যাশ', 'guion', 'guión'].map((w): [string, string] => [w.normalize('NFC'), '-'])
+])
 /** Words before `at` that are not part of the address. */
 export const SAID_ADDRESS_STOP = /^(?:is|me|my|email|mail|at|to|write|it's|its|or|and)$/
 /** A word that can be part of an address said aloud. */
 export const SAID_ADDRESS_WORD = /^[a-z0-9._-]{1,64}$/
+/** A domain written as one word, as compared ("gmail.com", "mail.example.co.uk"): labels of letters, digits and dashes joined by dots. */
+export const SAID_DOMAIN = /^[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,8}$/
 /** Punctuation and symbols at a word's ends (vowel signs and the nukta are marks, never stripped). */
 export const WORD_EDGES = /^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu
 /** A Latin word, for double metaphone. */
@@ -578,7 +589,7 @@ export function everyPattern(): { name: string; pattern: RegExp }[] {
     NOT_A_KEY_VALUE, OTP_SECRET, KEY_LABEL_BOX, PASSWORD_LABEL_BOX, CVV_LABEL_LINE, CVV_AFTER, CVV_VALUE_LINE, PRODUCT_KEY, LICENCE_VALUE, PLACEHOLDER_PAYLOAD, PEM_END, JWT_HEAD, SPACED_KEY,
     TOKEN_AT_END, TOKEN_AT_START, SHORT_TAIL, PLAIN_WORD, SECRET_PARAM, PARAM_PLACEHOLDER, ISO_DATE, CLI_SECRET_FLAG, P_FLAG_COMMANDS, FLAG_NOT_SECRET, P_FLAG, ASSIGNMENT, NAME_WORD, NAME_LIKE, QR_SECRET,
     QR_PERSONAL, WIFI_PASSWORD, STREET, STREET_FIRST, BLOCK_ADDRESS, POSTCODE, PASSWORD_DOTS, RANDOM_STRING, PHONE_CANDIDATE, PHONE_NOT, DECIMAL, NOT_PHONE_LINE, CARD_CANDIDATE, IBAN_CANDIDATE, SSN, NINO, ID_VALUE,
-    VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SAID_CVV, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, WORD_EDGES, LATIN_WORD, BANGLA_WORD
+    VERSION_TOKEN, DIGIT_TOKEN, SAID_DATE, SAID_CVV, SENTENCE_END, BD_MOBILE, SAID_ADDRESS_STOP, SAID_ADDRESS_WORD, SAID_DOMAIN, WORD_EDGES, LATIN_WORD, BANGLA_WORD
   }
   for (const [name, p] of Object.entries(own)) if (p instanceof RegExp) out.push({ name, pattern: p })
   for (const [k, p] of Object.entries(LABELS)) out.push({ name: `LABELS.${k}`, pattern: p })
