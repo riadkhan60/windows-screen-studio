@@ -2773,7 +2773,7 @@ kind's checkbox is hidden for them (§2.5). A **notice** is a changed region tha
   2560x1600), and 5-35% of its height;
 - has its right edge within 3% of the frame's right edge, and its top within 15% of the top or its
   bottom within 15% of the bottom (Windows' and browsers' notification corners);
-- is still inside (no moves, fewer than 10% of its tiles change per second) while it shows;
+- is still inside while it shows: no move of its own, and fewer than 10% of its tiles change per second;
 - disappears 2-30 s later, or when the recording ends.
 
 Each notice gets a Check cover (0.70, kind `notice`) over its box for its whole life, from the first
@@ -2781,11 +2781,17 @@ source frame its appearance can show in: the one after the analysed frame before
 frame was not analysed, a microsecond before its worked-out time (the look data round their times).
 **Stacked notices** (finding 5): notices whose boxes touch or overlap in time and space are covered
 each, and the union of the stack is covered while two or more show. A notice's stillness and its going
-count only its own changes: the changed tiles of regions lying half or more inside its box. A toast
-stacking under another shares a row of tiles with it (each one's shadow reaches into the other's), and
-its sliding in or out there is the other's neighbour, not a change of it: counted, it made the first
-toast never still, and neither of A16's two stacked toasts was found. The regions a notice slides in
-through are never an appearance of their own (each was found again, starting a frame later).
+count only its own changes: the changed tiles and the moves of regions lying half or more inside its box.
+A toast stacking under another shares a row of tiles with it (each one's shadow reaches into the other's),
+and its sliding in or out there is the other's neighbour, not a change of it: counted, it made the first
+toast never still, and neither of A16's two stacked toasts was found. The helper reports a move with its
+whole region's box (§5.2), so the page scrolling around and under a toast is one move whose box spans the
+toast: taken for the toast's own, it left every lone toast on screen while the page scrolled uncovered
+(4,800 of the final check's 4,928 such toast frames) and 904 of 6,016 frames of stacks pushed after the
+scroll; on the cached A1 recording a move spans the bottom slot in 133 of 1,800 analysed frames, and of 580
+lone toasts laid over the real recordings' look data 340 were wholly uncovered (98 now). A box whose own
+content moves (a pop-up's list scrolling) is still no notice. The regions a notice slides in through are
+never an appearance of their own (each was found again, starting a frame later).
 
 **A push.** Windows puts a new toast in the bottom slot and pushes the ones showing up a slot, and closes
 the stack up when one goes. A notice's going is a push when its own change reaches beyond its box, along

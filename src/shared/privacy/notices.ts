@@ -59,8 +59,8 @@ interface TileBox {
  * The notifications of a recording (§6.13): each changed region that appears in one analysed frame
  * from still surroundings (its tiles filling 80% or more of its box), is 12-35% of the frame's width
  * or as wide as a Windows toast at 100-200% display scale (352-840 px) and 5-35% of its height, sits
- * within 3% of the right edge and 15% of the top or bottom, stays still (no moves, under 10% of its
- * tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its
+ * within 3% of the right edge and 15% of the top or bottom, stays still (no move of its own, under 10%
+ * of its tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its
  * whole life from the frame it starts sliding in; the union of a stack is covered while two or more
  * show. Nothing for an imported video or an area or window recording.
  */
@@ -105,7 +105,17 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const wide = (w >= WIDTH[0] || b[2] >= TOAST_PX[0]) && (w <= WIDTH[1] || b[2] <= TOAST_PX[1])
     return wide && h >= HEIGHT[0] && h <= HEIGHT[1] && nearRight && (nearTop || nearBottom)
   }
-  const moved = (i: number, b: Box): boolean => frames[i].moves.some((m) => (m.dx || m.dy) && m.box[0] < b[0] + b[2] && b[0] < m.box[0] + m.box[2] && m.box[1] < b[1] + b[3] && b[1] < m.box[1] + m.box[3])
+  /**
+   * Whether a region of its own moved at frame `i`: a move lying half or more inside the box `b`, as `ownCount` takes its
+   * changed tiles. A move's box is its whole region's, so the page scrolling around and under a toast is no move of the toast.
+   */
+  const moved = (i: number, b: Box): boolean =>
+    frames[i].moves.some((m) => {
+      if (!(m.dx || m.dy)) return false
+      const ox = Math.max(0, Math.min(m.box[0] + m.box[2], b[0] + b[2]) - Math.max(m.box[0], b[0]))
+      const oy = Math.max(0, Math.min(m.box[1] + m.box[3], b[1] + b[3]) - Math.max(m.box[1], b[1]))
+      return 2 * ox * oy >= m.box[2] * m.box[3]
+    })
 
   /**
    * Where a cover of a change seen at analysed frame `i` starts: the first source frame it can show in (the one after the

@@ -9,7 +9,7 @@ import { findNotices } from '../src/shared/privacy/notices'
 import type { Box } from '../src/shared/privacy/protocol'
 import type { Cover, FindRecord, Project, RejectedPlace } from '../src/shared/types'
 import { base, coverOf, inside, key, rng, seededCovers } from './autoBlurFixtures'
-import { HD, lookOf } from './autoBlurScanFixtures'
+import { HD, lookOf, move } from './autoBlurScanFixtures'
 
 /*
  * Notifications, found covers and Find again (docs/design/auto-blur.md §5.10, §6.1, §6.13; §17.1 tests
@@ -261,6 +261,50 @@ describe('auto-blur P4: notices and found covers', () => {
     expect(own[1].end).toBeGreaterThan(3.0 + 6 / 30 - 1e-6)
     const union = found.filter((x) => x.stacked)
     expect(union.map((x) => x.box)).toEqual([[W - 384, 0, 384, 160]])
+  })
+
+  it("A toast on screen while the page under it scrolls is a notice: a move counts against a notice only when its region lies half or more inside the notice's box, as its changed tiles do; a box in the corner whose own content moves is none (found by a check: the helper reports a scroll's move with the scrolled region's box, around and under the toast, and any move overlapping a notice was taken for its own, so the toast was never found)", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const PAGE: Box = [0, 0, 1920, 1032]
+    /** Look data at 60 fps: the toasts' changes, and `region` changing and moving up 60 px during `spans` (its move in the look data, as the helper reports one). */
+    const scrolled = (toasts: Toast[], seconds: number, spans: [number, number][], region: Box) =>
+      lookOf(HD, 60, seconds, (_i, t) => {
+        const changed: Box[] = []
+        for (const at of toasts) {
+          const now = at(t)
+          const before = at(t - 2 / 60)
+          if (now && before && now.every((v, k) => Math.abs(v - before[k]) < 0.5)) continue
+          if (now) changed.push(now)
+          if (before) changed.push(before)
+        }
+        const on = spans.some(([a, b]) => t >= a && t < b)
+        return { changed: on ? [...changed, region] : changed, moves: on ? [move(region, 0, -60)] : [] }
+      })
+    // A toast sliding in at 10 s and out at 15 s, or appearing and vanishing at once; the page above the taskbar scrolls
+    // 11.5-12.1 s, its move's box the whole page.
+    const atOnce: Toast = (t) => (t >= 10 - 1e-6 && t < 15 - 1e-6 ? [TOAST_X, TOAST_LOW, TOAST_W, TOAST_H] : null)
+    for (const [name, toast] of [['sliding', winToast(10, 15, TOAST_LOW)], ['animations off', atOnce]] as const) {
+      const found = findNotices(scrolled([toast], 30, [[11.5, 12.1]], PAGE), at60)
+      expect(uncoveredToasts(found, [toast], 30), name).toEqual([])
+      expect(found.map((n) => n.box), name).toEqual([[1536, 896, 384, 128]])
+    }
+    // A pushed by B at 12 s, the page scrolling 10.8-11.1 s before the push: A is a notice, and the stack is found from it.
+    const pushed = [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW)]
+    expect(uncoveredToasts(findNotices(scrolled(pushed, 30, [[10.8, 11.1]], PAGE), at60), pushed, 30)).toEqual([])
+    // A web chat widget's message list docked at the bottom right (370x300), scrolling behind the see-through toast
+    // 11.5-12.1 s: its region lies about 40% inside the toast's box, so neither its changed tiles nor its move are the toast's.
+    const lone = [winToast(10, 15, TOAST_LOW)]
+    expect(uncoveredToasts(findNotices(scrolled(lone, 30, [[11.5, 12.1]], [1540, 732, 370, 300]), at60), lone, 30)).toEqual([])
+    // No toast: a pop-up opens at once in the corner at 20 s and closes at once at 26 s, the recording going on 34 s more (so
+    // its closing is no box appearing that lasts to the end). At 23 s its list scrolls by a line: two lines of text change
+    // (under a tenth of its box's tiles) and the helper finds their region's content moved, the region lying 62% inside the
+    // pop-up's box. Its own content moved: it is no notice. Without that move it is one.
+    const popup: Box = [1548, 720, 360, 300]
+    const lines: Box[] = [[1488, 800, 128, 32], [1488, 864, 128, 32]]
+    const scrolledOnce = (moves: boolean) =>
+      lookOf(HD, 60, 60, (_i, t) => (Math.abs(t - 20) < 0.01 || Math.abs(t - 26) < 0.01 ? { changed: [popup] } : Math.abs(t - 23) < 0.01 ? { changed: lines, moves: moves ? [move([1488, 800, 128, 192], 0, -32)] : [] } : {}))
+    expect(findNotices(scrolledOnce(true), at60)).toEqual([])
+    expect(findNotices(scrolledOnce(false), at60).map((n) => [n.start, n.end])).toEqual([[expect.closeTo(20 - 1 / 60, 3), expect.closeTo(26 + 1 / 30, 3)]])
   })
 
   it('A toast pushed up a slot by the next one, as Windows stacks them, is covered at its new slot and the new one in the old slot, each in every source frame, until the last of them goes; the toasts going are no new notices (found by review: the push was taken for the first toast going, its regions never tried as an appearance, and each going became a cover to the end)', () => {
