@@ -277,6 +277,14 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(hidden.bad).toEqual([])
   })
 
+  it('Animations off: a vanishing read both ways may have brought a toast, so changes with the page up to 30 s after it may bring one unseen too, and the stack is followed that long', () => {
+    // A pushed by B at 12, gone at 14 and 16; C appears in the emptied corner at 38 s and vanishes at 60 s (in doubt both
+    // ways: its vanishing may be a newer toast appearing); D comes unseen in a page scroll 75-75.6 s, more than 30 s after
+    // C appeared but less than 30 s after its vanishing, and vanishes at 100 s.
+    const r = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 16, y0: LOW, ...OFF }, { from: 38, to: 60, y0: LOW, ...OFF }, { from: 75.2, to: 100, y0: LOW, ...OFF }], 140, page([[75, 75.6]]))
+    expect(r.bad).toEqual([])
+  })
+
   it('Animations off: a change across held rows higher than a slot in one frame alone is in doubt (two slots closing up at once), never a toast going', () => {
     // A pushed by B at 12; B closed at 13.5 s and A dropping into its slot in the same frame; A vanishes at 16 s.
     const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH], [13.5, LOW]], ...OFF }, { from: 12, to: 13.5, y0: LOW, ...OFF }], 60)
