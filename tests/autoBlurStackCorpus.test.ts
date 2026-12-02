@@ -298,6 +298,32 @@ const pip = (V: Box, open: number, close: number, cadence: number, fps = 30) => 
 }
 
 /**
+ * The same window as check-r3's pip-edge cases make it: its motion box (40-70% of the window wide) anywhere in it, or
+ * reaching its right edge (a talking head framed right, a pan); `cadence` 0 for a 30 fps video, repeating no frame.
+ */
+const pipMotion = (V: Box, open: number, close: number, cadence: number, atEdge: boolean, fps = 30) => {
+  const rng = (seed: number): (() => number) => {
+    let s = Math.imul((seed >>> 0) ^ 0x2545f491, 0x9e3779b1) >>> 0
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0
+      return s / 4294967296
+    }
+  }
+  return (t: number): Box[] => {
+    if (t < open - 1e-6 || t >= close + 1 / fps - 1e-6) return []
+    const f = Math.round(t * fps)
+    const f0 = Math.round(open * fps)
+    if (f === f0 || f === Math.round(close * fps)) return [V]
+    if (cadence && (f - f0) % cadence === cadence - 1) return []
+    const r = rng(f * 7919 + V[2] * 3 + (atEdge ? 1 : 2))
+    const w = V[2] * (0.4 + 0.3 * r())
+    const h = V[3] * (0.5 + 0.4 * r())
+    const x = atEdge ? V[0] + V[2] - w : V[0] + (V[2] - w) * r()
+    return [[x, V[1] + (V[3] - h) * r(), w, h]]
+  }
+}
+
+/**
  * Real look data with `ins` seconds inserted at T, the screen still in them but for the toasts' changes (each toast that
  * moved since the analysed frame before changes its box then and now), its frames from T shifted by `ins` (the corpus's
  * check-r1 real-after-stack cases).
@@ -347,6 +373,11 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     const r = run({ size: HD, fps: 60, seconds: 120, toasts: pushed().map((sp) => toastOf(g, sp)), extra: (t) => (t % 0.1 < 0.1 ? [[1500, 560, 400, 225]] : []) })
     expect(r.bad).toEqual([])
     expect(r.end).toBeLessThan(r.last + 30)
+  })
+
+  it("check2: a push hidden in a change with the page shows late, so the next toast's first strip shows more than 0.17 s before it: the stack is covered from that strip (f11Variants, page 0.6 s every 3 s, phase 2.65)", () => {
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: pushed().map((sp) => toastOf(g, sp)), extra: (t) => (t >= 2.65 && (t - 2.65) % 3 < 0.6 ? [P] : []) })
+    expect(r.bad).toEqual([])
   })
 
   it('check3: a third toast arriving while the page changes, pushing two up a slot each, is covered to its going (stack3 R2-3 three)', () => {
@@ -460,12 +491,28 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad.filter((x) => Number(x.slice(2)) >= 7.6)).toEqual([])
   })
 
+  it("random-fxE: a toast coming into the emptied slot 0.3 s before the next one pushes it, 0.4 s before that push shows, is the push's and covered with its stack: the push is looked for the slide's 0.5 s before it shows (scenario 113, toasts closing up)", () => {
+    const ts: [number, number, number, boolean][] = [[7.5521, 11.231, 104, false], [8.8461, 12.2524, 104, false], [13.0767, 17.1778, 104, true], [13.382, 20.0881, 104, true], [15.4954, 19.636, 104, false]]
+    const pages: [number, number][] = [[8.5707, 9.4375], [9.9217, 10.4726], [22.1569, 22.5681], [33.0646, 33.911], [37.6663, 38.4357], [39.1115, 39.6479], [43.4852, 43.9456], [50.3748, 50.6034], [52.2732, 52.9489], [58.702, 58.9153]]
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, true), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
+    // (The first toast while the page hides the second's push, before 11.2 s: a push the page hides, §6.13.)
+    expect(r.bad.filter((x) => Number(x.slice(2)) >= 12)).toEqual([])
+  })
+
   it('random-fxE-scaled: the same generator at 1440p and 150%, toasts closed by hand among them (scenario 245)', () => {
     const g15 = geoOf(QHD, 1.5)
     const ts: [number, number, number, boolean][] = [[7.2106, 15.0764, 240, true], [7.4576, 16.2147, 156, false], [7.7917, 15.0402, 156, true], [12.4155, 20.4625, 156, false], [16.5149, 22.5698, 240, false]]
     const pages: [number, number][] = [[17.896, 18.2131], [23.0606, 23.9709]]
     const r = run({ size: QHD, fps: 60, seconds: 60, toasts: lifted(g15, ts, false, false), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [pageOf(g15)] : []) })
     expect(r.bad.filter((x) => Number(x.slice(2)) >= 7.9)).toEqual([])
+  })
+
+  it("random-fxE: a toast 160 px high and one of 104 px sliding in 0.29 s apart are two toasts slid in together: their appearance grew from its first strip by half that strip's height, which is enough (scenario 910)", () => {
+    // At 1080p (tiles of 32 px) the first strip is the 160 px toast's six rows and the second toast's lift adds three.
+    const ts: [number, number, number, boolean][] = [[6.0583, 9.2905, 104, false], [10.498, 17.6204, 160, false], [10.7832, 17.7516, 104, true], [11.0177, 16.5018, 104, false], [15.3951, 20.2763, 104, false], [19.9459, 23.321, 104, false]]
+    const pages: [number, number][] = [[18.8826, 19.6224], [41.8506, 42.6868], [46.3227, 46.8609]]
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, false), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
+    expect(r.bad).toEqual([])
   })
 
   it('random2: a session at 1080p and 125%, three bursts about 28 s apart, toasts clicked among them, the page changing (session 926)', () => {
@@ -494,6 +541,21 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     for (const cadence of [5, 6]) expect(run({ size: HD, fps: 30, seconds: 300, toasts: [], extra: pip(V, 20, 260, cadence) }).found, `every ${cadence}th frame repeating`).toEqual([])
   })
 
+  it("check-r3: with no toast, a picture-in-picture video makes no notice from a box of its motion going with motion just beyond it: such a going is a push (of a toast taller than its pusher) only when the box was seen still two analysed frames in a row before it, which a video never is, also one repeating a frame every sixth", () => {
+    // 30 s of video from 10 s: a 384x216 window playing 25 fps (every sixth analysed frame repeats the one before), its
+    // motion anywhere in it; a 400x225 window playing 30 fps, its motion reaching the window's right edge.
+    const small: Box = [1920 - 16 - 384, 1080 - 48 - 16 - 216, 384, 216]
+    expect(run({ size: HD, fps: 30, seconds: 80, toasts: [], extra: pipMotion(small, 10, 40, 6, false) }).found, 'a 25 fps video').toEqual([])
+    const wide: Box = [1920 - 16 - 400, 1080 - 48 - 16 - 225, 400, 225]
+    expect(run({ size: HD, fps: 30, seconds: 80, toasts: [], extra: pipMotion(wide, 10, 40, 0, true) }).found, 'a 30 fps video at the right edge').toEqual([])
+  })
+
+  it("check-r3: a toast 260 px high pushed by two of 104 px at 1440p and 100% is covered: the next toast shows sliding into its box only in its bottom row of tiles (48 px), from three and four tiles right of the box's left edge, while the pushed toast's move fills the rows above, and a strip that far in is one sliding in", () => {
+    const g1 = geoOf(QHD, 1)
+    const ts: [number, number, number, boolean][] = [[10, 17, 260, false], [12, 18, 104, false], [14, 19, 104, false]]
+    expect(run({ size: QHD, fps: 60, seconds: 30, toasts: lifted(g1, ts, false, false) }).bad).toEqual([])
+  })
+
   it("random2: a lone row a toast swept as it closed up still counts as one it left, though no toast held it: the lone row held next to it is that toast's and goes with it (session 79, 1920x1200)", () => {
     const g12 = geoOf({ width: 1920, height: 1200 }, 1)
     const ts: [number, number, number, boolean][] = [[6.626, 13.2651, 104, false], [7.9499, 12.9499, 160, false], [10.3956, 16.5695, 104, false], [18.0803, 23.0803, 104, false], [50.1117, 55.1117, 104, false], [53.7194, 58.7194, 104, false], [60.1298, 65.1298, 104, false]]
@@ -515,8 +577,8 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
       }
   })
 
-  it("check-r1: toasts whose box falls outside 12-30% of the frame's width at their display setup are found by their width in pixels, a Windows toast's from 100% to 200%: a lone toast and a pushed stack at 4K and 3840x1080 at 100%, 1080p at 175%, 1440p at 200%", () => {
-    const setups: [Size, number][] = [[{ width: 3840, height: 2160 }, 1], [{ width: 3840, height: 1080 }, 1], [HD, 1.75], [QHD, 2]]
+  it("check-r1: toasts whose box falls outside 12-30% of the frame's width at their display setup are found, by their width in pixels where it is outside 12-35% too, a Windows toast's from 100% to 200%: a lone toast and a pushed stack at 4K and 3840x1080 at 100%, 1080p at 175% and 200%, 1440p at 200%", () => {
+    const setups: [Size, number][] = [[{ width: 3840, height: 2160 }, 1], [{ width: 3840, height: 1080 }, 1], [HD, 1.75], [HD, 2], [QHD, 2]]
     for (const [size, s] of setups) {
       const gs = geoOf(size, s)
       const lone = run({ size, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
@@ -526,12 +588,35 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     }
   })
 
-  it("A box up to 840 px wide is a toast's where it is over 30% of the frame's width: at 1440p and a custom 220% display scale (a toast 801 px wide, its box 816 px, 32% of the frame), a lone toast and a pushed stack are found", () => {
-    const gs = geoOf(QHD, 2.2)
-    const lone = run({ size: QHD, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
-    expect(lone.bad).toEqual([])
-    const stack = run({ size: QHD, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
-    expect(stack.bad).toEqual([])
+  it("A box up to 840 px wide is a toast's where it is over 35% of the frame's width: at 1080p and a custom 215% display scale (a toast 783 px wide, its box 832 px, 43% of the frame), and at 1440p and a custom 220% (a toast 801 px wide, its box 816 px, 32% of the frame), a lone toast and a pushed stack are found", () => {
+    for (const [size, s] of [[HD, 2.15], [QHD, 2.2]] as [Size, number][]) {
+      const gs = geoOf(size, s)
+      const lone = run({ size, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
+      expect(lone.bad, `a lone toast, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+      const stack = run({ size, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
+      expect(stack.bad, `a pushed stack, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+    }
+  })
+
+  it("A box up to 35% of the frame's width is a toast's where it is over 840 px: at the display scales laptops ship at whose toast box is over 840 px and 30% of the frame (3840x2400 and 3456x2160 at 300%, 2736x1824, 2880x1800, 2880x1920 and 3000x2000 at 250%, 2560x1600 and 1440p at 225%), a lone toast and a pushed stack are found", () => {
+    // At 3840x2400 and 300% the tile is 72 px: a toast 1,092 px wide slides in through a box of 1,176 px, 30.6% of the frame.
+    const setups: [Size, number][] = [
+      [{ width: 3840, height: 2400 }, 3],
+      [{ width: 3456, height: 2160 }, 3],
+      [{ width: 2736, height: 1824 }, 2.5],
+      [{ width: 2880, height: 1800 }, 2.5],
+      [{ width: 2880, height: 1920 }, 2.5],
+      [{ width: 3000, height: 2000 }, 2.5],
+      [{ width: 2560, height: 1600 }, 2.25],
+      [QHD, 2.25]
+    ]
+    for (const [size, s] of setups) {
+      const gs = geoOf(size, s)
+      const lone = run({ size, fps: 30, seconds: 30, toasts: [toastOf(gs, { from: 10, to: 15, y0: gs.LOW })] })
+      expect(lone.bad, `a lone toast, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+      const stack = run({ size, fps: 30, seconds: 40, toasts: ([{ from: 10, to: 16, y0: gs.LOW, moves: [[12, gs.HIGH]] }, { from: 12, to: 18, y0: gs.LOW }] as Spec[]).map((sp) => toastOf(gs, sp)) })
+      expect(stack.bad, `a pushed stack, ${size.width}x${size.height} at ${s * 100}%`).toEqual([])
+    }
   })
 
   /** A random2 session: its setup, toasts ([from, to, height, vanishes]) and page changes ([from, to, 0: the page, 1: its right half]). */
@@ -606,6 +691,15 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     // No toast shows from 15.4 s to 40.1 s: the corner is covered again from the change with the page at 27.65 s that may
     // have brought the toasts seen at 40 s, not before.
     expect(coversIn(r.found, 16.3, 27.6)).toBe(false)
+  })
+
+  it('random2: animations off, a going whose change reaches beyond its box by less than half a toast is no push where no next toast slides in, so the cover ends with the last toast (session 133, 1080p at 125%)', () => {
+    const g125 = geoOf(HD, 1.25)
+    const ts: [number, number, number, boolean][] = [[4.865, 9.865, 130, true], [21.111, 26.111, 130, true], [30.9571, 38.3493, 130, true], [46.6435, 55.019, 130, true], [69.5425, 76.8063, 130, true], [72.5002, 77.5002, 200, true]]
+    const pages: [number, number, number][] = [[0.7901, 1.0224, 1], [20.1552, 20.7681, 0], [32.6693, 33.4847, 1], [39.5582, 39.7409, 0], [45.8717, 46.0864, 0], [65.4882, 65.6863, 0], [76.0941, 76.2472, 0]]
+    const half: Box = [960, 0, 960, 1080 - 48 * 1.25]
+    const r = run({ size: HD, fps: 60, seconds: 90, toasts: lifted(g125, ts, true, true), extra: (t) => pages.filter(([a, b]) => t >= a && t < b).map(([, , k]) => (k ? half : pageOf(g125))) })
+    expect(r.end).toBeLessThan(r.last + 0.6)
   })
 
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {

@@ -18,8 +18,8 @@ export interface Notice {
 
 /** A notice's changed tiles fill this much of its box. */
 const FILL = 0.8
-/** Width and height as shares of the frame. */
-const WIDTH = [0.12, 0.3]
+/** Width and height as shares of the frame (a toast's box is up to 35% of it at the display scales laptops ship at, 300% at 3840x2400). */
+const WIDTH = [0.12, 0.35]
 const HEIGHT = [0.05, 0.35]
 /** Or as wide as a Windows toast (364 px at 100% display scale) from 100% to 200%, its box rounded out to tiles. */
 const TOAST_PX = [352, 840]
@@ -57,7 +57,7 @@ interface TileBox {
 
 /**
  * The notifications of a recording (§6.13): each changed region that appears in one analysed frame
- * from still surroundings (its tiles filling 80% or more of its box), is 12-30% of the frame's width
+ * from still surroundings (its tiles filling 80% or more of its box), is 12-35% of the frame's width
  * or as wide as a Windows toast at 100-200% display scale (352-840 px) and 5-35% of its height, sits
  * within 3% of the right edge and 15% of the top or bottom, stays still (no moves, under 10% of its
  * tiles changing a second) and goes 2-30 s later or at the recording's end. Each is covered for its
@@ -125,10 +125,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
    * Whether a notice's going at frame `gone` is a push: the next toast arriving in its slot and moving it to
    * the slot beside (how Windows stacks them, the newest at the bottom), or the stack closing a gap. Its own
    * change reaches beyond its box, along its column, within PUSH_S of its going, by half a toast's height or more
-   * within SLIDE_S (`slot`: its box's height, or its first strip's when two toasts slid in together). The stack's box
-   * then, or null.
+   * within SLIDE_S (`slot`: its box's height, or its first strip's when two toasts slid in together). A taller toast is
+   * lifted by the newer one's height, less than half its own: its going is a push too when its box shows the next toast
+   * sliding in and it was seen still before (`j`: the frame its appearance ended). The stack's box then, or null.
    */
-  const pushOf = (gone: number, box: TileBox, slot: number): TileBox | null => {
+  const pushOf = (gone: number, box: TileBox, slot: number, j: number): TileBox | null => {
     let stack = box
     let early = false
     for (let k = gone; k < n && frames[k].t - frames[gone].t <= SLIDE_S; k++)
@@ -137,12 +138,14 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         if ((g.r0 < box.r0 || g.r1 > box.r1) && frames[k].t - frames[gone].t <= PUSH_S) early = true
         stack = joined(stack, g)
       }
-    return early && 2 * (box.r0 - stack.r0 + stack.r1 - box.r1) >= slot ? stack : null
+    if (!early) return null
+    return 2 * (box.r0 - stack.r0 + stack.r1 - box.r1) >= slot || (slidesIn(gone, box) && seenStill(j, gone, box)) ? stack : null
   }
   /**
    * Whether a push settles: within LIFE[0] of the push at frame `gone`, the notice's box (where the next toast now shows) has
-   * two analysed frames in a row with no change along its column touching it, or the recording ends first. The next toast
-   * slides in within SLIDE_S; changes going on there longer are a video playing in its place, no push.
+   * two analysed frames in a row with no change along its column touching it, or the recording ends first. A video playing in
+   * its place never settles; nor does a real push while something behind the see-through toasts keeps changing, which the
+   * next toast seen sliding in shows instead (slidesIn).
    */
   const settles = (gone: number, box: TileBox): boolean => {
     let still = 0
@@ -156,7 +159,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
   /**
    * Whether the next toast is seen sliding into the notice's box at its going at frame `gone`: within SLIDE_S of it, a row of
    * the box changes as a strip at the right edge (narrower than the column, reaching its last tile), as a toast sliding in
-   * from there does and a video playing in its place does not.
+   * from there does; a video playing in its place does not, unless its motion reaches the frame's right edge (§6.13).
    */
   const slidesIn = (gone: number, box: TileBox): boolean => {
     let k = gone
@@ -172,6 +175,18 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
           }
         if (left > box.c0 + 2 && right >= box.c1) return true
       }
+    return false
+  }
+  /**
+   * Whether the notice was seen still before its going at frame `gone`: from `j`, the frame its appearance ended, two analysed
+   * frames in a row with no change along its column touching its box.
+   */
+  const seenStill = (j: number, gone: number, box: TileBox): boolean => {
+    let still = 0
+    for (let k = j; k < gone; k++) {
+      still = touching(k, box).some((g) => alongStack(g, box, box)) ? 0 : still + 1
+      if (still >= 2) return true
+    }
     return false
   }
 
@@ -260,8 +275,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       })
       return all
     }
-    /** The stack grows up (Windows' toasts above the taskbar, the newest at the bottom) or down (the newest at the top). */
-    const upward = stack.r0 < box.r0 || stack.r1 <= box.r1
+    /**
+     * The stack grows up (Windows' toasts above the taskbar, the newest at the bottom) or down (the newest at the top): a push's
+     * change always reaches beyond the box, above it where the stack grows up.
+     */
+    const upward = stack.r0 < box.r0
     /**
      * Whether a track may be a toast sliding or moving: one frame alone (a toast appearing, vanishing or moving at once),
      * its left column changing (sliding), or its rows drifting by two or more (moving). A change in place (the same left
@@ -586,7 +604,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         // Held rows: a toast vanishing (a slot high), or two slots at once (a close-up with animations off, or a taller
         // toast vanishing: in doubt).
         if (hi - lo + 1 <= slot + 1) {
-          // A toast that appeared into rows a going emptied, seen vanishing, did appear there: its cover starts where it did.
+          // A toast read as appearing into rows a going emptied, seen vanishing, is taken to have appeared there: its cover
+          // starts where it appeared. A newer toast appearing at once where a replaced one went looks the same (§6.13).
           for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) from[r] = appeared[r]
           goes(lo, hi, () => at(k))
         } else for (let r = lo; r <= hi; r++) doubt(r, at(k), null)
@@ -786,7 +805,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       // Two toasts slid in together when the appearance grew from a first strip at the frame's right edge by half its height.
       const two = tb.c1 >= cols - 2 && 2 * (tb.r0 - box.r0 + box.r1 - tb.r1) >= tb.r1 - tb.r0 + 1
       const slot = two ? tb.r1 - tb.r0 + 1 : box.r1 - box.r0 + 1
-      let stack = gone >= 0 ? pushOf(gone, box, slot) : null
+      let stack = gone >= 0 ? pushOf(gone, box, slot, j) : null
       if (stack && !settles(gone, box) && !slidesIn(gone, box)) stack = null
       if (stack) {
         // Pushed: the toast moved to the slot beside and the next one took its slot; neither went. The stack is covered
@@ -797,10 +816,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         for (let k2 = i; k2 < j; k2++) used.add(`${k2}:${box.c0}:${box.r0}`)
         for (const s of slid) used.add(s)
         for (const key of life.keys) used.add(key)
-        // The next toast's first strip, seen in the notice's box within PUSH_S before the push shows, is the push's: never a
-        // notice of its own, and the stack is covered from it.
+        // The changes in the notice's box within SLIDE_S before the push shows are the push's (the next toast's first strip,
+        // seen that early when a change with the page hides the move, or a toast that came into the slot less than a slide
+        // before the next one pushed it): never a notice of their own, and the stack is covered from them.
         let first = gone
-        for (let k2 = gone - 1; k2 > i && frames[gone].t - frames[k2].t <= PUSH_S; k2--)
+        for (let k2 = gone - 1; k2 > i && frames[gone].t - frames[k2].t <= SLIDE_S; k2--)
           for (const g of touching(k2, box)) {
             used.add(`${k2}:${g.c0}:${g.r0}`)
             first = k2

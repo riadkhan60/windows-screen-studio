@@ -294,6 +294,15 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.bad.filter((x) => Number(x.slice(2)) >= from)).toEqual([])
   })
 
+  it('A toast taller than the one pushing it (a reply box, Snooze and Dismiss, a picture) is lifted by less than half its height: its going is a push when its box shows the next toast sliding in and it was seen still before, and both are covered', () => {
+    // A 200, 260 or 340 px high from 10 s, pushed at 12 s by B (104 px), lifted by 112 px; with a third, C, pushing both at 14 s.
+    for (const h of [200, 260, 340])
+      for (const third of [false, true]) {
+        const r = run(lifted([[10, 17, h], [12, 18, 104], ...(third ? ([[14, 19, 104]] as [number, number, number][]) : [])], false), 30)
+        expect(r.bad, `A ${h} px${third ? ' and a third toast' : ''}`).toEqual([])
+      }
+  })
+
   it('A toast seen coming into the column is a change that could bring one: the stack is followed 30 s after it, and a toast whose slide-in a change with the page then hides is covered from that change', () => {
     // A pushed by B at 12, gone by 18.3 s; C slides in at 30 s and goes at 35 s; D slides in at 44 s while the page
     // changes 43.9-44.33 s, hiding all but its last frame, and goes at 49 s.
@@ -323,6 +332,15 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     for (const button of [[1864, 972, 40, 40], [1852, 964, 48, 48], [1840, 940, 56, 56]] as Box[]) {
       const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 22, y0: LOW, vanish: true }], 60, (t) => [...page([[18, 18.4], [22, 22.4]])(t), ...(Math.abs(t - 18.4333) < 0.01 ? [button] : [])])
       expect(r.bad, button.join(',')).toEqual([])
+    }
+  })
+
+  it('A strip at the edge a toast high right after a change with the page, moving right, ends a slide-out hidden in it also in rows a toast may have come to unseen: a toast whose slide-in and the start of its slide-out the page hid is covered from the change that may have brought it', () => {
+    // A pushed by B at 12 s, both gone by 18.3 s; C slides into the emptied corner at 20.1 s while the page scrolls 19.9-20.6 s,
+    // and slides out at 27 s while the page scrolls again from 26.9 s to 27.08, 27.12 or 27.16 s.
+    for (const end of [27.08, 27.12, 27.16]) {
+      const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }, { from: 20.1, to: 27, y0: LOW }], 40, page([[19.9, 20.6], [26.9, end]]))
+      expect(r.bad, `the second scroll to ${end} s`).toEqual([])
     }
   })
 
