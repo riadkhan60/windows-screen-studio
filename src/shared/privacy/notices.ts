@@ -208,9 +208,9 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
    * cover. A row is held from the push or when a toast is seen coming into it, and emptied only when its toast is seen
    * going; any other change across a held row puts it in doubt. A change with the page across an empty row may have
    * brought a toast unseen: when the row is later seen holding or losing a toast nobody saw come, its cover starts at the
-   * first such change within LIFE[1] before. A held row is covered until it is emptied, at most LIFE[1] from the last
-   * frame of the change that brought its toast; a row in doubt until it is emptied or, after that, to its last change
-   * that could have been its going. The stack is covered while a row is held or in doubt, over every row that was; it is
+   * first such change within LIFE[1] before. A row held or in doubt is covered until it is emptied, at most LIFE[1] from
+   * the last frame of the change that brought its toast (a toast in doubt may as well have stayed through the change that
+   * put it in doubt). The stack is covered while a row is held or in doubt, over every row that was; it is
    * followed while one is, while a change with the page may still have brought a toast, and until LIFE[1] after the last
    * change that could have brought one; a row held or in doubt at the recording's end is covered to it. Returns the spans
    * in which some row may hold a toast, each covered over the stack's box, and the regions of its own changes in them.
@@ -307,13 +307,11 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     /**
      * Each row's toast: none, held (seen coming or moving there, and nothing since that could have taken it unseen) or in
      * doubt (it may have gone in a change the look data cannot read). For a held row or one in doubt: since when a toast
-     * may be there (`from`), when the last one may have come (`came`, the cap's clock) and, in doubt, when the last change
-     * that could be its going ends (`until`).
+     * may be there (`from`) and when the last one may have come (`came`, the cap's clock).
      */
     const state = new Uint8Array(rows)
     const from = new Float64Array(rows)
     const came = new Float64Array(rows)
-    const until = new Float64Array(rows)
     /** Each row's changes with the page that may have brought a toast unseen (their first source times), and the last frame of them. */
     const pages: number[][] = Array.from({ length: rows }, () => [])
     const lastPage = new Int32Array(rows).fill(-2)
@@ -402,11 +400,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (!here(r)) {
         from[r] = newcomer !== null ? (cameUnseen(r, frames[newcomer].t) ?? shown(newcomer)) : (cameUnseen(r, t) ?? t)
         came[r] = newcomer !== null ? frames[newcomer].t : t
-        until[r] = t
-      } else {
-        if (newcomer !== null) came[r] = frames[newcomer].t
-        if (t > until[r]) until[r] = t
-      }
+      } else if (newcomer !== null) came[r] = frames[newcomer].t
       state[r] = DOUBT
       pages[r] = []
     }
@@ -664,15 +658,13 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     }
     for (let k = push; k < n; k++) {
       const now = frames[k].t
-      // Caps: a held toast shows LIFE[1] after it came at most; one in doubt went at the last change that could be its going.
+      // Caps: a toast held or in doubt shows LIFE[1] after it came at most (one in doubt may as well have stayed through the
+      // change that put it in doubt: a toast clicked open with the page and one staying through it look the same).
       let held = false
       let pending = false
       for (let r = 0; r < rows; r++) {
-        if (state[r] === HELD && came[r] + LIFE[1] <= now) {
+        if (here(r) && came[r] + LIFE[1] <= now) {
           span(from[r], came[r] + LIFE[1], r)
-          state[r] = EMPTY
-        } else if (state[r] === DOUBT && came[r] + LIFE[1] <= now) {
-          span(from[r], until[r], r)
           state[r] = EMPTY
         }
         while (pages[r].length && pages[r][0] + LIFE[1] <= now) pages[r].shift()
@@ -718,10 +710,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       if (waiting.length && (withPage.length > 0 || !recur)) flush()
       for (const r of withPage) {
         // A change with the page across a row: a toast there may have gone, one may have come.
-        if (state[r] === HELD) {
-          state[r] = DOUBT
-          until[r] = at(k)
-        } else if (state[r] === DOUBT) until[r] = Math.max(until[r], at(k))
+        if (state[r] === HELD) state[r] = DOUBT
         if (lastPage[r] !== k - 1 && now <= frames[lastCame].t + LIFE[1]) pages[r].push(shown(k))
         lastPage[r] = k
       }

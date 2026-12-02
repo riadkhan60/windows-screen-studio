@@ -430,6 +430,20 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.found.filter((n) => n.start < 40).every((n) => n.end <= 12.35 + 30)).toBe(true)
   })
 
+  it("A row in doubt is covered up to 30 s from its toast's coming, as a held row is: a toast whose rows a scroll crossed 3 s after it came, or one appearing at once right after a scroll (in doubt both ways), and shown 35-45 s, is covered for its first 30 s, though the change may have been its going (it may as well have stayed through it)", () => {
+    // A pushed by B at 12 s, both gone by 18.3 s; C slides into the emptied corner at 22 s (its slide-in ending at 22.3 s) and
+    // shows 45 s; the page scrolls 25-25.5 s across its rows. (The recording runs on more than 30 s past C, so its going is
+    // no box appearing that lasts to the end.)
+    const scrolled = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }, { from: 22, to: 67, y0: LOW }], 100, page([[25, 25.5]]))
+    expect(Math.min(...scrolled.bad.map((x) => Number(x.slice(2))))).toBeGreaterThanOrEqual(22.3 + 30 - 1e-6)
+    expect(scrolled.end).toBeCloseTo(22.3 + 30, 3)
+    // Animations off: A pushed by B at 12 s, gone at 16 and 18 s; the page scrolls 21.6-21.95 s and C appears at once at 22 s,
+    // right after it, and shows 35 s.
+    const off = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 18, y0: LOW, ...OFF }, { from: 22, to: 57, y0: LOW, ...OFF }], 90, page([[21.6, 21.95]]))
+    expect(Math.min(...off.bad.map((x) => Number(x.slice(2))))).toBeGreaterThanOrEqual(22 + 30 - 1e-6)
+    expect(off.end).toBeCloseTo(22 + 30, 3)
+  })
+
   it("Toasts coming and going a few frames apart are no video: own changes are one stretch only while they come at most a frame apart, and a busy stack's goings are read (from a randomized comparison)", () => {
     // fxE's scenario 541: 100%, toasts sliding in and out or clicked, each letting the ones above down again when it goes;
     // from 16.4 s to 22.8 s a toast comes, moves or goes every few frames, the page changing between.
@@ -571,11 +585,20 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.bad).toEqual([])
   })
 
-  it("A stack's cover ending within 2 s of its first toast's appearance is too short a life for a notice: a box appearing in the corner, pushed up a slot by another half a second later and both gone half a second after that, is none", () => {
+  it("A stack's cover ending within 2 s of its first toast's appearance is too short a life for a notice: a box appearing in the corner, pushed up a slot by another half a second later and both seen going half a second after that, is none; both vanishing in one frame are in doubt, covered as long as a held toast", () => {
     // No toast: a box as large as a toast appears at once over the slot toasts come to at 20 s; at 20.5 s it moves up a
-    // slot at once and another appears in its place; both vanish at once at 21 s.
+    // slot at once and another appears in its place; the upper one vanishes at once at 21 s and the lower at 21.1 s: each
+    // a slot high, each seen going.
+    const apart = (t: number): Box[] => (Math.abs(t - 20) < 0.01 ? [[X, LOW, W, 104]] : Math.abs(t - 20.5) < 0.01 ? [[X, HIGH, W, 104], [X, LOW, W, 104]] : Math.abs(t - 21) < 0.01 ? [[X, HIGH, W, 104]] : Math.abs(t - 21.1) < 0.01 ? [[X, LOW, W, 104]] : [])
+    expect(run([], 60, apart).found).toEqual([])
+    // Both vanishing in one frame at 21 s, two slots at once: two toasts closing up at once or a taller one vanishing, in
+    // doubt, so covered as a held toast is, to 30 s after the change that brought them (the move at 20.5 s), and no longer
+    // (the owner's decision of 2 Dec 2026, privacy first for K11; before it, the cover ended at that change and was none).
     const flash = (t: number): Box[] => (Math.abs(t - 20) < 0.01 ? [[X, LOW, W, 104]] : Math.abs(t - 20.5) < 0.01 || Math.abs(t - 21) < 0.01 ? [[X, HIGH, W, 104], [X, LOW, W, 104]] : [])
-    expect(run([], 60, flash).found).toEqual([])
+    expect(run([], 60, flash).found.map((n) => [n.start, n.end])).toEqual([
+      [expect.closeTo(20 - 1 / 60, 3), expect.closeTo(20.5 - 1 / 60, 3)],
+      [expect.closeTo(20.5 - 1 / 60, 3), expect.closeTo(20.5 + 30, 3)]
+    ])
   })
 
   it('A first toast whose appearance grows from a part of its box away from the frame\'s right edge did not slide in: with animations off, a toast appearing at once later is an arrival, held, never a going', () => {
@@ -624,7 +647,10 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     const C: Spec = { from: 16, to: 20, y0: LOW, ...OFF }
     const tray = run([{ from: 10, to: 20, y0: LOW, moves: [[12, HIGH], [16, TOP3]], ...OFF }, { from: 12, to: 20, y0: LOW, moves: [[16, HIGH]], ...OFF }, C], 60, (t) => [...page([[14, 14.3]])(t), ...badge(t)])
     expect(tray.bad).toEqual([])
-    expect(tray.end).toBeLessThan(tray.last + 0.6)
+    // All three vanishing at once at 20 s across rows in doubt, in the slot toasts come to: maybe toasts going, maybe one
+    // coming, covered as a held toast is, 30 s from that change and no longer (the owner's decision of 2 Dec 2026, privacy
+    // first for K11; before it, the cover ended with that change).
+    expect(tray.end).toBeCloseTo(20 + 30, 1)
   })
 
   it("A change with the page counts in a row of the column when it changes 80% of the row's tiles: one changing three quarters of them in the slot toasts come to brings no toast unseen", () => {
@@ -643,12 +669,20 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(coversIn(r.found, 19, 90)).toBe(false)
   })
 
-  it('Runs waiting for their stretch to end are read before a change with the page counts: a toast that slid in and vanished in a change with the page two frames later is in doubt there, covered to that change, not held 30 s', () => {
+  it('Runs waiting for their stretch to end are read before a change with the page counts: a toast that slid in and vanished in a change with the page two frames later is in doubt there, covered as long as a held toast; one whose slide-out that change hides but for its end is in doubt there, and seen going', () => {
     // A pushed by B at 12 s, gone at 16 and 18 s; C slides into the emptied corner at 20 s and is clicked away at 20.36 s,
-    // as the page changes in that one frame.
+    // as the page changes in that one frame. C may as well have stayed through that change: it is covered 30 s from the last
+    // frame of its slide-in, and no longer (the owner's decision of 2 Dec 2026, privacy first for K11; before it, the cover
+    // ended with that change).
     const r = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }, { from: 20, to: 20.36, y0: LOW, vanish: true }], 60, page([[20.35, 20.38]]))
     expect(r.bad).toEqual([])
-    expect(r.end).toBeLessThan(r.last + 0.6)
+    expect(r.end).toBeCloseTo(20.3 + 30, 1)
+    // C slides out from 20.31 s and the page changes 20.35-20.38 s: read before that change, C's rows are in doubt there, so
+    // the end of its slide-out right after the page (a strip at the edge a toast high, moving right) ends them. Read after
+    // it, C would be held 30 s.
+    const out = run([{ from: 10, to: 16, y0: LOW, moves: [[12, HIGH]] }, { from: 12, to: 18, y0: LOW }, { from: 20, to: 20.31, y0: LOW }], 60, page([[20.35, 20.38]]))
+    expect(out.bad).toEqual([])
+    expect(out.end).toBeLessThan(out.last + 0.6)
   })
 
   it("A toast that may have come unseen with the page is covered from that change, whether it is later seen going, moving or still there: a strip at the edge the page cut, a toast pushed up out of rows it came to unseen, a toast in doubt when the recording ends", () => {

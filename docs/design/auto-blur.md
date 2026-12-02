@@ -2847,9 +2847,12 @@ before is covered back to that going, unless it is itself seen vanishing: its co
 appeared, though a toast appearing at once in that slot looks the same (below). The price is the gap
 between a toast that did vanish and the next appearing in its slot within 30 s, covered when that one is
 not seen vanishing (it shows past its 30 s, goes in a change with the page, or the recording ends first).
-A held row is covered until it is emptied, and at most 30 s from the last frame of the change that brought
-its toast (a toast's life); a row in doubt until it is emptied or, after those 30 s, to its last change
-that could have been its going. The stack is covered while any row is held or in doubt, over every row
+A row held or in doubt is covered until it is emptied, and at most 30 s from the last frame of the change
+that brought its toast (a toast's life). A toast in doubt may as well have stayed through the change that
+put it in doubt: one clicked open as its app opens over the page and one staying while the page changes
+under it look the same until a later change (the click twin), so it is covered as long as a held one (the
+owner's decision of 2 Dec 2026, privacy first; before it, a row in doubt was covered only to its last change
+that could have been its going). The stack is covered while any row is held or in doubt, over every row
 that was (and its own changes in that time); it is followed while one is, while a change with the page in
 the last 30 s may have brought a toast, and until 30 s after the last change that could have brought one,
 a change with the page bringing one unseen only in that time (followed for as long as the page keeps
@@ -2953,15 +2956,12 @@ with one of 104 px sliding in 0.29 s after it).
 **What stays uncovered.** A lone toast shown longer than 30 s (Windows' *Dismiss notifications after* runs
 up to 5 minutes, and reminders and calls show until answered) is no notice at all, for a box living 30-60
 s in the corner is what the pop-ups a user opens are too (44,496 of the corpus' toast frames in 24 cases,
-as at the counting rule). In a stack a held toast shown longer is covered for 30 s from its coming and not
-after (the cap is a toast's life, and the price of ending a stack behind a busy page at all), and one in
-doubt only to its last change that could have been its going: one whose rows a scroll crossed 3 s after it
-came is covered for those 3 s, one that came next to a change with the page only through its coming
-(37,296 and 66,300 frames, in 24 cases each). Covering a row in doubt to 30 s from its toast's coming, as
-a held row is, leaves 26,904 and 34,188 of those (each past 30 s), but ends every stack whose toast went
-in a change with the page 30 s after that toast came instead of at the change (12,165 s more cover past
-the corpus' toasts, 278 stacks covered over 30 s past their last toast instead of 104), which six stack
-tests bounding a stack's end rule out. A toast arriving in the emptied corner more than 30 s after the
+as at the counting rule); no rule fits decision 8 there. In a stack a toast held or in doubt shown longer
+is covered for 30 s from its coming and not after (the cap is a toast's life, and the price of ending a
+stack behind a busy page at all): of the corpus' toasts shown 45-90 s whose rows a scroll crossed after
+they came, and of those shown 20-90 s that came next to a change with the page, 26,904 and 34,188 frames,
+each past 30 s, in 24 cases each (37,296 and 66,300 when a row in doubt was covered only to its last change
+that could have been its going). A toast arriving in the emptied corner more than 30 s after the
 last change that could have brought one is the stack's no more: it is a notice of its own, or, when a
 change with the page hides its appearance, not found. Notices are found only where they appear from still
 surroundings, so a first toast or a push the page hides, and a lone toast clicked open (one region with
@@ -3012,7 +3012,13 @@ Chromium capture) is a stretch of own changes going long: a toast arriving meanw
 with the page, covered only once it is seen going, so one still showing when the recording ends goes
 uncovered.
 
-**What is covered with no toast.** Three things look as a toast does. A picture-in-picture video at the
+**What is covered with no toast.** A toast in doubt is covered as long as a held one (above), so a stack whose
+last toast went in a change with the page (clicked open as its app opens, or sliding out wholly in a scroll),
+or whose rows a change in one frame alone crossed in the slot toasts come to (maybe one going, maybe one
+coming), is covered to 30 s after the last change that could have brought a toast, not to that change: on
+the corpus, 12,166 s more cover past the toasts, and 174 more stacks covered over 30 s past their last toast,
+each 30 s from a change seen at the first analysed frame after it (at most 30.05 s past it), the price of
+covering the toast that may have stayed. Three things look as a toast does. A picture-in-picture video at the
 bottom right whose motion reaches its window's right edge (Chrome and Edge open the window 16 px from the
 frame's edge, in its last column of tiles: a talking head framed right, a pan) is taken for toasts sliding
 in: after a frame the video repeats (one in five or six at 24 or 25 fps in a 30 fps recording) a box of

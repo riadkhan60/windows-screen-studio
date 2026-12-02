@@ -425,11 +425,14 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(coversIn(r.found, 18, 38)).toBe(false)
   })
 
-  it('new-click: the last toast of a stack clicked as its app opens over the page is covered to its going, and the stack ends with it', () => {
+  it('new-click: the last toast of a stack clicked as its app opens over the page is covered to its going, and, as it may as well have stayed through that change, as long as a held toast', () => {
     const toasts = ([{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]] }, { from: 12, to: 20, y0: g.LOW, vanish: true }] as Spec[]).map((sp) => toastOf(g, sp))
     const r = run({ size: HD, fps: 60, seconds: 80, toasts, extra: during([[20, 20.4]], P) })
     expect(r.bad).toEqual([])
-    expect(r.end).toBeLessThan(20.4 + 0.6)
+    // B clicked as its app opens looks the same as the page changing under B as it stays: covered 30 s from the last frame
+    // of its slide-in (12.3 s), no longer (the owner's decision of 2 Dec 2026, privacy first for K11; before it, the stack
+    // ended with the page's change at 20.4 s).
+    expect(r.end).toBeCloseTo(12.3 + 30, 1)
   })
 
   it("new-scroll: a third toast's push while the page scrolls 0.8 s from just before it is covered", () => {
