@@ -481,9 +481,10 @@ Found since, and not done here:
   Bangladesh with an English UI does not find its local phone numbers unless the user adds the region.
   It touches §0's decision 2, so it is left for the lead: the end-to-end Finds add GB and BD in the
   dialog (e38d3df), which hides it from the tests.
-- **Test 133 is at its limit.** Flown's docs read as speech give 10 hits, the most it allows (two are
-  the sample address `anna.li@acme.de` in a doc, found by the one-word rule). A doc that adds a sample
-  email or card number said in prose will fail it; nothing is wrong with the rules.
+- **Test 133 is one hit below its limit.** Flown's docs read as speech give 9 hits, one fewer than the
+  10 it allows (two are the sample address `anna.li@acme.de` in a doc, found by the one-word rule). Two
+  more hits fail it, as a doc adding two sample emails or card numbers said in prose would; nothing is
+  wrong with the rules.
 - **Cover this text everywhere's estimate** is Find's whole first estimate even when main still keeps
   the last Find's reads and the run is a search of them (seconds): `underCover` does not say whether
   it keeps them. It overstates, never understates.
