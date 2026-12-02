@@ -555,6 +555,15 @@ export const BD_MOBILE = /^(?:01[3-9]\d{8}|8801[3-9]\d{8})$/
 export const SAID_AT: ReadonlySet<string> = new Set(['at', 'অ্যাট', 'এট', 'arroba', 'एट'].map((w) => w.normalize('NFC')))
 export const SAID_DOT: ReadonlySet<string> = new Set(['dot', 'ডট', 'punto', 'डॉट'].map((w) => w.normalize('NFC')))
 export const SAID_TLDS: ReadonlySet<string> = new Set(['com', 'net', 'org', 'io', 'co', 'edu', 'gov', 'bd', 'uk', 'in', 'es', 'ai', 'dev', 'me', 'info', 'কম', 'নেট', 'অর্গ'].map((w) => w.normalize('NFC')))
+/**
+ * The words said between the parts of an address and how each is written: "dot" (ডট, punto, डॉट) ".", "underscore" "_",
+ * "dash" or "hyphen" (ড্যাশ, guion, guión) "-". In a name they join its words in any script, and are no name words.
+ */
+export const SAID_ADDRESS_SEPARATORS: ReadonlyMap<string, string> = new Map([
+  ...[...SAID_DOT].map((w): [string, string] => [w, '.']),
+  ['underscore', '_'],
+  ...['dash', 'hyphen', 'ড্যাশ', 'guion', 'guión'].map((w): [string, string] => [w.normalize('NFC'), '-'])
+])
 /** Words before `at` that are not part of the address. */
 export const SAID_ADDRESS_STOP = /^(?:is|me|my|email|mail|at|to|write|it's|its|or|and)$/
 /** A word that can be part of an address said aloud. */

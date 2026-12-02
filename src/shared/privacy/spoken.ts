@@ -7,6 +7,7 @@
 import type { Bleep, CaptionSegment, CaptionWord, Project } from '../types'
 import { isPrivateBleep, privateGroupOf, privateKindOf } from './coverData'
 import { digitRuns, edgesOf, MAX_RULE_DIGITS, runForms, runsNear, variantsOf, wordsInTime, type DigitRun } from './detect/saidDigits'
+import { SAID_ADDRESS_SEPARATORS, SAID_AT, SAID_DOT } from './detect/tables'
 
 export interface SpokenForms {
   /** Word and phrase forms, matched on word boundaries and case-insensitively. */
@@ -40,35 +41,57 @@ function groupings(digits: string): string[] {
   return [...new Set([digits, fours.join(' '), fours.join('-')])]
 }
 
-const AT_WORDS = new Set(['at', 'অ্যাট', 'এট', 'arroba', 'एट'].map((w) => w.normalize('NFC')))
-const DOT_WORDS = new Set(['dot', 'ডট', 'punto', 'डॉट'].map((w) => w.normalize('NFC')))
 /**
- * How a word said in an address is written, in its name as in its domain: "dot" ".", "underscore" "_", "dash" or
- * "hyphen" "-", and a top-level domain said in Bangla script in Latin letters (কম "com").
+ * How a word said in an address is written, in its name as in its domain: the separator words ("dot" ".",
+ * "underscore" "_", "dash" or "hyphen" "-"), and a top-level domain said in Bangla script in Latin letters (কম "com").
  */
 const ADDRESS_WRITTEN: ReadonlyMap<string, string> = new Map([
-  ...[...DOT_WORDS].map((w): [string, string] => [w, '.']),
-  ['underscore', '_'],
-  ...['dash', 'hyphen', 'ড্যাশ', 'guion', 'guión'].map((w): [string, string] => [w.normalize('NFC'), '-']),
+  ...SAID_ADDRESS_SEPARATORS,
   ...[['কম', 'com'], ['নেট', 'net'], ['অর্গ', 'org']].map(([w, x]): [string, string] => [w.normalize('NFC'), x])
 ])
 const writtenInAddress = (w: string): string => ADDRESS_WRITTEN.get(w.toLowerCase()) ?? w
 
-/** An address said aloud ("jane dot doe at example dot com") as it is written ("jane.doe@example.com"), or null. */
-function saidAddress(words: readonly string[]): string | null {
+/**
+ * The words of an address's name as written, each number said in words written in digits as the spoken rules read it
+ * ("john eighty five": "john85", "double seven": "77").
+ */
+function nameInDigits(name: readonly string[]): string {
+  const numbers = digitRuns(name.map((text, i) => ({ text, start: i, end: i + 0.5 }))).flatMap((r) => r.spans.map((span, k) => ({ span, digits: r.tokens[k] })))
+  let out = ''
+  for (let i = 0; i < name.length; i++) {
+    const n = numbers.find(({ span: [a, b] }) => a <= i && i <= b)
+    if (!n) out += writtenInAddress(name[i])
+    else if (n.span[0] === i) out += n.digits
+  }
+  return out
+}
+
+/**
+ * An address said aloud ("jane dot doe at example dot com") as it may be written ("jane.doe@example.com"), or none. The
+ * words cannot tell where its name starts ("you can reach me on jsmith at …": "onjsmith" is a name too), so it is given
+ * from each of its name words (the hit holds 4 at most; a separator word starts none), each with its number words as
+ * said and in digits ("john85@gmail.com"): 8 forms at most.
+ */
+function saidAddresses(words: readonly string[]): string[] {
   const ws = words.map((w) => bare(w))
-  if (ws.length === 1 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ws[0])) return ws[0]
-  let at = ws.findIndex((w) => AT_WORDS.has(w.toLowerCase()))
-  let skip = 1
+  if (ws.length === 1 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ws[0])) return [ws[0]]
+  const at = ws.findIndex((w) => SAID_AT.has(w.toLowerCase()))
+  if (at <= 0) return []
   // "at the rate"
-  if (at > 0 && ws[at + 1]?.toLowerCase() === 'the' && ws[at + 2]?.toLowerCase() === 'rate') skip = 3
-  if (at <= 0) return null
-  const name = ws.slice(0, at).map(writtenInAddress).join('')
+  const skip = ws[at + 1]?.toLowerCase() === 'the' && ws[at + 2]?.toLowerCase() === 'rate' ? 3 : 1
   const domain = ws.slice(at + skip)
-  if (!domain.length || !domain.some((w) => DOT_WORDS.has(w.toLowerCase()))) return null
+  if (!domain.length || !domain.some((w) => SAID_DOT.has(w.toLowerCase()))) return []
   const host = domain.map(writtenInAddress).join('')
-  at = host.indexOf('.')
-  return name && at > 0 && !host.endsWith('.') ? `${name}@${host}` : null
+  const dot = host.indexOf('.')
+  if (dot <= 0 || host.endsWith('.')) return []
+  const out = new Set<string>()
+  for (let s = 0; s < at; s++) {
+    if (SAID_ADDRESS_SEPARATORS.has(ws[s].toLowerCase())) continue
+    const name = ws.slice(s, at)
+    out.add(`${name.map(writtenInAddress).join('')}@${host}`)
+    out.add(`${nameInDigits(name)}@${host}`)
+  }
+  return [...out]
 }
 
 /** A caption word is one of a private bleep's own words when its middle lies inside the bleep shrunk back by its widening. */
@@ -113,7 +136,8 @@ function wordsOf(transcript: Project['transcript']): Words {
  * parted by any word between them ("my PIN is 48 29. Again, 48 29." is two). A saying of a number gives
  * the digit forms of the run it was said in, as the rules read it (runForms: its digits and every reading
  * of it), with their usual written groupings, never its number words; an address said aloud gives it as
- * written, any other hit the whole phrase as written and folded.
+ * it may be written (saidAddresses), any other hit the whole phrase as written and folded, and a password
+ * also the digit forms of its runs of four digits or more.
  */
 export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): SpokenForms | null {
   const bleeps = project.bleeps
@@ -184,9 +208,9 @@ export function spokenForms(project: Pick<Project, 'transcript' | 'bleeps'>): Sp
         }
         if (!password) continue
       }
-      const address = kind === 'email' || texts.length === 1 ? saidAddress(texts) : null
-      if (address) phrases.add(address)
-      if (address && kind === 'email' && texts.length > 1) {
+      const addresses = kind === 'email' || texts.length === 1 ? saidAddresses(texts) : []
+      for (const a of addresses) phrases.add(a)
+      if (addresses.length && kind === 'email' && texts.length > 1) {
         phrases.add(texts.join(' '))
         continue
       }

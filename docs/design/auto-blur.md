@@ -3296,7 +3296,7 @@ just made (decision 11).
   | phone | 7-15 digits with a phone word (score 0.92 when valid for one of the user's regions by the same libphonenumber check as the screen, §6.8, and 0.85 when not: a number said after a phone word is covered either way), or a Bangladeshi mobile `01[3-9]` + 8 digits (or `8801…`) with no label (but in a list read aloud cut out of a longer run) |
   | id | 6-20 digits with an ID word (social security, SSN, account, routing, passport, licence, national insurance, Aadhaar, NID, অ্যাকাউন্ট, হিসাব, পাসপোর্ট, এনআইডি, cuenta, खाता, आधार) |
   | password | a password word followed at once by `is`, `was`, `be`, `it's` or a translation of "is", "was" or "be" (the code row's list), or with a colon or an equals sign written on it or as a word of its own after it ("the password: hunter two", "my password = 4829"; check round 3 after the rebuild: those of the tables never matched, as every word is compared without its punctuation, and 3 such passwords were heard; the installed packages give 11 hits more, 107 and 162 one file a recording, each the value of `password:` in a code sample, which the words cannot tell from a password said); then up to 6 words, ending at a pause over 1.0 s or the sentence's end ("la contraseña era hunter dos"), and a password that ends inside a run of digits ends where the run ends when the run is a number a rule reads, of 20 digits at most ("my password is one two three four five six seven eight"; check round 3 after the rebuild: "seven eight" were heard past the six words). "it skips password boxes" gives nothing; "the password is weak" bleeps "weak", and "we are leaving the password era behind" bleeps "behind" (Spanish "era" is "was") |
-  | email | `<1-4 words> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`; and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email, key and link rules and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below) |
+  | email | `<a name> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`; the name is the word right before `at` and up to 3 more name words before it, in Latin letters and none a stop word (is, me, my, email, mail, at, to, write, it's, its, or, and), said with no pause over 1.0 s, and the separator words said between them in any script (dot, ডট, punto, डॉट, underscore, dash, hyphen, ড্যাশ, guion, guión), which are no name words (final check: counted as name words, a name of two dots or with an underscore, "john dot smith dot junior", "mary underscore jones nineteen ninety", left its first word heard, and a separator in no Latin letters ended the name, so "riad ড্যাশ hasan" left "riad ড্যাশ" heard: 3 vectors, the same at `1907446`); and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email, key and link rules and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below) |
   | name | a caption word whose double-metaphone codes equal a listed word's and within edit distance 2 (Latin script); Bangla-script words against Bangla entries by edit distance of their NFC forms |
 
 - **Every condition held by a test**: check round 3 after the rebuild found 26 conditions of these rules and
@@ -3398,11 +3398,19 @@ caption and every run were read again (check round 1 after the rebuild):
   a vector whose secret is 2024; 884 typed copies stay unmasked against 9,722 at `1907446` (998 before
   check round 3's fixes, 1,190 before check round 2's; none of them in check round 2's family now, and in
   check round 3's only the 16 of the 4 cards written with no mark, a limit §7.2 states).
-- For emails said aloud, the address as written (`name@domain.tld`), its name written as its domain is: "dot" as `.`,
-  "underscore" as `_`, "dash" or "hyphen" as `-`, and a top-level domain said in Bangla script in Latin letters (কম as
-  `com`), so "jane dot doe at example dot com" gives `jane.doe@example.com` (check round 3 after the rebuild: the name's
-  words were joined as said, `janedotdoe@example.com`, and the 4 addresses said so kept their 8 typed copies readable, the
-  same at `1907446`).
+- For emails said aloud, the address as it may be written (`name@domain.tld`), its name written as its domain is: the
+  separator words as they are typed ("dot" as `.`, "underscore" as `_`, "dash", "hyphen", ড্যাশ, "guion" or "guión" as
+  `-`) and a top-level domain said in Bangla script in Latin letters (কম as `com`), every word looked up in lower case, so
+  "jane dot doe at example dot com" gives `jane.doe@example.com` (check round 3 after the rebuild: the name's words were
+  joined as said, `janedotdoe@example.com`, and the 4 addresses said so kept their 8 typed copies readable, the same at
+  `1907446`). The words cannot tell where a name starts: the hit takes the words before it that are no stop word, so "you
+  can reach me on jsmith at gmail dot com" bleeps "on", which may be the name's first word. The address is therefore given
+  from each name word of the hit (4 at most; a separator word starts none), each twice, its number words as said and in
+  digits ("john eighty five" gives `johneightyfive@gmail.com` and `john85@gmail.com`): 8 forms an address at most, each a
+  whole address matched on word boundaries (final check: the only form was the hit's whole name, `onjsmith@gmail.com`, so
+  the typed copy stayed readable after an ordinary word, "reach me on", "contact", "mi correo es", or with a number in the
+  name: 14 vectors, 15 typed copies, the same at `1907446`). The price is a typed address that ends as a longer one said
+  does masked with it (`smith.junior@gmail.com` when "john dot smith dot junior at gmail dot com" was said).
 
 `maskPrivate(text, forms): string` replaces every occurrence of a form in `text` with `•` for each of
 its letters and digits, keeping spaces and punctuation. Word and phrase forms match **on word
