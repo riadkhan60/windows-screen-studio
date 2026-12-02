@@ -3401,10 +3401,9 @@ just made (decision 11).
   or social security number or a password said right before "at" and a site, and two listed names: all 136 leaked, 568
   typed copies; at `b979e0d`, which found no address with a domain written as one word, only "my email is john smith at
   gmail.com", its address heard after the name and typed readable, 2 words and 1 typed copy; at `1907446` 20 vectors, 2
-  words heard and 25 typed copies). A domain
-  said with "dot" did so at `b979e0d` and `1907446` too ("the code is 482913 at example dot com" left "Code 482913"
-  readable). The price is two items in Review over the same words, the email and the number, the name or the
-  password; deleting the email as a false hit keeps the other.
+  words heard and 25 typed copies). A domain said with "dot" did so at `b979e0d` and `1907446` too ("the code is
+  482913 at example dot com" left "Code 482913" readable). The price is two items in Review over the same words, the
+  email and the number, the name or the password; deleting the email as a false hit keeps the other.
 - **Conditions held by tests**: check round 3 after the rebuild found 26 conditions of these rules and
   of the forms (§7.3) that every test passed without: the label context's 12 words and 10 s on either side,
   the pair test of a number word alone beyond a break, the empty word passed over before a value, an ID's 6
