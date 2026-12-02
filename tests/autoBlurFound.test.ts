@@ -433,39 +433,44 @@ describe('auto-blur P4: notices and found covers', () => {
     const at60 = { capture: { ...screen.capture, fps: 60 } }
     const PAGE: Box = [0, 0, 1920, 1032]
     const pushed = (): Toast[] => [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW)]
-    const cases: [string, Toast[], (t: number) => Box[]][] = [
-      ['B clicked at 18 s, its app opening over 0.4 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.4 ? [PAGE] : [])],
-      ['B clicked at 18 s, its app opening over 0.2 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.2 ? [PAGE] : [])],
-      ['A gone at 13 s, B clicked at 18 s', [winToast(10, 13, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.4 ? [PAGE] : [])],
-      ['A clicked at 13 s, B clicked at 18 s', [winToast(10, 13, TOAST_LOW, [[12, TOAST_HIGH]], true), winToast(12, 18, TOAST_LOW, [], true)], (t) => ((t >= 13 && t < 13.4) || (t >= 18 && t < 18.4) ? [PAGE] : [])],
-      ['A gone at 14 s, B sliding out at 25 s while the page scrolls 24.9-25.5 s', [winToast(10, 14, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 25, TOAST_LOW)], (t) => (t >= 24.9 && t < 25.5 ? [PAGE] : [])],
+    // Each case: its name, toasts and page; and, where the last going hides in the page, `came`: the last frame of the change
+    // that brought B (its slide-in, ending at 12.3 s), or of a later one that could have.
+    const cases: [string, Toast[], (t: number) => Box[], number?][] = [
+      ['B clicked at 18 s, its app opening over 0.4 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.4 ? [PAGE] : []), 12.3],
+      ['B clicked at 18 s, its app opening over 0.2 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.2 ? [PAGE] : []), 12.3],
+      ['A gone at 13 s, B clicked at 18 s', [winToast(10, 13, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 18, TOAST_LOW, [], true)], (t) => (t >= 18 && t < 18.4 ? [PAGE] : []), 12.3],
+      ['A clicked at 13 s, B clicked at 18 s', [winToast(10, 13, TOAST_LOW, [[12, TOAST_HIGH]], true), winToast(12, 18, TOAST_LOW, [], true)], (t) => ((t >= 13 && t < 13.4) || (t >= 18 && t < 18.4) ? [PAGE] : []), 12.3],
+      ['A gone at 14 s, B sliding out at 25 s while the page scrolls 24.9-25.5 s', [winToast(10, 14, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 25, TOAST_LOW)], (t) => (t >= 24.9 && t < 25.5 ? [PAGE] : []), 12.3],
       // B's going starts with the page while A's is still sliding out: the rest of B sliding out, after the page, is B's.
       ['A gone at 16 s, B sliding out at 16.2 s while the page changes 16.2-16.43 s', [winToast(10, 16, TOAST_LOW, [[12, TOAST_HIGH]]), winToast(12, 16.2, TOAST_LOW)], (t) => (t >= 16.2 && t < 16.43 ? [PAGE] : [])]
     ]
-    // B sliding out at 18 s while the page scrolls for 0.2, 0.6 or 2 s, the scroll starting at every analysed frame from 17 s to 18.3 s.
+    // B sliding out at 18 s while the page scrolls for 0.2, 0.6 or 2 s, the scroll starting at every analysed frame from 17 s
+    // to 18.3 s. B's slide-out shows at the analysed frames 18.033-18.3 s. A scroll lasting past its last one and starting by
+    // its third (18.1 s) hides B's going but for at most its first two frames: B came at 12.3 s or, where its slide-out's
+    // first frames show before the page (the scroll starting after 18 s), the last of them could have brought it (the
+    // analysed frame before the scroll's first, to within a frame).
     for (let f = 17 * 30; f <= 18.3 * 30 + 1e-9; f++)
       for (const long of [0.2, 0.6, 2]) {
         const from = f / 30
-        cases.push([`B sliding out at 18 s while the page scrolls ${from.toFixed(3)}-${(from + long).toFixed(3)} s`, pushed(), (t) => (t >= from && t < from + long ? [PAGE] : [])])
+        const hides = from <= 18.1 + 1e-9 && from + long > 18.3 + 1e-9
+        cases.push([`B sliding out at 18 s while the page scrolls ${from.toFixed(3)}-${(from + long).toFixed(3)} s`, pushed(), (t) => (t >= from && t < from + long ? [PAGE] : []), hides ? (from <= 18 + 1e-9 ? 12.3 : from - 1 / 30) : undefined])
       }
     // The page changing for 0.2 s every 10 s, or for 0.6 s every 3 s, at the phases where it changes during A's going
     // (whose start and end each are its own, and counted once) or B's.
     for (const p of [6, 6.1, 6.2, 7.9, 8, 8.1, 8.2]) cases.push([`page for 0.2 s every 10 s from ${p} s`, pushed(), (t) => (t >= p && (t - p) % 10 < 0.2 ? [PAGE] : [])])
     for (const p of [0.15, 0.2, 0.25]) cases.push([`page for 0.6 s every 3 s from ${p} s`, pushed(), (t) => (t >= p && (t - p) % 3 < 0.6 ? [PAGE] : [])])
-    for (const [name, toasts, page] of cases) {
+    for (const [name, toasts, page, came] of cases) {
       const found = findNotices(toastLook(toasts, 60, page), at60)
       expect(uncoveredToasts(found, toasts, 60), name).toEqual([])
       // The stack ends with the last toast's going where it is seen, at most a 2 s scroll after the last one went. Where that
-      // going is one region with the page (B clicked as its app opens, or sliding out wholly in a scroll), it looks the same
-      // as the page changing under B as it stays (the toasts are see-through): B is then covered as a held toast is, 30 s
-      // from the last frame of the change that brought it (its slide-in, ending at 12.3 s), or of a later one that could
-      // have (the first frame of its slide-out, seen across its slot right before the page). Never longer: never more than
-      // 30 s past its last frame, so never to the recording's end (the owner's decision of 2 Dec 2026, privacy first for
-      // K11; before it, every case ended within 2.1 s of the last toast frame).
+      // going is one region with the page (B clicked as its app opens, or sliding out in a scroll that hides all of it but at
+      // most its first two frames), it looks the same as the page changing under B as it stays (the toasts are
+      // see-through): B is then covered as a held toast is, 30 s from `came`, never longer, so never to the recording's end
+      // (the owner's decision of 2 Dec 2026, privacy first for K11; before it, these cases too ended within 2.1 s of the last
+      // toast frame).
       const end = Math.max(...found.map((n) => n.end))
-      const last = lastToastFrame(toasts, 60)
-      if (/clicked/.test(name) || end >= last + 2.1) expect(end, name).toBeGreaterThanOrEqual(12.3 + 30 - 1e-6)
-      expect(end, name).toBeLessThan(last + 30)
+      if (came === undefined) expect(end, name).toBeLessThan(lastToastFrame(toasts, 60) + 2.1)
+      else expect(end, name).toBeCloseTo(came + 30, 1)
     }
   }, 60_000)
 
