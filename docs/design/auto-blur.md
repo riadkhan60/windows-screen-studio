@@ -2913,11 +2913,20 @@ push four tiles (not two) inside the column as a sign that toasts slide; two row
 rows a toast left leaving with it; a change with the page counting in a row at 90% (not 80%) of its tiles;
 equal row ratios read as a drop; the one-frame read over rows of no toast-like track; a strip at the edge
 cut by the page within two frames (not the next); a push's box settling within 3 s (not 2), and its
-slide-in looked for 1 s (not 0.5) before or after its going; a toast seen going after a misread going
-covered back 40 s (not 30), and one appearing at once in rows a going emptied likewise; a box 380 px (not
-352) at the least as wide as a toast, below any Windows toast's box (384 px at 100%); own changes three
-frames (not two) apart as one stretch, and runs waiting only while the next change is a frame away; a
-toast that came unseen covered from 40 s (not 30) before the change that shows it; and "right before a
+slide-in looked for 1 s or 0.2 s (not 0.5) before or after its going (0.2 s leaves no more of the corpus'
+toast frames uncovered and makes 207 fewer notices over no toast, all on its picture-in-picture videos at
+the frame's right edge, below); a toast seen going after a misread going covered back 40 s (not 30), and
+one appearing at once in rows a going emptied likewise, and where such a toast appeared kept after its
+rows are emptied (309 fewer notices over no toast on those videos, 27 s longer in all); a box 380 px (not
+352) at the least as wide as a toast, below any Windows toast's box (384 px at 100%); rows changed in a
+frame read as one strip of a track while each one's left column is within one tile or four (not two) of
+the row above's (one makes 13 more notices over no toast and covers 55 s less past the corpus' toasts,
+four covers 23 s more); own changes three frames (not two) apart as one stretch, and runs waiting only
+while the next change is a frame away; a toast that came unseen covered from 40 s (not 30) before the
+change that shows it, and one that may have come in a change read in doubt looked for as come unseen, and
+its 30 s counted, from that change's end rather than its frame (two more stacks then covered over 30 s
+past their last toast); the stack's spans less than 1 s apart joined, not only those that touch (295 s
+more cover past the toasts, and 432 fewer notices over no toast, 31 s longer in all); and "right before a
 change of the stack" taken as 0.8 s (not 0.5). Eight bounds on the privacy side are pinned each by a case
 that leaks when it is moved: a row in doubt covered up to 30 s from its toast's coming (25 s leaves a
 toast shown 28 s uncovered), a tall going covered back 30 s (20 s leaves toasts that stayed 25 s after
@@ -2926,7 +2935,7 @@ the frame), boxes up to 35% of the frame's width (30% misses a toast at 3840x240
 px and 30.6% of the frame, and 34% one at 2736x1824 and 250%), 0.5 s right before a change of the stack
 (0.3 s empties the rows of toasts still showing when a change behind them in one frame comes 0.4 s after
 the page scrolled), the next toast seen sliding in as a strip from more than two tiles inside the column
-(more than four leaves 8,917 of the corpus' toast frames uncovered in 15 cases, among them a toast 260 px
+(more than four leaves 8,887 of the corpus' toast frames uncovered in 15 cases, among them a toast 260 px
 high pushed at 1440p and 100%, whose pusher shows in its box only three and four tiles in), a push's start
 looked for the slide's 0.5 s before its move shows (0.17 s leaves 951 of the corpus' toast frames
 uncovered in 75 cases, among them those of a toast moving up while a change with the page hides its push,
