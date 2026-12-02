@@ -604,7 +604,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         // Held rows: a toast vanishing (a slot high), or two slots at once (a close-up with animations off, or a taller
         // toast vanishing: in doubt).
         if (hi - lo + 1 <= slot + 1) {
-          // A toast that appeared into rows a going emptied, seen vanishing, did appear there: its cover starts where it did.
+          // A toast read as appearing into rows a going emptied, seen vanishing, is taken to have appeared there: its cover
+          // starts where it appeared. A newer toast appearing at once where a replaced one went looks the same (§6.13).
           for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) from[r] = appeared[r]
           goes(lo, hi, () => at(k))
         } else for (let r = lo; r <= hi; r++) doubt(r, at(k), null)
