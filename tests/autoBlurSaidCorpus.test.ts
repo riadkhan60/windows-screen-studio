@@ -6,14 +6,15 @@ import { maskPrivate, spokenForms } from '../src/shared/privacy/spoken'
 import { speechTranscript } from './autoBlurRulesFixtures'
 
 /*
- * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 9,015 vectors): a few vectors of each of its
+ * Auto-blur §7.2-7.3 against the speech corpus (rethink/speech-corpus, 9,070 vectors): a few vectors of each of its
  * families, with the corpus' truth, chosen where the rules get them right and, in every family where 1907446 leaked,
- * vectors it leaked (check-r1, check-r2 and check-r3: the cases check rounds 1, 2 and 3 after the rebuild found, each
- * leaking at the head its round checked, but for a card dictated digit by digit with commas, written to price a bound on
- * card readings that would leave it heard). One letter a caption word: S a digit word of the secret (bleeped), I a word
- * inside a saying (free), M a neighbouring word the words cannot tell from a digit (free: the bounded over-cover), N a
- * word that must not be bleeped. Every typed copy is masked; every safe text stays as it is, and so do the texts every
- * corpus vector holds.
+ * vectors it leaked (check-r1, check-r2, check-r3 and final: the cases check rounds 1, 2 and 3 and the final check after
+ * the rebuild found, each leaking at the head its round checked, but for a card dictated digit by digit with commas,
+ * written to price a bound on card readings that would leave it heard). One letter a caption word: S a word of the
+ * secret (bleeped), I a word inside a saying (free), M a neighbouring word the words cannot tell from the secret's
+ * (free: the bounded over-cover), N a word that must not be bleeped. Every typed copy is masked (every digit, or for a
+ * secret said in words the text it must come out as); every safe text stays as it is, and so do the texts every corpus
+ * vector holds.
  */
 
 interface Vector {
@@ -22,6 +23,8 @@ interface Vector {
   labels: string
   noHit?: boolean
   typed?: string[]
+  /** For a secret said in words (an address), the text each typed copy must come out as; else its digits masked. */
+  masked?: Record<string, string>
   safe?: string[]
   regions?: string[]
 }
@@ -149,6 +152,11 @@ const FAMILIES: Record<string, Vector[]> = {
     {"id": "check4-gen/1985", "said": "use backup code number two six zero two seven... Two more steps.", "labels": "NNNNMSSSSMNN", "typed": ["Code 6027", "Code 6 0 2 7"]},
     {"id": "check4-gen/0001", "said": "the code is, um, eight seven seven eight nine three. Two more steps.", "labels": "NNNNSSSSSSMNN", "typed": ["Code 877893", "Code 8 7 7 8 9 3", "Code 877-893"]},
   ],
+  'final': [
+    {"id": "final/email-domain-word/my-email-is", "said": "My email is jsmith at gmail.com, so write that down.", "labels": "NNNSSSNNNN", "typed": ["jsmith@gmail.com"], "masked": {"jsmith@gmail.com": "••••••@•••••.•••"}},
+    {"id": "final/email-forms/reach-me-on", "said": "you can reach me on jsmith at gmail dot com", "labels": "NNNNMSSSSS", "typed": ["Contact: jsmith@gmail.com", "jsmith@gmail.com"], "masked": {"Contact: jsmith@gmail.com": "Contact: ••••••@•••••.•••", "jsmith@gmail.com": "••••••@•••••.•••"}},
+    {"id": "final/email-forms/two-dots", "said": "my email is john dot smith dot junior at gmail dot com", "labels": "NNNSSSSSSSSS", "typed": ["john.smith.junior@gmail.com"], "masked": {"john.smith.junior@gmail.com": "••••.•••••.••••••@•••••.•••"}},
+  ],
 }
 
 const hidden = (text: string): string => text.replace(/[0-9০-৯०-९]/gu, '•')
@@ -170,7 +178,7 @@ function check(v: Vector): void {
     if (v.labels[i] === 'S') expect(bleeped[i], `${v.id}: "${w.text}" is heard`).toBe(true)
     if (v.labels[i] === 'N') expect(bleeped[i], `${v.id}: "${w.text}" is bleeped`).toBe(false)
   })
-  for (const t of v.typed ?? []) expect(maskPrivate(t, forms), `${v.id}: ${t}`).toBe(hidden(t))
+  for (const t of v.typed ?? []) expect(maskPrivate(t, forms), `${v.id}: ${t}`).toBe(v.masked?.[t] ?? hidden(t))
   for (const t of [...SAFE, ...(v.safe ?? [])]) expect(maskPrivate(t, forms), `${v.id}: ${t}`).toBe(t)
 }
 
