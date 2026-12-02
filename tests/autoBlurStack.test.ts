@@ -212,15 +212,25 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     expect(r.bad).toEqual([])
   })
 
-  it('Animations off: a change across empty rows in one frame alone is a toast appearing, which then holds them; a toast vanishing from held rows a slot high empties them', () => {
+  it('Animations off: a change across empty rows in one frame alone is a toast appearing, which then holds them; a toast vanishing from held rows a slot high empties them, but where it was read appearing into rows a going emptied, in the slot toasts come to, it is read both ways', () => {
     // A pushed by B at 12, B vanishes at 14 (no close-up), C appears in its slot at 15 and vanishes at 18, A at 20; E at 35.
     const r = run([{ from: 10, to: 20, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 14, y0: LOW, ...OFF }, { from: 15, to: 18, y0: LOW, ...OFF }, { from: 35, to: 40, y0: LOW, ...OFF }], 70)
     expect(r.bad).toEqual([])
-    expect(coversIn(r.found, 20, 35)).toBe(false)
+    // C appeared at once in rows B's vanishing emptied, so its vanishing at 18 s may as well be a newer toast appearing (one
+    // replaced in its slot at once reads so, the phantom twin): the slot stays covered from it through E (each of E's
+    // changes read both ways too), to 30 s after E's vanishing at 40 s or the recording's end at 70 s, the earlier (the
+    // owner's decision of 2 Dec 2026, privacy first for K10; before it, the corner was uncovered from A's going at 20 s).
+    expect(coversIn(r.found, 20, 35)).toBe(true)
+    expect(r.end).toBeCloseTo(Math.min(40 + 30, 70), 3)
     // A pushed by B at 12, gone at 14 and 16; C appears in the emptied corner at 38 s and D at 55 s, each for 5 s.
     const late = run([{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 16, y0: LOW, ...OFF }, { from: 38, to: 43, y0: LOW, ...OFF }, { from: 55, to: 60, y0: LOW, ...OFF }], 90)
     expect(late.bad).toEqual([])
-    expect(coversIn(late.found, 43.03, 55)).toBe(false)
+    // C, read appearing into rows B's going emptied 22 s before, is covered back to that going; its vanishing at 43 s may be a
+    // newer toast appearing, so the slot stays covered to D, and to 30 s after D's vanishing at 60 s or the recording's
+    // end, the earlier (before the decision, the corner was uncovered between C and D).
+    expect(coversIn(late.found, 16.3, 38)).toBe(true)
+    expect(coversIn(late.found, 43.03, 55)).toBe(true)
+    expect(late.end).toBeCloseTo(Math.min(60 + 30, 90), 3)
   })
 
   it('Animations off: a toast of the stack replaced in its slot at once by a newer one of its app, or redrawn at once, reads as a vanish; the newer one vanishing later reads as a toast appearing in the rows that vanish emptied, and, never seen vanishing itself, is covered back to it', () => {
@@ -248,6 +258,23 @@ describe('auto-blur §6.13: a pushed stack, row by row', () => {
     const icon = (t: number): Box[] => (Math.abs(t - 45) < 0.01 ? [[1690, 1060, 30, 20]] : [])
     const pushed = run([{ from: 10, to: 13, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 14, y0: LOW, ...OFF }, { from: 30, to: 31, y0: LOW, ...OFF }, C, { from: 50, to: 55, y0: LOW, ...OFF }], 70, icon)
     expect(pushed.bad).toEqual([])
+  })
+
+  it("Animations off: a toast read as appearing at once into rows a going emptied, then seen vanishing in the slot toasts come to, may as well have been the newer toast of one replaced in its slot at once going, and its vanishing a newer toast appearing (the phantom twin: the same look data): both readings are covered, back to that going and on from the vanishing", () => {
+    const shown = (from: number, to: number) => (t: number): Box | null => (t < from - 1e-6 || t >= to - 1e-6 ? null : [X, LOW, W, 104])
+    const redraw = (t: number): Box[] => (Math.abs(t - 15) < 0.01 ? [[X, LOW, W, 104]] : [])
+    const AB: Spec[] = [{ from: 10, to: 14, y0: LOW, moves: [[12, HIGH]], ...OFF }, { from: 12, to: 15, y0: LOW, ...OFF }]
+    // The bottom slot changes at once at 15, 20 and 25 s. Phantom: B replaced at once by B2 at 15 s, B2 going at 20 s, C
+    // appearing at 25 s and still showing when the recording ends at 50 s. Late: B vanishing at 15 s, C' appearing at 20 s
+    // and vanishing at 25 s. The same look data give the same cover, holding every toast of both.
+    const phantom = run([...AB, shown(15, 20), shown(25, 99)], 50, redraw)
+    const late = run([...AB, shown(20, 25)], 50, redraw)
+    expect(phantom.bad).toEqual([])
+    expect(late.bad).toEqual([])
+    expect(late.found).toEqual(phantom.found)
+    // Phantom, C appearing at 44 s and going in a page scroll 47-47.6 s: covered to that change.
+    const hidden = run([...AB, shown(15, 20), shown(44, 47.2)], 60, (t) => [...redraw(t), ...page([[47, 47.6]])(t)])
+    expect(hidden.bad).toEqual([])
   })
 
   it('Animations off: a change across held rows higher than a slot in one frame alone is in doubt (two slots closing up at once), never a toast going', () => {

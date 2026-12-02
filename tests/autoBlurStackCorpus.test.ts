@@ -390,11 +390,16 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad).toEqual([])
   })
 
-  it('check4: animations off, a toast appearing in the emptied corner 12 s after the stack and shown 15 s is covered, and the empty corner is not (lateOff)', () => {
+  it('check4: animations off, a toast appearing in the emptied corner 12 s after the stack and shown 15 s is covered, and, as it may be the newer toast of one replaced in its slot at once going, so is the corner back to the going that emptied it (lateOff)', () => {
     const toasts = ([{ from: 10, to: 14, y0: g.LOW, moves: [[12, g.HIGH]], ...OFF }, { from: 12, to: 16, y0: g.LOW, ...OFF }, { from: 28, to: 43, y0: g.LOW, ...OFF }] as Spec[]).map((sp) => toastOf(g, sp))
     const r = run({ size: HD, fps: 60, seconds: 90, toasts })
     expect(r.bad).toEqual([])
-    expect(coversIn(r.found, 16, 28)).toBe(false)
+    // C appearing at once in rows B's going emptied 12 s before reads the same as the newer toast of B replaced at once going,
+    // and C vanishing at 43 s as a newer toast appearing (the phantom twin): the corner is covered from B's going, at most
+    // 30 s before C came, to 30 s after C's vanishing, no longer (the owner's decision of 2 Dec 2026, privacy first for K10;
+    // before it, the empty corner was not covered).
+    expect(coversIn(r.found, 16, 28)).toBe(true)
+    expect(r.end).toBeCloseTo(43 + 30, 1)
   })
 
   it('fixers: animations off, a toast 160 px high pushing two of 104 px up at once is covered with them (tallPush)', () => {
@@ -411,18 +416,24 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     }
   })
 
-  it('new-long-gaps: animations off, a toast 25 s after the push, shown 15 s, is covered, and the corner is not between the stack and it', () => {
+  it('new-long-gaps: animations off, a toast 25 s after the push, shown 15 s, is covered, and so is the corner between the stack and it, back to the going that emptied it (both readings: it may be the newer toast of one replaced in its slot at once going)', () => {
     const toasts = ([{ from: 10, to: 25, y0: g.LOW, moves: [[12, g.HIGH]], ...OFF }, { from: 12, to: 27, y0: g.LOW, ...OFF }, { from: 37, to: 52, y0: g.LOW, ...OFF }] as Spec[]).map((sp) => toastOf(g, sp))
     const r = run({ size: HD, fps: 60, seconds: 72, toasts })
     expect(r.bad).toEqual([])
-    expect(coversIn(r.found, 27, 37)).toBe(false)
+    // Covered back to B's going at 27 s (10 s before C came) and on to 30 s after C's vanishing at 52 s or the recording's end
+    // at 72 s, the earlier (the owner's decision of 2 Dec 2026, privacy first for K10; before it, the corner was not covered).
+    expect(coversIn(r.found, 27, 37)).toBe(true)
+    expect(r.end).toBeCloseTo(Math.min(52 + 30, 72), 1)
   })
 
-  it('new-anim-off: animations off, a toast appearing in the emptied corner 20 s after the stack is covered, and the corner is not until it comes', () => {
+  it('new-anim-off: animations off, a toast appearing in the emptied corner 20 s after the stack is covered, and so is the corner until it comes, back to the going that emptied it (both readings: it may be the newer toast of one replaced in its slot at once going)', () => {
     const toasts = [...pushed(OFF), { from: 38, to: 43, y0: g.LOW, ...OFF }].map((sp) => toastOf(g, sp))
     const r = run({ size: HD, fps: 60, seconds: 63, toasts })
     expect(r.bad).toEqual([])
-    expect(coversIn(r.found, 18, 38)).toBe(false)
+    // Covered back to B's going at 18 s (20 s before C came) and on to 30 s after C's vanishing at 43 s or the recording's end
+    // at 63 s, the earlier (the owner's decision of 2 Dec 2026, privacy first for K10; before it, the corner was not covered).
+    expect(coversIn(r.found, 18, 38)).toBe(true)
+    expect(r.end).toBeCloseTo(Math.min(43 + 30, 63), 1)
   })
 
   it('new-click: the last toast of a stack clicked as its app opens over the page is covered to its going, and, as it may as well have stayed through that change, as long as a held toast', () => {
@@ -464,7 +475,12 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     const toasts = ([{ from: 10, to: 16, y0: TOP, moves: [[12, DOWN]], ...OFF }, { from: 12, to: 18, y0: TOP, ...OFF }, { from: 38, to: 43, y0: TOP, ...OFF }] as Spec[]).map((sp) => toastOf(g, sp))
     const r = run({ size: HD, fps: 60, seconds: 70, toasts })
     expect(r.bad).toEqual([])
-    expect(coversIn(r.found, 18, 38)).toBe(false)
+    // At the top the slot toasts come to is the top one: C, appearing at once in rows B's going emptied 20 s before, may be the
+    // newer toast of one replaced in its slot at once going, so the corner is covered back to that going, and on to 30 s
+    // after C's vanishing or the recording's end at 70 s, the earlier (the owner's decision of 2 Dec 2026, privacy first for
+    // K10; before it, the corner was not covered).
+    expect(coversIn(r.found, 18, 38)).toBe(true)
+    expect(r.end).toBeCloseTo(Math.min(43 + 30, 70), 1)
   })
 
   it('twins: animations off, a toast appearing hidden by the page and vanishing at once, and one appearing at once and vanishing hidden by the page (the same look data), are each covered', () => {

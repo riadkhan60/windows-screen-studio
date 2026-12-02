@@ -2843,10 +2843,15 @@ frame, so one across rows none of which holds a toast, that a going taller than 
 emptied within 30 s before, covers them back the same way. And with animations off a toast replaced or
 redrawn in its slot at once reads as it vanishing, and the newer one's going later as a toast appearing in
 the rows that vanish emptied: so a toast read as appearing at once in rows a going emptied within 30 s
-before is covered back to that going, unless it is itself seen vanishing: its cover then starts where it
-appeared, though a toast appearing at once in that slot looks the same (below). The price is the gap
-between a toast that did vanish and the next appearing in its slot within 30 s, covered when that one is
-not seen vanishing (it shows past its 30 s, goes in a change with the page, or the recording ends first).
+before is covered back to that going. Seen vanishing then in the slot toasts come to, it may as well be a
+newer toast appearing there at once: a toast vanishing, another appearing in its emptied slot and
+vanishing, and a replaced toast's newer one going with a newer toast appearing after it give the same look
+data (the corpus' phantom twins). So that change is read in doubt both ways, its cover kept back to the
+going (the owner's decision of 2 Dec 2026, privacy first; before it, its cover was moved to where it
+appeared, and the replaced toast's newer one and the toast appearing after it went uncovered). Above that
+slot no toast appears at once: there it vanished, and its cover starts where it appeared. The price is the
+gap between a toast that did vanish and the next appearing in its slot within 30 s, covered, and that slot
+covered after such a toast vanishes for as long as a toast in doubt is (below).
 A row held or in doubt is covered until it is emptied, and at most 30 s from the last frame of the change
 that brought its toast (a toast's life). A toast in doubt may as well have stayed through the change that
 put it in doubt: one clicked open as its app opens over the page and one staying while the page changes
@@ -2974,16 +2979,10 @@ push whose slot keeps changing behind the toasts for 2 s after it (the wheel scr
 messages) neither settles nor shows the next toast sliding in, so it is no push (1,688 and 3,706 frames in
 6 and 12 cases, as at the counting rule). A lone toast replaced in its slot at once by a newer one of its
 app ends its notice there (a going is never an appearance), and the newer one goes uncovered. With
-animations off, a toast of a stack replaced in its slot at once is covered from the replacement only while
-no toast appears at once in that slot within 30 s after the newer one went: that appearance looks the same
-as the toast read as appearing there vanishing, so the cover is put back to where that toast appeared, the
-newer one goes uncovered for its whole life, and the toast appearing too unless its own going reads as an
-appearance (16,738 frames in 24 cases; 10,818 in 12 at the counting rule, which covers each replaced
-toast). These look data are also those of a toast vanishing, another appearing in its emptied slot and
-vanishing, and a third coming after (the corpus' phantom twins): reading that change in doubt both ways
-leaves 6,292 of those frames (4 cases, toasts shown past 30 s) and none of the twins', but also covers the
-emptied slot before a toast appearing there at once, which six stack tests keep uncovered (9,325 s more
-cover past the corpus' toasts). On a frame 5120 px wide at 100% a toast (104 px) is less than two tiles
+animations off, a toast appearing at once in the slot of a toast of a stack replaced there at once, and
+shown past its 30 s, is covered for its first 30 s (898 of the corpus' toast frames in 4 cases, each past
+30 s; 16,738 in 24 before the owner's decision of 2 Dec 2026, when that appearance was read only as the toast
+read as appearing there vanishing). On a frame 5120 px wide at 100% a toast (104 px) is less than two tiles
 (64 px each) high, and its move a slot up reaches one tile beyond its box, less than half the three rows
 the box spans: no push is found, and a pushed stack goes uncovered after its first toast's notice. A toast
 wider than 840 px (more than 200% display scale) is a notice only while it is 12-35% of the frame's width:
@@ -3018,7 +3017,11 @@ or whose rows a change in one frame alone crossed in the slot toasts come to (ma
 coming), is covered to 30 s after the last change that could have brought a toast, not to that change: on
 the corpus, 12,166 s more cover past the toasts, and 174 more stacks covered over 30 s past their last toast,
 each 30 s from a change seen at the first analysed frame after it (at most 30.05 s past it), the price of
-covering the toast that may have stayed. Three things look as a toast does. A picture-in-picture video at the
+covering the toast that may have stayed. With animations off, the emptied slot between a toast that vanished
+and the next appearing in it at once within 30 s is covered, and that slot for 30 s after such a toast
+vanishes, as it may be a newer toast appearing (above): on the corpus, 20,524 s more cover past the toasts,
+20 more stacks covered over 30 s past their last toast (at most 30.05 s past it), and 168 fewer notices over
+no toast. Three things look as a toast does. A picture-in-picture video at the
 bottom right whose motion reaches its window's right edge (Chrome and Edge open the window 16 px from the
 frame's edge, in its last column of tiles: a talking head framed right, a pan) is taken for toasts sliding
 in: after a frame the video repeats (one in five or six at 24 or 25 fps in a 30 fps recording) a box of

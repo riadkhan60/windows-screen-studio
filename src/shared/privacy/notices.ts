@@ -343,7 +343,8 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     const tallGone = new Uint8Array(rows)
     /**
      * For a toast held since it appeared at once in rows a going emptied within LIFE[1] before (animations off), where it
-     * appeared: its cover reaches back to that going until it is seen vanishing itself.
+     * appeared: its cover reaches back to that going, and where it is seen vanishing, outside the slot toasts come to, its
+     * cover starts there.
      */
     const appeared = new Float64Array(rows).fill(NaN)
     /**
@@ -608,10 +609,19 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         // Held rows: a toast vanishing (a slot high), or two slots at once (a close-up with animations off, or a taller
         // toast vanishing: in doubt).
         if (hi - lo + 1 <= slot + 1) {
-          // A toast read as appearing into rows a going emptied, seen vanishing, is taken to have appeared there: its cover
-          // starts where it appeared. A newer toast appearing at once where a replaced one went looks the same (§6.13).
-          for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) from[r] = appeared[r]
-          goes(lo, hi, () => at(k))
+          // A toast vanishing. In the slot toasts come to, one read as appearing into rows a going emptied may as well have
+          // been the newer toast of one replaced in its slot at once going, and its vanishing a newer toast appearing at once
+          // (§6.13): in doubt both ways, its cover kept back to that going. Elsewhere no toast appears at once: it is taken to
+          // have appeared where it was read appearing, and its cover starts there.
+          let replaced = false
+          for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) replaced = true
+          if (replaced && (upward ? hi >= box.r1 - 1 : lo <= box.r0 + 1)) {
+            for (let r = lo; r <= hi; r++) doubt(r, at(k), k)
+            lastCame = Math.max(lastCame, k)
+          } else {
+            for (let r = lo; r <= hi; r++) if (state[r] === HELD && !Number.isNaN(appeared[r])) from[r] = appeared[r]
+            goes(lo, hi, () => at(k))
+          }
         } else for (let r = lo; r <= hi; r++) doubt(r, at(k), null)
       } else if (!unsure && held && (upward ? noneAt / none > heldAt / held : noneAt / none < heldAt / held)) {
         // Held rows and empty ones where new toasts come: a toast dropping into the slot one closed below it left
@@ -624,7 +634,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
         // Into empty rows, or held and empty ones beyond them: a toast appearing (and the toasts there moving up a slot:
         // a push with animations off). In rows a going emptied within LIFE[1] before, it may be a toast going instead, one
         // that stayed after that going (replaced or redrawn in its slot at once, read as vanishing): covered back to that
-        // going until it is seen vanishing itself.
+        // going.
         for (let r = lo; r <= hi; r++) {
           const g = state[r] === EMPTY && goneAt[r] >= at(k) - LIFE[1] && goneAt[r] < at(k) ? goneAt[r] : null
           hold(r, shown(k), false, frames[k].t, g)
