@@ -3346,15 +3346,18 @@ just made (decision 11).
   table read row by row, counting to fifty, a times table) there is no hit (47 hits and 737 words bleeped
   before, 49 and 698 at `1907446`), and on 300 random lists of 40 numbers 6 hits of 81 words, the longest
   16 words (279 hits of 4,694 words before, the longest 51; 294 of 4,290 at `1907446`, the longest 19).
-  On the speech corpus (`rethink/speech-corpus`, 9,070 vectors with the 525 of check round 1, the 71 of
-  check round 2, the 84 of check round 3 and the 55 of the final check after the rebuild, 2 December 2026) 792
-  vectors leak, 1,650 secret words are heard and 951 typed copies stay readable (813, 1,674 and 974 before the
-  final round's fixes; 858, 1,737 and 1,100 before check round 3's; 910, 1,905 and 1,292 before check round 2's;
-  3,644, 4,704 and 9,824 at `1907446`; 239 of the 792 where a limit is stated, 4 of them the cards above written
-  with no mark and 24 the final check's that are stated limits); the neighbouring number words
-  bleeped that the words cannot tell from a digit are 4,539 (3,519 at `1907446`), at most 6 in one vector
+  On the speech corpus (`rethink/speech-corpus`, 9,206 vectors with the 525 of check round 1, the 71 of
+  check round 2, the 84 of check round 3, the 55 of the final check and the 136 of the regression check after the
+  rebuild, 2 December 2026) 792 vectors leak, 1,650 secret words are heard and 951 typed copies stay readable (928,
+  1,650 and 1,519 before the regression check's fix; 814, 1,676 and 975 before the final round's fixes; 861, 1,739
+  and 1,108 before check round 3's; 913, 1,907 and 1,300 before check round 2's; 3,664, 4,706 and 9,849 at
+  `1907446`; 239 of the 792 where a limit is stated, 4 of them the cards above written with no mark and 24 the final
+  check's that are stated limits); the neighbouring words bleeped that the words cannot tell from the secret's are
+  4,812 (3,523 at `1907446`): 4,539 number words a digit may be (3,519 at `1907446`), at most 6 in one vector
   but in check round 3's six lists of single digits read with commas, which give 199 of them, up to 74 in
-  one list of 100 (157 and 57 at `1907446`); words that must not be bleeped are 58 (758 at `1907446`): 57
+  one list of 100 (157 and 57 at `1907446`), and 273 words of an address the words cannot tell from a number or a
+  name said before "at" and a site (the "at", the site and the words the address's name takes before the number, at
+  most 5 in one vector, a price of the email row); words that must not be bleeped are 58 (758 at `1907446`): 57
   are reached by false hits the rules made at `1907446` too (lists, times and years said in words that the
   code or phone rule takes for a code lose their last number too, and the score "48-29" said after a code
   word), and one by the false hit the edge beside a short number adds ("the code listens on port 8080 3
@@ -3517,13 +3520,13 @@ caption and every run were read again (check round 1 after the rebuild):
   "Twenty twenty-four was the year." gives no `2024`). Where a hit reaches a number said right after the
   secret with no word between, that number is a stretch of the hit's run and a form: "Call me at 213 373
   4253. Twenty twenty-four was a good year." bleeps the year with the phone (a reading of the phone rule)
-  and masks "Released in 2024". On the speech corpus 6 of its 9,070 vectors mask a safe text (2 at
+  and masks "Released in 2024". On the speech corpus 6 of its 9,206 vectors mask a safe text (2 at
   `1907446`): this one, a code read in "two zero two four", the false hit on two years said in pairs, a
   vector whose secret is 2024, and the final check's two passwords holding a number (6 texts, below); 951
-  typed copies stay unmasked against 9,824 at `1907446` (974 before the final round's fixes, 1,100 before check
-  round 3's, 1,292 before check round 2's; none of them in check round 2's family now, in check round 3's only
-  the 16 of the 4 cards written with no mark, a limit §7.2 states, and in the final check's only the 67 of its 24
-  vectors that are stated limits).
+  typed copies stay unmasked against 9,849 at `1907446` (1,519 before the regression check's fix, 975 before the
+  final round's fixes, 1,108 before check round 3's, 1,300 before check round 2's; none of them in check round 2's
+  family now, in check round 3's only the 16 of the 4 cards written with no mark, a limit §7.2 states, in the final
+  check's only the 67 of its 24 vectors that are stated limits, and none in the regression check's 136).
 - For emails said aloud, the address as it may be written (`name@domain.tld`, its domain said with "dot" or written as one
   word), its name written as its domain is: the
   separator words as they are typed ("dot" as `.`, "underscore" as `_`, "dash", "hyphen", ড্যাশ, "guion" or "guión" as
