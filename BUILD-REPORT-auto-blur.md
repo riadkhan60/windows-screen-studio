@@ -118,11 +118,11 @@ covered.
    recording ends in is read at its last source frame. Two fixture points: the tracking set planted its
    passwords with no label line, which §6.7 and decision 2 never find (0f14105 adds the label; the set's
    e2e cache is now keyed by its generator), and the end-to-end Finds add the GB and BD phone regions the
-   evaluation truth was scored with (e38d3df; see *For the lead*). A18's export was judged by one colour
-   a box and failed where a white lost area had a dark cover drawn over part of it, with nothing showing:
-   it is now judged pixel by pixel against the colours of the covers drawn there (7450c6a). A1 went to
-   20,495 of 20,495 at 8.6% and passed, A13 to 13.3%; A18, A20, select-text, window-drag and list-scroll
-   passed.
+   evaluation truth was scored with (e38d3df; see *Confirmed by the lead* under *What is left*). A18's export
+   was judged by one colour a box and failed where a white lost area had a dark cover drawn over part of it,
+   with nothing showing: it is now judged pixel by pixel against the colours of the covers drawn there
+   (7450c6a). A1 went to 20,495 of 20,495 at 8.6% and passed, A13 to 13.3%; A18, A20, select-text, window-drag
+   and list-scroll passed.
 3. **The typed key and silent walk failures** (7ae6374 to fc7c095). Typing the key and deleting it was one
    burst, read once after the deletion through an area that cut the label (it read `CCESS_KEY=Q`): a
    burst on one line that then changes in place is now also read where it showed the most, over its line
@@ -139,9 +139,9 @@ covered.
    sent the project's name, which *Use as the recording's name* takes from the pack's title, unmasked in
    the share post, the description file and a browser frame's title bar. The copies offer and the export
    note now have the editor's saver write the project before main reads it; *Cover this text everywhere*
-   shows Find's estimate and its places are suggestions in one Review row; the Covers row and the Cover
-   section stand where §2.2-2.3 say; the Private info section shows Find's result line. A7 and A21
-   passed.
+   shows Find's estimate (since the review's [27], only when the run will read the video) and its places are
+   suggestions in one Review row; the Covers row and the Cover section stand where §2.2-2.3 say; the Private
+   info section shows Find's result line. A7 and A21 passed.
 5. **Page changes, zoom, sticky headers, toasts and display scale** (ea16410 to a8dbddd). A region's move
    jumped between alias shifts from frame to frame, and the edges of the region a text moves with were
    not frame edges, so a row scrolled under a sticky header stayed lost over its column. Zoom was tried
@@ -172,14 +172,22 @@ covered.
    the section gained one), the section offers *Also cover the copies* with its result line (§2.12),
    A2d's WebCodecs route is proven by each output's fill where the secrets are (69f6d65), A16 prints
    fractional plan units, and A17's guard runs without the file's `SSW_OCR_` variables.
-8. **The final verification** (6bda8d2 and the commit of this report). `fix/bleep-speed` merged: the known
-   `bleepBangla` timeout is gone (`isSwearWord` and `bleepKey` give the same results faster; this wave
-   changed only the masking functions of `cleanup.ts`, so both sides are kept as written), its spellings
+8. **The final verification** (6bda8d2, recorded in this report by ae2945f and 0fb0616). `fix/bleep-speed`
+   merged: the known `bleepBangla` timeout is gone (`isSwearWord` and `bleepKey` give the same results faster;
+   this wave had then changed only the masking functions of `cleanup.ts`, so both sides are kept as written;
+   the review's [22] has since changed its `tidyCaptions` too, 407db6d), its spellings
    test taking 0.6 s against its 5 s limit. Then every check on the final tree, below under *Tests*.
 
 ## The owner's answers as applied (§0)
 
-Decisions 1-12 were accepted on 17 November 2026 and are built as decided. Questions 13-19
+Decisions 1-12 were accepted on 17 November 2026 and are built as decided, with one exception: on the stack
+corpus' made recordings without a toast, notices over no toast come more often than decision 8's one false hit
+per 10 minutes for several kinds of recording (*Known limits*). Two of them rose with the rounds: K12, a
+picture-in-picture video whose motion reaches its window's right edge, which the owner accepted on 2 December
+2026 (*The owner's decisions of 2 December 2026*), and a pop-up kept open in the corner while the page
+scrolls, stated after the regression check. The others, among them busy pages with a chat widget or a tray
+flyout in the corner, taskbar icons flickering under the toasts' column and a picture-in-picture window
+closing in the corner, are above it at 0fb0616 and at every version measured since. Questions 13-19
 (`owner-answers.md` in the build's scratch folder, read again before the work on 17 and 18):
 
 | Question | Answer | As built |
@@ -206,7 +214,7 @@ this version prevents each; the table adds what checked it in this build. Unit t
 | 5 | Stacked toasts | `notices.ts`: each notice and the stack's union | test 149; A16 `toasts` |
 | 6 | Reads of HiDPI frames landed off the text | reads at the recording's own pixels, tiled, never scaled; sizes times the display scale | tests 138, R18; A16 at 150% and 200% |
 | 7 | `limitCovers` was quadratic | heap merging over each cover's 8 nearest | tests 13, 152 (twice the input, at most 2.3 times the time) |
-| 10 | A spoken number said across sentences and number words was missed | the digit stream across captions and full stops; `and` ends a run | test 129; A7 |
+| 10 | A spoken number said across sentences and number words was missed | the digit stream across captions and full stops; `and` ends a run; since the review found it back at 0fb0616 ([4], below), each run is read every way its words allow, so a number word that may be the number's own or the next sentence's never hides it (§7.2) | test 129; A7; [4]'s tests in `autoBlurSaid` and `autoBlurSaidReadings`, and the speech corpus (`autoBlurSaidCorpus`) |
 | 11 | The matcher was built from the padded span | own spans for everything that finds text again; spoken forms from the hit's own words | tests 127, 192; P3's hits keep their own word span |
 | 12 | Chapter title cards were not masked for spoken secrets | `privateView` masks `titles[]` where they are drawn | tests 22, 191; A7 (chapter names) |
 | 13 | Tidy captions kept real words under private bleeps | masking by time, whole span when words do not line up | tests 18, 23; A7 (SRT, VTT, translation) |
@@ -287,7 +295,8 @@ under *The verification of the head*, below.
   host `ssw-ocr` the Shapes tab shows the reader's download line); the e2e file finds the build in
   `native/ocr/target/host/release`.
 - **At the final verification**: `node scripts/build-native.mjs --require` exits 0, every helper built
-  (cargo found each up to date with its source) and within its budget; `ssw-ocr.exe` is 16,323,584 B
+  (cargo found each up to date with its source), the two budgets it checks met (`OCR_BUDGET` for
+  `ssw-ocr.exe`, `LLM_BUDGET`'s installed size for `ssw-llm.exe`); `ssw-ocr.exe` is 16,323,584 B
   installed and 4,086,548 B at brotli 11 with only `OCR_IMPORTS`. The host helper was built as
   build-native builds it (`cargo build --release --locked`, `CARGO_TARGET_DIR=native/ocr/target/host`)
   without the copy into `native/bin`, which holds no host `ssw-ocr`; the auto-blur run was given it
@@ -318,7 +327,7 @@ alone on the same build, so 35 pass and 17 fail:
 |---|---|
 | A1 Find on a 60 s recording of eight frames with scrolls | **fails**: 20,187 of 20,495 item-frames covered (the misses on scroll frames, What is left 2); Find 345 s; Review lists 83 rows, Check first; Done reviewing keeps them |
 | A2: MP4, WebM, MOV CineForm, GIF, transparent background, 120 fps, batch, per-chapter parts with their thumbnails, thumbnail PNG and the export dialog's preview, the guide's shots and PDF and HTML pictures, the timeline's This export | **pass**: every output identical over the two recordings (byte-identical files where deterministic) |
-| A2 control | **passes**: without covers every one of those outputs differs, so the comparison sees what is under the covers |
+| A2 control | **passes**: without covers the control's three routes (MP4, the thumbnail and the export dialog's preview, the guide's pictures; 12 outputs) differ, so the comparison sees what is under the covers |
 | A2a joins, A2b 9:16 follow copy, A2c title card's blurred background, A2d raw frames (MP4, WebM), A2f motion blur, magnifier and blur shape, A2g crop, crop with a grade and a LUT | **pass**, identical |
 | A2d WebCodecs | **passes** within its own repeatability: the whole frame is held to 0.5% and the secrets' places to 2% (at most 1.38% measured; the planted noise would make nearly all differ). §17.3's 0.1% cannot hold for this encoder. Measured again after the rounds, one recording exported twice differs by 0.16-0.31% of a frame and up to 1.33% where the secrets are, and those pooled shares let a cover 3 px short of its secret pass; each output is now also checked to show a solid fill where each secret is (69f6d65, §17.3) |
 | A3 Peek and Listen | **passes**: exports with Peek on identical over the two recordings; the tone gone under the private bleep with Listen on |
@@ -373,10 +382,10 @@ the host helper in `native/ocr/target/host` (none in `native/bin`), the pinned m
 | Case | Result |
 |---|---|
 | A1 | **passes**: Find 27 s for the 60 s recording (the scan 24.7 s: 8 units, 293 lines, 98 covers, no read failed, nothing not followed); 20,495 of 20,495 item-frames covered, 8.6% of a frame on average (90th percentile 7.4%); Review 84 rows, 14 to check; the export 1,800 of 1,800 frames identical over the two recordings, byte-identical |
-| A2 (11 routes), A2 control, A2a, A2b, A2c, A2d raw frames, A2f, A2g (2) | **pass**: every output identical over the two recordings (byte-identical where the route is deterministic); without covers every route differs |
+| A2 (11 routes), A2 control, A2a, A2b, A2c, A2d raw frames, A2f, A2g (2) | **pass**: every output identical over the two recordings (byte-identical where the route is deterministic); without covers the control's three routes (MP4, the thumbnail and the export dialog's preview, the guide's pictures) differ |
 | A2d WebCodecs | **passes**: 0.000% of a secret's pixels off its cover's fill in either output |
 | A3 | **passes**: the outputs made with Peek and Listen on identical; the 440 Hz tone gone under the private bleep (0.00000, against 374.6 before it) |
-| A4, A5, A6, A8, A9, A12, A14, A18, A19 | **pass**; A6's nine old projects are saved with the bytes 37f9355 writes, and that build's export hides the secrets |
+| A4, A5, A6, A8, A9, A12, A14, A18, A19 | **pass**; A6's nine old projects are saved with the bytes 37f9355 writes, and that build's export hides the secrets; A18's *Stop Find and export* run stopped Find with 0 covers (line 28 of `ab-whole.log`), so its export check judged nothing there |
 | A7 | **passes**: two private bleeps (the card and the code); the captions, the new Spanish translation, the SRT and VTT sidecars, the chapter names and the AI requests hold no digit of them, and the sound is muted there |
 | A10 | **passes**: the helper started once more, 2 reads failed, said and covered |
 | A11 | **passes**: the flow by keyboard; the in-test audit (names, references, ids, dialogs, menus; axe-core is not installed here) finds nothing |
@@ -423,17 +432,17 @@ and E13 (a build of Flown from before wave 10 in `SSW_E2E_BASELINE_APP`, the pre
 ## The independent review and what followed
 
 An independent review read the tree of the final verification (0fb0616, 24 November 2026) through five
-lenses, each with its own reviewers and a verifier who ran every finding before it counted: the outputs
-(every path a frame or a text leaves Flown by), Find's finding of text on the screen, spoken secrets and
-projects, the reader and its UI, and the build's integrity (its tests, its design text and this report
+lenses, each with a reviewer of its own and one or two verifiers who ran every finding before it counted: the
+outputs (every path a frame or a text leaves Flown by), Find's finding of text on the screen, spoken secrets
+and projects, the reader and its UI, and the build's integrity (its tests, its design text and this report
 against the code and the logs). It confirmed **28 findings, 10 high, 11 medium and 7 low**, and refuted 4;
 none was left unverified. Their fixes were merged at f50145f (25 November). Four check rounds of those
 fixes followed, their fixes committed on this branch on 30 November, and three of the findings ([4], [11]
 and [16]) kept coming back. The two rules behind those three, a pushed stack of pop-up
 notifications (`notices.ts`, §6.13) and the secrets said aloud (`said.ts`, `saidDigits.ts`, `spoken.ts`
-and `tables.ts`, §7.2-7.3), were then rebuilt on corpora of every case written so far (1 December),
-checked and fixed in three more rounds, checked a last time, and fixed in two more rounds after the
-owner's three decisions of 2 December 2026. The code's head is ee5daa4 (3 December); the commits after it
+and `tables.ts`, §7.2-7.3), were then rebuilt on corpora of every case written so far (30 November and
+1 December), checked and fixed in three more rounds, checked a last time, and fixed in two more rounds after
+the owner's three decisions of 2 December 2026. The code's head is ee5daa4 (3 December); the commits after it
 change documentation only.
 
 ### The review's findings and their fixes
@@ -449,7 +458,7 @@ only add a test or change the design's text (the section is named). The last col
 | [1] | outputs, high | *Copy chapters* and the per-chapter names used the stored chapter titles | 9787455; 3c979a5 (one pure helper, `exportNames`); 8473d3a (§7.5) | `autoBlurOutputNames` (the guide's name among them), `importedProject`, `captionsPanel` (the name Export captions offers); A7 now also checks *Copy chapters* and the file names |
 | [2] | finding, high | A key typed or pasted on a terminal's last line, then Enter: the typing rule held its band where the key scrolled to, so the key showed outside its cover while it was typed | 58fe66c, 5d5dc1e | `autoBlurScan`, `autoBlurWalk` (three); A16 `key-then-enter` (843572f, 774b5ef) |
 | [3] | finding, high | Stop while a span's walks ran left the starts they had not reached covered only from or to their read | f5c1200 | `autoBlurScan` |
-| [4] | spoken-projects, high | A number beside a number word across a sentence end ("4917 6123 4567 8904. One second" read as 17 digits): the first version's finding 10 back | a93adc3, 89a492e, then the check rounds' fixes, then the rebuild (below) | `autoBlurSaid`, then the speech corpus (`autoBlurSaidCorpus`, `autoBlurSaidReadings`) |
+| [4] | spoken-projects, high | A number beside a number word across a sentence end ("4917 6123 4567 8904. One second" read as 17 digits): the first version's finding 10 back | a93adc3, 89a492e, then the check rounds' fixes, then the rebuild (below) | `autoBlurSaid`, then `autoBlurSaidReadings` and the speech corpus (`autoBlurSaidCorpus`) |
 | [5] | spoken-projects, high | A translation sent before Find and answered after it was stamped as masked, so the card showed in burned-in and exported translated captions; the reverse race kept bullets | 8ee39eb (`maskedWhenSent`) | `autoBlurTranslateAgain`, `autoBlurMasking`, `captionTracks`, `languagesSection`, `provenance` |
 | [6] | reader-ui, high | The Covers row moved the focus to the n-th drawn bar when the timeline drew only part of the row, so Delete uncovered another cover | df8fb7f, 3816878 | `autoBlurCoverUi` |
 | [7] | integrity, high | A key pasted after a label already on screen was read through a settle area that cut the label (`ken:`) | 8334450; 1e0fab2 (the reach stops at 960 screen px, not video px); 90fde13 (the stretch past the stop read beside the area); db35c4e (§5.4) | `autoBlurPlan`, `autoBlurScan`; A16 `paste-after-label` (d7bf985) and `long-key-after-label` (a6783f4) |
@@ -474,22 +483,25 @@ only add a test or change the design's text (the section is named). The last col
 
 **Duplicates.** [10] (outputs, medium) is [5]'s race seen from the translated captions, and [19]
 (spoken-projects, medium) is [1] under the same title; [9] is [1] seen in more outputs and was fixed by the
-same commits. The reader-ui lens's second item, refuted below, is [12] seen from the recorder.
+same commits. The reader-ui lens's third item, refuted below, is [12] seen from the recorder.
 
 **Refuted, and why.**
 
-- The finding lens's sixth item (at 60 fps a text's end is read a frame late): the union keys between
-  analysed frames keep the text covered (`drawnBox`); in its verifier's run no frame of 24 was uncovered at
-  1,500, 600 or 240 px/s.
-- The spoken-projects lens's seventh item (one bullet per letter tells a PIN's length, narrowing it to 256
-  candidates): that is the design (§7.3, §7.4, §0 question 19), held by tests 18 and 21.
-- The reader-ui lens's second item (recording for over a minute while Find runs trips the helper's ffmpeg
+- The finding lens's seventh item (at 60 fps the read of the burst a recording ends in comes a frame after the
+  frame its walk starts from): the union keys between analysed frames keep the text covered (`drawnBox`); in
+  its verifier's run no frame of 24 was uncovered at 1,500, 600 or 240 px/s; in a probe of eased wheel
+  notches, the recording stopped as a new notch started and the text arriving in its last 0.5 s, a 2-5 px
+  sliver of a 20 px line showed on 5 of 31 frames, which a rendered end-to-end case ending mid wheel-scroll at
+  60 fps would settle, its verifier said.
+- The spoken-projects lens's eighth item (masked number words keep their letter count, narrowing a PIN said in
+  words to at most 256 candidates): that is the design (§7.3, §7.4, §0 question 19), held by tests 18 and 21.
+- The reader-ui lens's third item (recording for over a minute while Find runs trips the helper's ffmpeg
   limit): not reachable, as the helper pauses only while the recording toolbar shows, a recording starts
   from Home, and leaving the editor stops Find. [12] fixed the limit anyway.
-- The integrity lens's fourth item (a key read out with its label gets no private bleep): far-fetched, and
-  stated in §7.2: no spoken kind is a key (`SAID_KINDS` holds card, code, phone, ID, password, email and
-  name, as a probe confirmed). FEATURES.md and RELEASE-NOTES.md said a key read out gets a private bleep;
-  both now say which secrets said aloud are bleeped (90fd2b2).
+- The integrity lens's fifth item (a key read out with its label gets no private bleep): far-fetched, and
+  stated in §16.0's contracts, and since 09b6dbc in §7.2 too: no spoken kind is a key (`SAID_KINDS` holds
+  card, code, phone, ID, password, email and name, as a probe confirmed). FEATURES.md and RELEASE-NOTES.md
+  said a key read out gets a private bleep; both now say which secrets said aloud are bleeped (90fd2b2).
 - [18]'s second half (a phone typed with its area code in brackets, with +1 or with dots keeps its typed
   copy readable) was refuted by its verifier; the first check round after the rebuild masked those typed
   copies later (its P5, below).
@@ -508,13 +520,13 @@ fix, and probed around each fix. Their fixes were committed on this branch on 30
    64-character secrets after common labels in a 16 pt terminal font); 89a492e's gate dropped whole runs
    ([4], the first version's finding 10 back). Medium: d5b7539 kept a stack covered to the end of the
    recording whenever the corner changed ([11]); the pairs rule took times, prices and ratios for codes
-   ([16]). Low: a code in two groups parted by a full stop lost its joined form; the `exportNames` test
-   passed without its fix. Settled by 90fde13, 5983838, f33aa74, 20724f2 and 3c979a5, with a6783f4 (A16
-   `long-key-after-label`), db35c4e and 8473d3a.
+   ([16]). Low: a code in two groups parted by a full stop lost its joined form; the `autoBlurOutputNames`
+   test of *Copy chapters* and the file names passed without its fix. Settled by 90fde13, 5983838, f33aa74,
+   20724f2 and 3c979a5, with a6783f4 (A16 `long-key-after-label`), db35c4e and 8473d3a.
 2. **On 8473d3a.** High: 5983838 ended a stack at its last change of its own, not at its last toast's
    going (low: corner changes still kept it); f33aa74 lost a number's last digits when the speech went on
-   after it. Medium: 20724f2 lost pairs after fillers, ellipses, number words, the Spanish label and
-   repeats. Settled by 0014fc0, a23407c and 63ed6a9.
+   after it. Medium: 20724f2 lost pairs after fillers, ellipses, the Bangla or Hindi word for "number", the
+   Spanish label and repeats. Settled by 0014fc0, a23407c and 63ed6a9.
 3. **On 63ed6a9.** The stack, high: its count missed toasts arriving with the page or within a push;
    medium, changes that were no going counted as goings; low, two goings 0.1-0.3 s apart counted as an
    arrival. The speech, medium: one ellipsis inside a number cut it; low, the series rule joined the next
@@ -533,9 +545,11 @@ grown case by case, with no set of every case to measure a change against.
 
 ### Why the two rules were rebuilt, and how
 
-Both rules were rebuilt on 1 December under three principles: (a) privacy first: where the evidence reads
-two ways, cover both readings; (b) bounded: every cover and every reading has a stated cap; (c) simple:
-each condition is pinned by a test that fails when the condition is changed, checked by mutation. First a
+Both rules were rebuilt on 30 November and 1 December under three principles: (a) privacy first: where the
+evidence reads two ways, cover both readings; (b) bounded: every over-cover has a stated cap, and false hits
+stay within their limits (decision 8 for notices; tests 133 and 134 and the corpus' must-not-hit vectors for
+speech); (c) simple: the rule fits in a short paragraph a reviewer can check against the code, and each
+condition is pinned by a test that fails when the condition is removed, checked by mutation. First a
 corpus for each rule: every case the review, the four checks, the fixers and the tests had written, each
 with its truth, new families generated for what none of them covered, and a harness that runs any version
 on the corpus in one command. The corpora live in the build's scratch folder (`rethink/stack-corpus` and
@@ -592,8 +606,10 @@ secret's, words bleeped past the item, and safe texts masked.
 
 A left fewer frames uncovered than B in 1,166 cases (93,433 frames), B fewer than A in 7 (7,110). Once B's
 corner is empty, every change of the page extends its watch by 30 s, so behind a busy page a stack never
-ends: on a family the builder added (`new-after-stack`, 144 busy ten-minute pages long after a stack) B made
-66 notices over no toast (4,808 s, covers up to 104 s long), A 6 (370 s) and 1907446 none. The builder chose
+ends: on a family the builder added (`new-after-stack`, 144 cases: 48 busy ten-minute pages, 24 of them with
+corner pop-ups the user opens, each with a pushed stack at its start with animations on and off, and again
+with no stack as the control) B made 66 more notices over no toast than on the same pages without the stack
+(4,808 s, covers up to 104 s long), A 6 more (370 s) and 1907446 none more. The builder chose
 A and grafted nothing of B: B's evidence that a toast is kept helps only toasts shown 30-60 s, which no
 notice rule finds, and it needs following past the 30 s cap. Merged at 36bb007; on the 6,095 cases with the
 builder's family it leaves 921,707 frames uncovered, 33,374 s of cover past the toasts, 47 stacks over 30 s,
@@ -607,18 +623,18 @@ at 1907446.
 | A (7fc55f1): every reading of a run, one hit for their union; 11 conditions | 1,089 | 2,341 | 1,423 | 14 / 13 | 4,273 | 52 | 3 |
 | B (a66be66): a table of five rows for the breaks inside a number | 879 | 1,675 | 1,237 | 14 / 13 | 3,739 | 52 | 2 |
 
-B leaked less on 278 vectors, through its rule for codes said in pairs; A less on 147, where B's rows 2 and 3
-keep the next sentence's number word heard ("my PIN is four eight two nine. Thirteen and then I press enter"
-leaves "Thirteen" heard), against principle (a). The builder chose A with B's pairs rule, narrowed: a full
-stop parts pairs only as a code word's value, and three pairs anywhere in the label context only when said
-in one go, because B's rule as written took "Look at the code on line twelve. Fifteen. Twenty.", "It runs at
-ten. Eleven. Twelve." and "lines 12. 15. 20" for codes. A family of 11 vectors written to judge the two
-(`judge`) added three rules: a tens word joins the ones word after it only with no mark between ("30… Two"
-and "ten five" are two numbers); repeats are found from any edge; and a code read labels the same number said
-again within 12 words or 10 s (the first round below dropped that distance). On the 8,335 vectors with that
-family the build (33ee896) gives 767 / 1,506 / 873 / 14 / 13 / 4,295 / 52 / 4 in the table's order, against
-A's 1,095 / 2,358 / 1,435 / 14 / 13 / 4,277 / 52 / 5 and B's 884 / 1,682 / 1,247 / 17 / 13 / 3,744 / 61 / 3.
-All 36 of its conditions are killed by mutation. Merged at 69583c4.
+B leaked less on 278 vectors, almost all through its rule for codes said in pairs; A less on 147, where B's
+rows 2 and 3 keep the next sentence's number word heard ("my PIN is four eight two nine. Thirteen and then I
+press enter" leaves "Thirteen" heard), against principle (a). The builder chose A with B's pairs rule,
+narrowed: a full stop parts pairs only as a code word's value, and three pairs anywhere in the label context
+only when said in one go, because B's rule as written took "Look at the code on line twelve. Fifteen.
+Twenty.", "It runs at ten. Eleven. Twelve." and "lines 12. 15. 20" for codes. A family of 11 vectors written
+to judge the two (`judge`) added three rules: a tens word joins the ones word after it only with no mark
+between ("30… Two" and "ten five" are two numbers); repeats are found from any edge; and a code read labels
+the same number said again within 12 words or 10 s (the first round below dropped that distance). On the
+8,335 vectors with that family the build (33ee896) gives 767 / 1,506 / 873 / 14 / 13 / 4,295 / 52 / 4 in the
+table's order, against A's 1,095 / 2,358 / 1,435 / 14 / 13 / 4,277 / 52 / 5 and B's 884 / 1,682 / 1,247 / 17 /
+13 / 3,744 / 61 / 3. All 36 of its conditions are killed by mutation. Merged at 69583c4.
 
 ### Three check-and-fix rounds after the rebuild
 
@@ -683,18 +699,20 @@ b979e0d, a commit of the test plan after the round's merges, is the tree the fin
 On 2 December a checker for each rule read b979e0d. Each ran its corpus on b979e0d, d14590e and 1907446
 together and compared them case by case, looked for defects the corpus did not hold (realistic recordings
 and transcripts first), checked each of the third round's conditions by mutation, and read §6.13 and
-§7.2-7.3 against the code. The third round broke nothing that worked at d14590e: no corpus case or vector got
-worse, every number in the design's measures reproduced, and every test the round added failed without its
-change. Of what the check found, only the speech rule's P7 was new in the third round; the rest was older, or
-a condition no test held. The P-numbers are the check's own.
+§7.2-7.3 against the code. Apart from the two P7s below, the third round broke nothing that worked at d14590e:
+no case or vector of the corpus as it then was got worse, every number in the design's measures reproduced,
+and every test the round added failed without its change. Of what the check found, both P7s were new in the
+third round (the stack's comes from 273b265, the taller toast's push), and so was the matter of the stack's
+P4, §6.13's text on that round's own changes (the 5120 px stack, the costs of its slide-in and stillness
+requirements); the rest was older, or a condition no test held. The P-numbers are the check's own.
 
 **The stack**, on the 7,614 cases of the corpus then (10,179,732 toast frames): b979e0d left 838,673 frames
 uncovered, d14590e 926,926 and 1907446 1,507,471.
 
 | P | Severity | Problem | Measured at b979e0d | How it was settled |
 |---|---|---|---|---|
-| P0 | high | A toast on screen while the page under it scrolls was never a notice: a move in the look data counted against a notice wherever its box overlapped the notice's, and the helper gives a scroll's move the whole scrolled region's box | 11,408 frames on the scroll cases; on 1,740 toasts laid over the real recordings' look data 227,578 frames, lone toasts wholly uncovered in 340 of 580 | Fixed in the fourth round (d46a976) |
-| P1 | medium | A toast taller than 35% of the frame's height (one with a picture, a reminder with its buttons) is never a notice; at 1080p 150% that is one of about 240 px or more | 48,258 of 111,744 frames in 182 of 384 cases, 35 sliding toasts wholly uncovered; 11,729 frames in 17 corpus cases | Stated in §6.13 (e4c6427): no clean rule was found |
+| P0 | high | A toast on screen while the page under it scrolls was never a notice: a move in the look data counted against a notice wherever its box overlapped the notice's, and the helper gives a scroll's move the whole scrolled region's box | 11,408 frames on the scroll cases; on 1,740 cases of toasts laid over the real recordings' look data (580 each of a lone toast, a pushed stack and a tall pushed stack) 227,578 frames, lone toasts wholly uncovered in 340 of 580 | Fixed in the fourth round (d46a976) |
+| P1 | medium | A toast taller than 35% of the frame's height (one with a picture, a reminder with its buttons) is never a notice; at 1080p 150% that is one of about 240 px or more at 100% | 48,258 of 111,744 frames in 182 of 384 cases, 35 sliding toasts wholly uncovered; 11,729 frames in 17 corpus cases | Stated in §6.13 (e4c6427): no clean rule was found |
 | P2 | medium | A push the page partly hides is covered only from 0.5 s before its move shows | 4,770 frames in 76 cases that a 1.5 s look-back covers, with none worse | Stated |
 | P3 | medium | Conditions of the third round no test held (the taller push's two still frames and their qualifiers, the stack's direction, the slide-in strip's three tiles), and four bounds no case tells apart that §6.13 did not state | Six still frames instead of two leave 35,508 more frames in 54 cases of a probe | Stated with what moving each costs; the four bounds added to §6.13's list |
 | P4 | medium | §6.13 called a 5120 px stack uncovered, and gave the costs of the slide-in and stillness requirements without most of the frames they leave | The 5120 px stack is uncovered only with animations off | Corrected (e4c6427) |
@@ -742,8 +760,9 @@ The owner answered three questions after the final check (about 18:15 UTC):
    run longer, never past the 30 s cap, and the 12 older test expectations that say the cover must end
    sooner (K10's six and K11's six) may be changed to allow that.
 2. K12, picture-in-picture video at the window's right edge: "Privacy first". Keep the rule. Its false
-   covers over such videos (653 on the 24 four-minute pip-edge recordings, 72 at 1907446) are accepted
-   against decision 8, and the user deletes them in Review. The stricter rule (t-f4a) is not used.
+   covers over such videos (653 on the 24 pip-edge recordings, each 305 s with four minutes of the video,
+   72 at 1907446) are accepted against decision 8, and the user deletes them in Review. The stricter rule
+   (t-f4a) is not used.
 3. "Fix, test, then ship": one last fix round for these choices and the final check's three serious
    problems (the stack's P0 and the speech rule's P0 and P1), then a full test pass, then update the main
    branch ccr-b6df7cf7-yked87. The rarer leftovers are listed as known limits.
@@ -777,9 +796,16 @@ The owner answered three questions after the final check (about 18:15 UTC):
   loses 646 frames in 2 spinner cases); the final check's P1-P7 stated or corrected, with their numbers; every
   bound re-measured. 9a10e7c gives the measures on 9,378 cases.
 
-The twelve expectations the owner's first decision let change. Each changed one still asserts that the toasts
-are covered (`bad` is empty), that the cover starts back at the going, and that it ends at the 30 s cap or at
-the recording's end, no later. The corpus' copies of them were changed the same way.
+The twelve expectations the owner's first decision let change. K10's five changed ones still assert that the
+toasts are covered (`bad` is empty), that the cover starts back at the going, and that it ends at the 30 s cap
+or at the recording's end, no later. K11's six assert no start at the going: each asserts an end close to the
+30 s cap from the change that could have brought the toast (row 9, which has no toast, a cover over no toast
+to that cap), except row 7, which as the fourth round left it asserted only a floor and an end before its last
+toast frame + 30 (the fifth round put back its 2.1 s bound for the goings it sees, below). The corpus' copies
+of them were changed to allow the longer cover, but each bounds only the cover's end, 30 s after the last
+toast frame (30.05 s for K10's): for K11's copies that is past the 30 s cap the tests assert and the rule
+keeps, by 5.8-8.0 s for the six hidden goings of `fixers/follows` and by up to 13.0 s for the 51 hidden goings
+of `fixers/going with the page` as it stands since the fifth round (the fourth gave all its cases 30 s).
 
 | # | Conflict | Test | Old | New |
 |---|---|---|---|---|
@@ -797,8 +823,10 @@ the recording's end, no later. The corpus' copies of them were changed the same 
 | 12 | K11 | autoBlurStackCorpus, new-click | `r.end` before 20.4 + 0.6 | `r.end` close to 12.3 + 30 |
 
 The round also added the phantom twin test and the test 'A row in doubt is covered up to 30 s from its
-toast's coming...', both failing at b979e0d, and 70dda52's test; every mutant of the new conditions (MOVEOWN,
-K10, K11 and K10's count of the vanishing) fails a test.
+toast's coming...', both failing at b979e0d, and 70dda52's test; every mutant the fixer tried of the new
+conditions (MOVEOWN, K10, K11 and K10's count of the vanishing) fails a test; two that the regression check
+tried passed every test: K10 requiring the slot's exact last row (held since by 9d8fd09, below) and MOVEOWN's
+half made strict (> for >=).
 
 **The speech rule** (fix/w13-speech-r4, merged at 7dacfe1 on 2 December):
 
@@ -837,11 +865,11 @@ vector was worse, and every changed expectation was one the owner's decision nam
 | Rule | Severity | Problem | How it was settled |
 |---|---|---|---|
 | Stack | high | MOVEOWN made a toast-sized pop-up kept open in the corner while the page scrolled (a tray flyout, a download panel, a chat card) a notice, so a toast appearing over it, or sliding in as it closed, was read as its going and never covered: on 336 probe cases, 12,964 of 61,920 toast frames uncovered in the 168 with a scroll, against 9,067 at b979e0d, 31 cases worse | Fixed in the fifth round |
-| Stack | high | 0014fc0's going-with-the-page test (row 7 above) had lost its 2.1 s bound for the 85 of its 136 cases whose going is seen, which the owner's decision did not need, and so had its corpus copy | Fixed (9881889, test only) |
+| Stack | high | 0014fc0's going-with-the-page test (row 7 above) had lost its 2.1 s bound for the 85 of its 136 cases whose going is seen, which the owner's decision did not need, and so had its corpus copy | Fixed (9881889, the test; the fifth round restored its corpus copy too, outside git) |
 | Stack | medium | A pop-up kept open in the corner while the page scrolls is a notice over no toast: 45 (672 s) on the 24 ten-minute pop-up pages with their scrolls' moves in the look data, about 1.9 every 10 minutes, against 14-34 at b979e0d; decision 8 allows 1 | Stated |
 | Stack | medium | K10's one row of slack at the slot toasts come to was held by no test or corpus case; without it the phantom twin goes uncovered again where the tray's badge lights under the first toast (1,795 frames) | A test (9d8fd09) |
 | Speech | high | A number, card, phone or ID number, listed name or password said just before "at" and a site written as one word became the address's name, and the larger email hit dropped its own hit, so it stayed readable wherever typed: 14 vectors with 35 typed copies, 120 generated with 264, and 2 listed names, all masked at b979e0d | Fixed (eb5e3d3) |
-| Speech | low | No test holds what the one-word-domain rule does when the name is the transcript's first word: "jsmith at gmail.com is my email" opening a recording gives no hit, and §7.2 does not say so | Open |
+| Speech | low | No test holds what the one-word-domain rule does when the name is the transcript's first word: "jsmith at gmail.com is my email" opening a recording gives no hit, and §7.2 did not say so | Open: no test holds it; §7.2 states it as a known limit since 09b6dbc |
 
 **The fifth fix round** (merged at f168186 and ee5daa4 on 3 December, 05:12):
 
@@ -854,33 +882,41 @@ vector was worse, and every changed expectation was one the owner's decision nam
   of a going's rows only when its top row lies in the box (unless the box is a reading in doubt), which
   removed a notice over no toast cd1e9a1 had added (a chat card opened over a tray flyout on a page without
   toasts). 5b0e096 holds the one row of slack of a going spanning the box by a test, 0ef07d5 states the
-  pop-up trade beside K12 and K10's one-row bound, c030e7a re-measures, and 1684e29 corrects §6.13's figures
-  for the probe. On the pop-up probe the frames uncovered went from 12,964 to 5,100 with a scroll and from
-  11,847 to 3,626 without (11,847 at b979e0d too), no case above the lesser of b979e0d and 1907446; on a
-  probe of a flyout sliding down out of view, from 6,319 to 715. The price: where a lone toast vanishes at
-  once, the emptied corner stays covered until a change there, at most 30 s a cover, which on 100 phantom
-  probes is 641 s over no toast in 40 (at most 51.2 s in one), against 57 s in 4 at c3a7f43 and 10.6 s in 2
-  at b979e0d.
+  pop-up trade beside K12 and K10's one-row bound, c030e7a re-measures, and 1684e29 gives §6.13's figures for
+  the probe as the regression check counted them (336 cases, 9,067 frames at b979e0d) instead of over all
+  three of its probe files (360 and 9,786). On the pop-up probe the frames uncovered went from 12,964 to
+  5,100 with a scroll and from 11,847 to 3,626 without (11,847 at b979e0d too), no case above the lesser of
+  b979e0d and 1907446; on a probe of a flyout sliding down out of view, from 6,319 to 715. The price: where a
+  lone toast vanishes at once, the emptied corner stays covered until a change there, at most 30 s a cover,
+  which on 100 phantom probes is 641 s over no toast in 40 (at most 51.2 s in one), against 57 s in 4 at
+  c3a7f43 and 10.6 s in 2 at b979e0d.
 - The speech rule (fix/w13-speech-r5). eb5e3d3 changes two lines of said.ts: a hit inside a larger one is
   dropped only when neither is an email, and an email said aloud has a group of its own, so a password said
   in the same words keeps its own private bleep. 0faa0e8, 65f9fe7 and 2793e40 change only text. The
   regression check's 136 vectors joined the corpus' final family; their 568 readable typed copies went to 0,
   with no false hit. The price, stated in §7.2: Review lists two items over the same words (deleting the email
   keeps the other), and the address reading also bleeps "at", the site and up to 3 words the name takes
-  before the number (273 may-words over the corpus, at most 5 in a vector).
+  before the number, as it has since the fourth round (273 may-words on these 136 vectors at 261b349, 7dacfe1
+  and the head, against 4 at b979e0d; at most 5 in a vector).
 
 At the merged head ee5daa4 both typechecks, `i18n:check`, the build, the 56 auto-blur unit files (861 tests)
 and the full vitest (670 files, 8,912 passed, 8 skipped) passed, and A16 toasts, A16 toast-push, A7, A13 and
-A1 passed, each alone. Some of the round's commit messages, which cannot be amended, carry wrong figures:
-cd1e9a1, 6651259 and 0e6be87 say 360 pop-up cases, and cd1e9a1 says 9,786 frames at b979e0d and that it added
-no notice on recordings without toasts; the probe has 336 cases and b979e0d leaves 9,067, and 0e6be87 removed
-that notice. 9881889 says the fourth round's assertion passed under the regression check's mutant, where it
-failed 3 of 136 cases. §6.13 has the right figures (1684e29, 0e6be87).
+A1 passed, each alone. Two of the round's commit messages, which cannot be amended, say what is not so:
+cd1e9a1 that it added no notice on recordings without toasts (0e6be87 removed the one it added, and says so),
+and 9881889 that the fourth round's assertion passed under the regression check's mutant, where it failed 3 of
+136 cases. The 360 pop-up cases and 9,786 frames at b979e0d that cd1e9a1, 6651259 and 0e6be87 give count all
+three of the regression check's probe files; the check and §6.13 (since 1684e29) count its two finer files,
+336 cases and 9,067 frames. Both counts give 12,964 and 11,847 frames uncovered with and without a scroll
+before the round and 5,100 and 3,626 after, so neither count is wrong, though 1684e29's message calls the
+first one wrong.
 
 ### The corpora at the head against every earlier version
 
-On 3 December each corpus was run on the head and on every earlier version of its rule, each version in a
-throwaway worktree at its commit, on the same cases. The head's results equal the fifth round's merge case by
+On 3 December the stack corpus was run on the head and on every earlier version of its rule (each version's
+`notices.ts`, with the head's `look.ts` and `protocol.ts`, as the corpus harness takes them), and the speech
+corpus on the head and, from exports of their source trees, on 1907446 and b979e0d; its other versions are its
+runs of 2 December, each in a throwaway worktree at its commit (eb5e3d3 in its fixer's worktree). All ran on
+the same cases. The head's results equal the fifth round's merge case by
 case (none of 12,110 stack cases or 9,206 speech vectors differs), and those of 1907446 and b979e0d equal their
 stored runs.
 
@@ -914,14 +950,14 @@ the expectations are what the round that wrote a case asserted.
 | ee5daa4, the fifth, the head | 857,171 | 2,681 | 93,299 s | 317 | 2,772 (29,938 s) | 607 |
 
 - The head leaks the fewest frames and cases of any version. Case by case, no case leaks more at the head than
-  at 0fb0616, 63ed6a9, 1907446 or any later version. It leaks more than 427b1d4 in 332 cases written (277
-  distinct, 92,523 frames), than f50145f in 17 (4,680 frames), than 8473d3a in 14 (3,511) and than the fourth
-  check's patch in 12 (2,799). These are older trades: in every one of them 0fb0616, 63ed6a9, 1907446 and
-  every later version leak at least as much as the head. Against 427b1d4 they are 96 toasts clicked open as
-  they come, 84 of the final check's cases, 59 random sessions, 39 toasts a scroll hides, 34 opaque copies of
-  such cases and 20 others; against the other three, the same 12 stacks over a list highlighting under the
-  pointer (half of `check-r2`'s 24 such cases), with 5 random sessions more against f50145f and 2 against
-  8473d3a.
+  at 0fb0616, 63ed6a9, 1907446 or any later commit. It leaks more than 427b1d4 in 332 cases written
+  (248 distinct; 92,523 frames in the 332, 73,618 in the 248), than f50145f in 17 (4,680 frames), than 8473d3a
+  in 14 (3,511) and than the fourth check's patch in 12 (2,799). These are older trades: in every one of them
+  0fb0616, 63ed6a9, 1907446 and every later commit leak at least as much as the head. Against 427b1d4 they are
+  96 lone toasts clicked open 3-20 s after they came, 84 of the final check's cases, 59 random sessions,
+  39 toasts a scroll hides, 34 opaque copies of such cases and 20 others; against the other three, the same
+  12 stacks over a list highlighting under the pointer (half of `check-r2`'s 24 such cases), with 5 random
+  sessions more against f50145f and 2 against 8473d3a.
 - Of the head's uncovered frames, 572,772 are in stacks no notice ever held, 119,656 come before the first
   notice holding their stack starts, and 164,743 after its cover ended.
 - The price is cover: 93,299 s past the stacks' toasts, against 59,942 s at b979e0d and 59,189 s by the
@@ -935,17 +971,31 @@ the expectations are what the round that wrote a case asserted.
 - The head fails 607 expectations: none that b979e0d, c3a7f43 or d14590e passes, and 6 that 1907446 passes
   (the busy-chain cases' `endWithin 60`, as at the fifth round's merge). They are cases of the limits below:
   tall toasts 268, the picture-in-picture videos 91 (notices over no toast, or covers past 30 s), toasts shown
-  or in doubt past 30 s 76, check 2's pushes behind a page changing every 10 s 35, toasts showing when the
-  recording starts 32, the still bursts 18, toasts in the recording's last 2 s 16, and 71 in ten smaller
-  groups.
+  or in doubt past 30 s 76, check 2's pushes behind a page changing every 3 s (28) or every 10 s (7)
+  35, toasts showing when the recording starts 32, the still bursts 18, toasts in the recording's last 2 s
+  16, and 71 in ten smaller groups.
 - Decision 8 (at most one false notice per 10 minutes) on the recordings without a toast: none on the real
   recordings (51 distinct look data) or on the 240 minutes of pages without a pop-up, with their scrolls'
-  moves in the look data or not; 45 (672 s) on the 240 minutes of pages with corner pop-ups the user opens,
-  about 1.9 every 10 minutes, in each of the three readings of their moves; 606 (3,815 s) on the 24
-  four-minute recordings of a picture-in-picture video whose motion reaches its window's right edge, about 63
-  every 10 minutes (K12, accepted by the owner); 14 (262 s) on 18 recordings of a picture-in-picture video in
-  the corner, each the window closing within 30 s of the recording's end; and long after a stack, on 1,440
-  minutes of busy pages, 6 more than without it (325 s).
+  moves in the look data or not, but more than one per 10 minutes on several kinds of made recording. Two rose
+  with the rounds: K12, 606 (3,815 s) on the 24 recordings of 305 s with a picture-in-picture video open four
+  minutes, 479 (1,825 s) on the 12 whose motion reaches the window's right edge and 127 (1,989 s) on the
+  12 whose motion is anywhere in it, about 63 every 10 minutes of the video and 50 every 10 minutes recorded
+  (accepted by the owner; none at 0fb0616, 72 at 1907446, 653 at b979e0d); and the pop-up kept open in the
+  corner while the page scrolls, 45 (672 s) on the 240 minutes of pages with corner pop-ups the user opens,
+  about 1.9 every 10 minutes, in each of the three readings of their scrolls' moves (13, 33 and 18 at 0fb0616
+  and 14, 34 and 19 at b979e0d, when any move overlapping a notice counted against it; 44 or 45 at every
+  version since 0fb0616 without the moves in the look data). The others are above it at 0fb0616 and at every
+  version measured since: 63 (5,272 s) on `check-r2`'s 12 ten-minute pages where a chat widget opens and
+  closes 11 or 12 times, or a tray flyout 12-16 times, over a page scrolling every 3-9 s, about 5.3 every
+  10 minutes (55 at 0fb0616 and 25-122 at the versions since), and none on its 12 more whose chat widget
+  redraws its messages at once; 31 (506 s) on `new-after-stack`'s 24 busy ten-minute pages with pop-ups the
+  user opens and no stack, about 1.3 every 10 minutes; 14 (262 s) on 18 recordings of a picture-in-picture
+  video in the corner (87 minutes), each the window closing within 30 s of the recording's end, about
+  1.6 every 10 minutes (12 at 0fb0616 and 14-182 at the versions since); and on `new-distractors`' one-minute
+  recordings, 14 (31 s) in each of two where taskbar icons under the toasts' column flicker for 0.2 s every
+  2 s, 1 (16 s) in one with a video playing in the column, and 1 (8 s) in each of two where a chat widget's
+  card opens above its bubble for 8 s. Long after a stack, on the 960 minutes of `new-after-stack`'s pages
+  with one, 6 more than on the same pages without it (325 s).
 
 **The speech rule**, oldest version first, on the 9,206 vectors. "Neighbours bleeped" are words the words
 cannot tell from the secret's (a number word a digit may be, an address's "at" and site); "past the item" are
@@ -1030,7 +1080,7 @@ The stack:
 - **Tall toasts** (the final check's P1). A toast taller than 35% of the frame's height (one with a picture, a
   reminder with its buttons: about 240-340 px at 100%, so from 240 px at 1080p and 150%) is never a notice, and
   a toast pushing it is covered only from its own arrival. Of the final check's 384 cases of toasts 200-340 px
-  tall, 182 leave 46,158 of 111,744 toast frames uncovered (48,258 at the final check); the third check's
+  tall, 182 leave 46,158 of 111,744 toast frames uncovered (48,258 at the final check); `check-r3`'s
   tall-first cases leave 60,114 in 86 more. No rule was found: 45% for a box that slid in from the frame's edge
   loses toasts in five random sessions.
 - **A push the page partly hides** (P2) is covered only from 0.5 s before its move shows: 4,770 frames in 76
@@ -1049,13 +1099,29 @@ The stack:
 - **Right-to-left Windows** (not verified): if Windows with an Arabic or Hebrew display language shows its
   toasts at the bottom left, none is found there.
 - **K12, accepted by the owner on 2 December**: a picture-in-picture video whose motion reaches its window's
-  right edge is taken for toasts sliding in: 606 notices over no toast (3,815 s) on the 24 four-minute
-  recordings of such video, about 63 every 10 minutes, against decision 8's one. The user deletes them in
-  Review. The stricter rule (t-f4a) leaves 112 (2,584 s) but loses 646 frames in 2 cases.
+  right edge is taken for toasts sliding in: 606 notices over no toast (3,815 s) on the 24 recordings of 305 s
+  with such a video open four minutes, 479 where its motion reaches the window's right edge and 127 where it
+  moves anywhere in the window, about 63 every 10 minutes of the video (50 every 10 minutes recorded), against
+  decision 8's one; none at 0fb0616. The user deletes them in Review. The stricter rule (t-f4a) leaves
+  112 (2,584 s) but loses 646 frames in 2 cases.
 - **A pop-up kept open in the corner while the page scrolls** (stated after the regression check) is a notice
-  over no toast: 45 (672 s) on the 240 minutes of pages with such pop-ups, about 1.9 every 10 minutes against
-  decision 8's one. Counting every overlapping move against a notice, as before the fourth round, leaves 14-34
-  of them but leaves the toasts on screen while the page scrolls uncovered.
+  over no toast: 45 (672 s) on the 240 minutes of pages with such pop-ups, in each of the three readings of
+  their scrolls' moves, about 1.9 every 10 minutes against decision 8's one (44 or 45 at every version since
+  0fb0616 without the moves in the look data). Counting every overlapping move against a notice, as before the
+  fourth round, leaves 14, 34 and 19 of them in the three readings (13, 33 and 18 at 0fb0616) but leaves the
+  toasts on screen while the page scrolls uncovered.
+- **Other made recordings without a toast**: notices over no toast come more often than decision 8's one per
+  10 minutes, at 0fb0616 and at every version measured since. A chat widget opened and closed 11 or 12 times,
+  or a tray flyout 12-16 times, over a page scrolling every 3-9 s: 63 (5,272 s) on 12 ten-minute pages, about
+  5.3 every 10 minutes (none on 12 more whose chat widget redraws its messages at once). Pop-ups the user
+  opens on 24 busy ten-minute pages with no stack: 31 (506 s), about 1.3. A picture-in-picture window closing
+  in the corner within 30 s of the recording's end: 14 (262 s) on 18 recordings of 87 minutes, about
+  1.6. Taskbar icons under the toasts' column flickering for 0.2 s every 2 s: 14 (31 s) in each of two
+  one-minute recordings (1080p 100% and 1440p 150%); a video playing in the column, 1 (16 s) in one minute; a
+  chat widget's card opening above its bubble for 8 s, 1 (8 s) in each of two one-minute recordings. They are
+  made recordings, not settled: decision 8 is checked with real recordings on the reference PC (*What needs a
+  person*), and where pop-up false hits come more often than one per 10 minutes there, the default turns off
+  (§6.13).
 - **The emptied corner after a toast vanishing at once** (the fifth round's price): covered until a change
   there, at most 30 s; on 100 probes of a toast vanishing at once and another appearing in its slot later,
   641 s of cover over no toast in 40, at most 51.2 s in one (57 s in 4 before the round).
@@ -1064,9 +1130,9 @@ The stack:
   s); with animations off, a toast appearing in the slot of a replaced toast and shown past 30 s, 898 frames
   in 4 cases, each past 30 s.
 - **What still surroundings miss**: a notice appears only from still surroundings, so a first toast or a push
-  the page hides, a lone toast clicked open as it comes, a toast the pointer crosses from before the push and
-  a toast a busy widget behind it keeps changing are not found, and toasts already showing when the recording
-  starts are not found either (their numbers are under *Known leaks*).
+  the page hides, a lone toast clicked open (one region with the page as it goes), a toast the pointer crosses
+  from before the push and a toast a busy widget behind it keeps changing are not found, and toasts already
+  showing when the recording starts are not found either (their numbers are under *Known leaks*).
 
 The speech rule:
 
@@ -1090,11 +1156,12 @@ The speech rule:
 - **The one-word domain's stop word** (the fourth round's price): "Contact jsmith at gmail.com" at a sentence's
   start gives no hit, and "The source code is available at github.com" is a false hit. Open since the
   regression check: such an address as the transcript's first words ("jsmith at gmail.com is my email" opening
-  a recording) gives no hit; no test holds this and §7.2 does not say so.
+  a recording) gives no hit, and so does one said after Bangla, Hindi or Spanish words, as the stop words are
+  English only; no test holds either, and §7.2 states both since 09b6dbc.
 - **Two Review items over the same words** (the fifth round's price): a number, listed name or password said as
   an address's name keeps its own hit beside the email's, so deleting the email keeps the other; the address
-  reading also bleeps "at", the site and up to 3 words the name takes before the number (273 words over the
-  corpus, at most 5 in a vector).
+  reading also bleeps "at", the site and up to 3 words the name takes before the number, as it has since the
+  fourth round (273 words on the regression check's 136 vectors, against 4 at b979e0d; at most 5 in a vector).
 - **The run's own caps**: a number paused over 2.0 s is two runs (210 vectors, 527 words heard, 666 typed
   copies); a card said in single digits with no mark between them and more digits after it has no reading (4
   vectors, 64 words, 16 typed copies); a label said after its number ("Step two: 482913 is the code.") is no
@@ -1106,14 +1173,14 @@ The speech rule:
 
 | Family | Frames uncovered | Cases | What leaks |
 |---|---|---|---|
-| random sessions (`random-fxE`, its scaled copies, `random2`: 4,136 cases) | 404,729 | 1,237 | 214,063 in stacks no notice held (a first toast or push a changing page hides), 104,821 before the first notice, 85,845 after the cover ended |
-| `check-r3` | 176,370 | 206 | tall toasts pushed 60,114 (86 cases); a lone toast shown 25-90 s 44,496 (24); toasts in doubt past 30 s 34,188 (24) and held past it with a scroll across them 26,904 (24), every frame past the cap; toasts showing when the recording starts 6,064 (32); a busy widget behind the slot from before the first toast 3,706 (12); K10's phantoms shown past 30 s 898 (4) |
+| random sessions (`random-fxE`, its scaled copies, `random2`: 3,800 cases) | 404,729 | 1,237 | 214,063 in stacks no notice held (a first toast or push a changing page hides), 104,821 before the first notice, 85,845 after the cover ended |
+| `check-r3` | 176,370 | 206 | tall toasts pushed 60,114 (86 cases); a lone toast shown 35-90 s 44,496 (24); toasts in doubt past 30 s 34,188 (24) and held past it 26,904 (24: 16 with a scroll across them, 8 with the page still), every frame past the cap; toasts showing when the recording starts 6,064 (32); a busy widget behind the slot from before the first toast 3,706 (12); K10's phantoms shown past 30 s 898 (4) |
 | `final` | 143,217 | 923 | toasts laid over the real recordings' look data 71,631 (633 of 980 cases; 120,699 at b979e0d) and with their moves 5,589 (45); tall toasts 46,158 (182); the still bursts 11,896 (18); toasts over a pop-up open in the corner 7,292 (28 of 348); toasts in the last 2 s 592 (16); a 5120 px stack with animations off 59 (1) |
-| `new-click` | 54,624 | 96 | toasts clicked open as they come |
+| `new-click` | 54,624 | 96 | lone toasts clicked open 3-20 s after they came, their going one region with the page |
 | `new-scroll` | 23,113 | 90 | toasts whose arrival, going or push a scroll hides |
 | `new-distractors` | 16,145 | 17 | toasts beside a back-to-top button, a chat bubble's badge, the pointer or a video in or beside the column, changing as they come and go |
-| `check2` | 14,014 | 41 | pushes behind a page changing for 0.2 s every 10 s (40 cases), and a single toast clicked open (1) |
-| `opaque` | 9,105 | 17 | opaque copies of toasts clicked open, hidden by a scroll or beside a changing distractor |
+| `check2` | 14,014 | 41 | pushes behind a page changing for 0.6 s every 3 s (28 cases) or for 0.2 s every 10 s (7), behind a scroll bar or a side panel changing for 0.3 s every 3 s (5), and a single toast clicked open (1) |
+| `opaque` | 9,105 | 17 | opaque copies of toasts a scroll hides (14) or beside a changing distractor (3) |
 | `check3` | 7,559 | 16 | toasts living 60 s (2 cases, 5,229 frames), and stacks on a chat page changing for 0.6 s every 7 s (14) |
 | `check-r2` | 7,103 | 29 | a list highlighting under the pointer behind the stack 2,799 (12); three toasts stacked past 60% of the frame's height 2,376 (9); the pointer or a widget changing the slot from before the push 1,688 (6); opaque 240 (2) |
 | `check-r1` | 898 | 4 | a lone toast replaced at once in its slot by a newer one, uncovered until it slides out 5 s later |
@@ -1131,9 +1198,9 @@ under the limits above. The other 553 sit under none:
 - 72 (180 words, 108 typed copies): a code said in pairs with a comma, semicolon or colon between them. "my PIN
   is forty eight twenty nine, thirteen" leaves "thirteen" heard, and "my PIN is forty eight, twenty nine
   thirteen" gives no hit.
-- 45 of check 4's 3,998 generated sentences (89 words, 88 typed copies): 40 are a code written as two pairs of
-  digits right after a label ending in a number word ("Here is the code for step two... 21. 74", "use backup
-  code number two 97 41"), with no hit.
+- 45 of check 4's 3,998 generated sentences (89 words, 88 typed copies): 40 are a code written in digits right
+  after a label ending in a number word, 38 of them as two pairs ("Here is the code for step two... 21. 74",
+  "use backup code number two 97 41"), with no hit.
 - 22 of the generated fillers (22 words): a filler between a number written in digits and the rest of the
   code ("the code is 4829 um 13").
 - 2 of check 2's (8 words, 4 typed copies): pairs said as a sentence of their own after the code word's
@@ -1155,11 +1222,13 @@ without `TMPDIR`. Nothing failed for a reason in the code, so no fix and no comm
   skipped, none failed**, in 366 s (664 files and 8,640 passed at 0fb0616); the 56 `autoBlur*` files hold
   861 tests.
 - **Native.** `node scripts/build-native.mjs --require` exits 0 (3 min 21 s, `ssw-ocr.exe` rebuilt from its
-  source), every helper within its budget; `ssw-ocr.exe` is 16,328,192 B installed and 4,088,606 B at brotli
+  source), the two budgets it checks met (`OCR_BUDGET` for `ssw-ocr.exe`, `LLM_BUDGET`'s installed size for
+  `ssw-llm.exe`); `ssw-ocr.exe` is 16,328,192 B installed and 4,088,606 B at brotli
   11, its imports exactly `OCR_IMPORTS`. The host helper, built as build-native builds it, was already up to
   date with its source (`native/ocr` last changed at 18e488a, 25 November), and `native/bin` holds no host
-  helper. `npm run test:native`: 2 files, 13 tests pass. The helper's Rust tests: 26 unit tests pass (21 at
-  0fb0616; new are [12]'s `time_paused_does_not_count_against_the_limit` and [15]'s four in `follow.rs`),
+  `ssw-ocr` (its one host helper is the `ssw-speech` built on 23 November). `npm run test:native`: 2 files,
+  13 tests pass. The helper's Rust tests: 26 unit tests pass (21 at 0fb0616; new are [12]'s
+  `time_paused_does_not_count_against_the_limit` and [15]'s four in `follow.rs`),
   and the CLI tests pass 30 of 32, R8 and R10 ignored as Windows only (415.8 s; 484 s at 0fb0616).
 - **The English guard**, alone in compare mode after a warm-up launch: **passes** (85 s), so no text, box or
   picture on its tour differs from the baseline re-recorded at integration; A17 passed again in the whole
@@ -1175,13 +1244,14 @@ and four A16 cases added since, so no case needed a run alone. Against 0fb0616's
 |---|---|---|
 | The whole file | 56 cases pass, 1,757 s | 52 cases pass, 2,206 s |
 | A1 | Find 20 s (the scan 18.66 s: 8 units, 293 lines, 98 covers, no read failed, nothing not followed); 20,495 of 20,495 item-frames covered, 8.6% of a frame on average (90th percentile 7.6%, at most 72.6%); Review 84 rows, 14 to check; the export's 1,800 frames identical over the two recordings, byte-identical | Find 27 s (the scan 24.7 s), the same counts; 8.6% (90th percentile 7.4%, at most 72.6%); the same Review and export |
-| A2 (11 routes), A2 control, A2a, A2b, A2c, A2d raw frames, A2f, A2g (2) | pass: every output identical over the two recordings; without covers every route differs | the same |
+| A2 (11 routes), A2 control, A2a, A2b, A2c, A2d raw frames, A2f, A2g (2) | pass: every output identical over the two recordings; without covers the control's three routes (MP4, the thumbnail and the export dialog's preview, the guide's pictures) differ | the same |
 | A2d WebCodecs | passes: 0.000% of a secret's pixels off its cover's fill in either output | the same |
 | A3 | passes: the outputs made with Peek and Listen on identical; the 440 Hz tone 0.00000 under the private bleep against 374.6 before it | the same |
 | A7 | passes: two private bleeps (the card and the code); no digit of them in the captions, the Spanish translation, the SRT and VTT sidecars, the chapter names, *Copy chapters*, the per-chapter files' names, the name the save dialog offers ("Spoken ••••••.mp4") or the AI requests | passes, without *Copy chapters* and the file names, which A7 checks since [1] |
 | A13 | passes: 13.3% of a frame on average | 13.4% |
 | A21 | passes: 100 rows kept by keyboard in 1.3 s and in 4.5 s (the case logs the time and sets no limit) | 2.1 s and 1.9 s |
-| A4-A6, A8-A12, A14, A15, A17, A18 | pass, with the same results | pass |
+| A4-A6, A8-A12, A14, A15, A17 | pass, with the same results | pass |
+| A18 | passes: *Wait for Find* keeps Export disabled until the results are in, Find covers every planted item and the export shows every cover; *Stop Find and export* stopped Find with 0 covers (line 28 of `ab-whole.log`), so its export check judged nothing | the same, 0 covers on the Stop run too |
 | A19 | passes: 14 covers saved on leaving during Find, there when reopened | passes, 8 covers (how many depends on how far Find got when the editor was left) |
 | A20 | passes: the clip's 1,145 frames and the duplicate's 1,800 identical over the two recordings; the offer's line counts the 2 copies that have the covers | passes, the line counting only the 1 copy main wrote, as [26] found |
 | A16's ten tracking cases | all pass: list-scroll 1,564/1,564 (14.4%), flick-scroll 13,889/13,889 (12.2%), browser-zoom 1,188/1,188 (14.5%), select-text 720/720 (5.8%), sticky-header 1,588/1,588 (15.0%), window-drag 240/240 (2.1%), toasts 928/928 (7.0%), tooltip 480/480 (3.8%), type-email 117/117 (1.7%), type-key 118/118 (1.6%); Finds of 3-9 s | all pass: 14.3%, 12.0%, 14.3%, 5.8%, 16.0%, 2.1%, 6.9%, 3.9%, 1.7%, 1.6%; Finds of 3-11 s |
@@ -1191,10 +1261,10 @@ and four A16 cases added since, so no case needed a run alone. Against 0fb0616's
 | A16 held-out seed 9000 | 44,460/44,460, 16.1%, 24 units, Find 70 s | 44,460/44,460, 16.1%, 24 units, Find 128 s |
 
 **Find's times at the base and the head on this machine.** Single runs at different times do not compare:
-the head's whole run above took 279 s on the 200% set at 06:09, and the same head took 339-368 s on it three
-hours later. So 0fb0616 was built in a throwaway worktree with its own host helper from its own source, and
-the two ran back to back, each alone, with a sampler showing only the helper and its ffmpeg busy during each
-Find ("Find took", then the scan's own time):
+the head's whole run above took 279 s on the 200% set (the run began at 06:09), and the same head took
+339-368 s on it between 08:09 and 09:41. So 0fb0616 was built in a throwaway worktree with its own host helper
+from its own source, and the two ran back to back, each alone, with a sampler showing only the helper and its
+ffmpeg busy during each Find ("Find took", then the scan's own time):
 
 | Run | 0fb0616 | ee5daa4 |
 |---|---|---|
@@ -1204,9 +1274,9 @@ Find ("Find took", then the scan's own time):
 - A1: the head is about 2 s faster in every pair, Find taking 0.37-0.40 of the recording's length, under
   §5.11's band of 27-33 s converted to this machine.
 - The 200% set: the head is 16, 21 and 18 s slower in its pairs (5.0-6.2%), whichever ran first, while the
-  base alone went from 323 s to 350 s within the hour. A pair traced through the protocol puts the
-  difference in the follow phase (202.4 s against 184.7 s): at two page cuts of one forward session, items
-  lost at the cut search the next page in 26-27 calls against 2. That is [15]'s complete template search
+  base alone went from 323 s at 08:04 to 339 s at 08:24 and 350 s at 09:41. A pair traced through the protocol
+  puts the difference in the follow phase (202.4 s against 184.7 s): at two page cuts of one forward session,
+  items lost at the cut search the next page in 26-27 calls against 2. That is [15]'s complete template search
   (fc33525, a candidate every 16 video px over the whole region instead of a grid grown coarser to keep at
   most 1,200 candidates); ba8670e makes each candidate cheaper and the backward matches 3.6 times cheaper
   here, but at 200% each part holds four times the pixels. §5.8 records the complete search's price on this
@@ -1214,8 +1284,9 @@ Find ("Find took", then the scan's own time):
   plans run over their budgets as §5.4 point 7 allows, so §5.11's band does not bound them, and nothing was
   changed: evidence of absence rests on the search being complete.
 
-**Every other end-to-end file**: the 76 files, each alone on the head's build, 4,224 s in all (4,305 s at
-0fb0616). **75 passed on the first run**, 333 of their 334 cases, as at 0fb0616 (where `native.e2e.cjs`'s
+**Every other end-to-end file**: the 76 files, each alone on the head's build, 4,342 s in all with
+`audio-pack`'s retry (4,305 s at 0fb0616 with `native`'s retry; 4,224 s for the head's first runs alone). **75
+passed on the first run**, 333 of their 334 cases, as at 0fb0616 (where `native.e2e.cjs`'s
 wine case failed once). Here `audio-pack.e2e.cjs`'s crash-recovery microphone case failed once, while the
 base's cargo build loaded the machine (9 sound bursts in the stem against 8 in the mixed sound, the mixed
 track missing its last 0.5 s chunk at the crash); it passed on the immediate retry (10 of 10) and again
@@ -1225,19 +1296,29 @@ does not count as a real failure. The wine case passed first time. The longest f
 `camera-director` 152 s, and the same three parts skip for want of what they need (`packaging`'s
 `verify-dist` part, `editing-polish`'s E1 and E13).
 
+**The main branch.** The owner's third decision (*The owner's decisions of 2 December 2026*) says "then a full
+test pass, then update the main branch ccr-b6df7cf7-yked87. The rarer leftovers are listed as known limits."
+Under it, the main branch `ccr-b6df7cf7-yked87` is fast-forwarded to the head that carries this report once
+its documentation has been checked.
+
 
 ## Sizes
 
 | What | Size | Against |
 |---|---|---|
-| `ssw-ocr.exe` (MinGW, mixed profile, `build-native --require` here) | 16,323,072 B installed, 4,084,828 B at brotli 11 at integration; 16,323,584 B and 4,086,548 B after round 6 and at the final verification (0fb0616); 16,328,192 B and 4,088,606 B at the head (ee5daa4), with [15]'s complete search | `OCR_BUDGET` 17.2e6 / 4.3e6 (P2 set it to the measured size; §16.2 now says so), under decision 1's 5 MB line; its imports are exactly `OCR_IMPORTS` |
-| The other helpers, rebuilt | `ssw-capture.exe` 453,120 B; `ssw-speech.exe` 3,611,136 B; `ssw-speech-compat.exe` 3,478,528 B; `ssw-llm.exe` 7,320,576 B; the same at the head | each within its own budget (build-native checks them) |
+| `ssw-ocr.exe` (MinGW, mixed profile, `build-native --require` here) | 16,323,072 B installed, 4,084,828 B at brotli 11 at integration; 16,323,584 B and 4,086,548 B after round 6 and at the final verification (0fb0616); 16,328,192 B and 4,088,606 B at the head (ee5daa4), with [15]'s complete search | `OCR_BUDGET` 17.2e6 / 4.3e6 (P2 set it about 5% over the measured size; §16.2 now says so), under decision 1's 5 MB line; its imports are exactly `OCR_IMPORTS` |
+| The other helpers, rebuilt | `ssw-capture.exe` 453,120 B; `ssw-speech.exe` 3,611,136 B; `ssw-speech-compat.exe` 3,478,528 B; `ssw-llm.exe` 7,320,576 B; the same at the head | `ssw-llm.exe` within `LLM_BUDGET`'s installed size (build-native checks it); `ssw-capture.exe` has no budget, and the speech helpers count toward `SPEECH_BUDGET`, which only `verify-dist` checks (not run here: no Windows installer is built) |
 | Host `ssw-ocr` (Linux, the e2e runs only, not shipped) | 17,361,384 B at integration; 17,358,560 B at the final verification; 17,364,008 B at the head | |
 | `out/main` | 6,494,296 B at integration (+538,239 against the build of 37f9355); 6,516,041 B at the final verification (+559,984, `fix/bleep-speed` included); 6,559,323 B at the head (+603,266; +43,282 against 0fb0616) | the scan, the rules worker, the vendored libphonenumber-js and double-metaphone (432,283 B of source) |
 | `out/renderer` | 35,079,669 B (+448,575); 35,087,534 B (+456,440) at the final verification; 35,105,031 B (+473,937; +17,497 against 0fb0616) at the head | |
 | `out/preload` | 28,730 B (+2,680), the same at the final verification; 28,855 B (+2,805; +125 against 0fb0616) at the head | |
 | The reader's models, downloaded on request | 27,608,757 B, the same at the head | five files, pinned by size and SHA-256 |
 | `resources/THIRD_PARTY_NOTICES.txt` | 753,403 B, the same at the head | `npm run notices -- --check`: up to date |
+
+The integration figures of `out/main`, `out/renderer`, `out/preload` and the host `ssw-ocr`, the vendored
+source's 432,283 B and 37f9355's sizes behind the differences come from the integration step's own output in
+its transcript: no saved log holds them, and the per-file sizes in its saved build logs agree with them to
+rounding.
 
 
 ## What is left
@@ -1252,11 +1333,15 @@ head*):
    (where A16 has fourteen cases). Two smaller over-coverings remain, both within the checks and neither
    showing anything: each page cut of the evaluation sets is covered whole for about 0.33 s until that
    page's read (the lost areas at a cut, §5.8), and on the held-out set one email lost at a cut keeps a
-   whole-frame cover for one 6 s page (4.3 points of its 16.1% at the final verification; the set's share
-   is 16.1% at the head too).
+   whole-frame cover for one 6 s page (4.3 points of its 16.1% as the fifth round measured it at a8dbddd, a
+   figure from that round's own report that no saved log holds; the set's share is 16.1% at the final
+   verification and at the head too).
 2. **Covers started a frame or two late on some scroll-ins.** Done (round 2): A1, A18 and A20 cover
-   every planted item in every frame, and their exports compare identical over the two recordings, at
-   the head too.
+   every planted item in every frame, at the head too (A18 in its *Wait for Find* run). A1's and A20's exports
+   compare identical over the two recordings, and A18's export shows a drawn cover's colour in each cover's
+   box, checked pixel by pixel every 30th frame (7450c6a); its *Stop Find and export* run had 0 covers at the
+   final verification and at the head (line 28 of each `ab-whole.log`), so its export check judged nothing
+   there.
 3. **Find was about ten times slower than its budget.** Done for this machine (round 6): A1's Find took
    27-28 s for its 60 s recording (27 s in the final verification's whole run), within §5.11's band of
    27-33 s converted to this machine. At the head it takes 20 s in the whole run, and 22-24 s against
@@ -1307,9 +1392,11 @@ Found since, and where each stands at the head:
   (7fe297d), read past a POSIX code set or modifier such as `en-US@posix` or `en_GB.UTF-8` (34289ba),
   with tests in `autoBlurFind`. The end-to-end Finds still add GB and BD in the dialog (e38d3df): this
   test machine's region is the United States, and the evaluation set's truth counts British and
-  Bangladeshi numbers.
+  Bangladeshi numbers. §17.3 A16 says so since 09b6dbc (it had called the United States the region an English
+  UI has).
 - **Test 133 is one hit below its limit**, at the head too. Flown's docs read as speech give 9 hits in
-  456,553 words, one fewer than the 10 it allows (two are the sample address `anna.li@acme.de` in
+  456,506 words at the head (456,553 with 90fd2b2's changes to the features list and release notes), one fewer
+  than the 10 it allows (two are the sample address `anna.li@acme.de` in
   `docs/design/publish-pack.md`, found by the one-word rule). Two more hits fail it, as a doc adding two
   sample emails or card numbers said in prose would; nothing is wrong with the rules.
 - **Cover this text everywhere's estimate.** Done by the review's [27] (ab84d48, 782502b): the dialog
@@ -1333,20 +1420,47 @@ Found since, and where each stands at the head:
   passed whole on its retry alone; at the head it passed first time. At the head `audio-pack.e2e.cjs`'s
   crash-recovery microphone case failed once while another build loaded the machine, and passed on its
   retry and again alone. The capture helper and the recording code are unchanged since 37f9355.
-- **For the lead to confirm**, as the rounds asked: the tracking set's labelled passwords (0f14105) and
-  the phone regions the end-to-end Finds add (e38d3df) follow §6.7 and §6.8 and change no check; A18's
-  export checked per pixel against the covers drawn there (7450c6a) and A16's ink measured over each of
-  an item's own rectangles (e9ff05c) change how a check measures, not its threshold.
+- **Confirmed by the lead on 3 December 2026**, as the rounds asked, each against its diff:
+  - 0f14105 changes test data, not a check: the tracking set now writes "Password" in the row above each
+    planted password and gives the dragged window that label row, as §6.7 finds a password by its label and
+    decision 2 leaves an unlabelled random-looking string off. With the product unchanged, this turned A16's
+    select-text and window-drag cases, which missed only that password (600 of 720 and 168 of 240 item-frames
+    covered, as its message says), into passing ones; every planted item is still planted and must be covered
+    in every frame, and no threshold changed. It also keys the end-to-end file's cache of the rendered set by
+    the generator and the helpers it plants with, and adds a test (`autoBlurTrackFixtures`) that fails if the
+    default rules miss an on-by-default planted item.
+  - e38d3df changes settings, not a check: every case that runs Find through `runFind` now ticks Great Britain
+    and Bangladesh in Find's dialog (A1, A7, A10, A16 and A20; its message names A1, A16 and A20), as §2.5 and
+    §6.8 let a user add regions there and as the evaluation set's truth was scored with the United States,
+    Great Britain and Bangladesh. The regions can only add hits: with them A1 finds crm-1's
+    01712-345680, which it had missed on 198 item-frames (its message). No check or threshold changed.
+  - 7450c6a changes how A18's export is measured, every 30th frame and within 24 levels as before: instead of
+    each cover's box, 3 px in from its edges, spanning at most 24 levels, each pixel there must be within
+    24 levels of the colour of a cover drawn over it. That is stricter where a box shows one colour that is no
+    cover's, and looser in three ways: a pixel may show any overlapping cover's colour, pixels within 3 px of
+    another cover's edge are not judged, and 24 levels either side of a colour allow a range of 48 where the
+    spread allowed 24. The old check failed a correct export, two overlapping covers' colours in one box; on
+    the recording with nothing drawn the new one finds all 92 boxes the old one finds (its message). §17.3 A18
+    was given this method in the same commit: the threshold's number is unchanged, not its meaning. On the
+    *Stop Find and export* run, with 0 covers, it judges nothing.
+  - e9ff05c measures each of a wrapped item's own rectangles instead of their bounding box, which took in
+    other words' ink (a log line's time before a JWT), so that no cover of the item alone could pass; §17.3
+    A16 asks for the item's whole ink inside a cover, every rectangle is still checked in every frame and the
+    rule is unchanged. Its message's count is close, not exact: at e9ff05c `truth.json.gz` has 6 wrapped
+    items, 5 of them on by default, and `holdout-truth.json.gz` 7, 6 of them on by default.
 - **The rebuilt rules' known limits and leaks.** Every problem the final check left open, and the prices
   of the last two rounds, are under *Known limits* with their numbers at the head; by the owner's third
   decision they ship as known limits. What the corpora still leak is under *Known leaks*: the stack
   857,171 of 11,086,549 toast frames, the speech rule 792 of 9,206 vectors, 553 of them under no stated
-  limit (412 of those a code split by a break beside a four-digit number). One problem is open with no
-  test: an address said as the transcript's first words ("jsmith at gmail.com is my email" opening a
-  recording) gives no hit, and §7.2 does not say so.
-- **Commit messages with wrong figures.** The fifth round's cd1e9a1, 6651259, 0e6be87 and 9881889 carry
-  figures that §6.13 and *The regression check and the fifth fix round* correct; commits are never
-  amended.
+  limit (412 of those a code split by a break beside a four-digit number). Two limits no test holds, both
+  stated in §7.2 since 09b6dbc: an address whose domain is written as one word gives no hit when said as the
+  transcript's first words ("jsmith at gmail.com is my email" opening a recording) or after Bangla, Hindi or
+  Spanish words, as the stop words are English only.
+- **Commit messages that cannot be amended.** cd1e9a1 says it added no notice on recordings without toasts,
+  and 9881889 that the fourth round's assertion passed under the regression check's mutant: neither is so.
+  cd1e9a1, 6651259 and 0e6be87 count the pop-up probe over all three of its files and §6.13 over two, and
+  1684e29's message calls the first count wrong, though both hold for what they count (*The regression check
+  and the fifth fix round*).
 
 ## What needs a person
 
@@ -1372,25 +1486,29 @@ Found since, and where each stands at the head:
    size at 1080p, 4K and 7680×2160 (§5.11), including Find's wall time (on this machine, at the head,
    A1's Find is under its band and the 200% set's 5-6% slower than 0fb0616's); the 30 real recordings
    (97% or more covered, nothing found ever shown) with their units distribution; pop-up false hits at
-   most one per 10 minutes, which the corpora put higher for two kinds of recording (picture-in-picture
-   video whose motion reaches its window's right edge, K12, which the owner accepted: about 63 notices
-   over no toast every 10 minutes; a pop-up kept open in the corner while the page scrolls: about 1.9);
+   most one per 10 minutes, which the stack corpus' made recordings put higher for several kinds: two that
+   rose with the rounds, picture-in-picture video whose motion reaches its window's right edge (K12, which the
+   owner accepted: about 63 notices over no toast every 10 minutes of the video) and a pop-up kept open in the
+   corner while the page scrolls (about 1.9), and, at 0fb0616 and every version measured since, a chat widget
+   or a tray flyout opening and closing over a page scrolling every 3-9 s (about 5.3), a picture-in-picture
+   window closing in the corner (about 1.6), pop-ups the user opens on busy pages (about 1.3) and taskbar
+   icons flickering under the toasts' column (14 in each one-minute recording), among others (*Known limits*);
    where Windows with a right-to-left display language shows its toasts (none is found at the bottom
    left); and that the WER registry value and the run-time flags leave no crash report.
 3. **The native Bangla review** (§12.4): the spoken word lists, the Bangla label tables of
    `src/shared/privacy/detect/tables.ts` and the `privacy` catalogue's Bangla messages, through
    `docs/design/output-and-languages.md` §15. No translation was written here. Since 0fb0616 the speech
-   rules also read মানে as a filler inside a number; ছিল and হবে, with হলো, হল and হচ্ছে, after a
+   rules also read মানে as a filler inside a number, and মানে, উম, আর and ড্যাশ as fillers between a code's
+   word (or a CVV's) and its value; ছিল and হবে, with হলো, হল and হচ্ছে, after a
    password's word and now also between a code's word and its value; নম্বর and নাম্বার between a code's
    word and its value ("আমার পিন নম্বর হলো ৪৮ ২৯"); ড্যাশ between an address's parts, typed `-`; and
    কম, নেট and অর্গ, an address's ending said in Bangla, typed com, net and org. The Hindi and Spanish
    words added with them (उम; था, थी, होगा and होगी; नंबर; English digits written in Devanagari, ज़ीरो to
-   नाइन; era, fue, ser, será and número, and the Spanish words of `SAID_CODE_PHRASE` and
-   `SAID_BEFORE_VALUE`) have no native review planned: §12.4 names Bangla only.
+   नाइन; era, fue, ser, será and número; guion and guión between an address's parts, typed `-`; and the
+   Spanish words of `SAID_CODE_PHRASE` and `SAID_BEFORE_VALUE`) have no native review planned: §12.4 names
+   Bangla only. The stop words a name must follow before a domain written as one word (`SAID_ADDRESS_STOP`)
+   are English only, so such an address said after Bangla words ("আমার ইমেইল jsmith অ্যাট gmail.com") gives no
+   hit; §7.2 states it since 09b6dbc.
 4. **The other account's optional `private.json`** (decision 9, §18): ask for it; this wave works
    without it and reads nothing of it.
-5. **The main branch.** The owner's third decision ends "then update the main branch
-   ccr-b6df7cf7-yked87". This work pushes only `ccr-b6df7cf7-yked87-wip`; `ccr-b6df7cf7-yked87` is
-   still at 37f9355 (wave 12), an ancestor of the -wip branch's head, so updating it is a fast-forward,
-   left to whoever merges.
 
