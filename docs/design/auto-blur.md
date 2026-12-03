@@ -3274,17 +3274,17 @@ over no toast (325 s), 3 with animations on and 3 with them off, each a pop-up o
 stack's last toast: in each run 34 notices lie over no toast on the 24 such pages with pop-ups (579 s with
 animations on, 758 s with them off), against 31 (506 s) with no stack (a known limit, above); a stack followed
 for as long as the page kept changing added 66 on those 960 minutes (4,808 s). Those pop-ups open at once or
-change in place; the busy pages whose corner content redraws or slides in the column are the 48 above, and on
-24 more such pages with no stack 63 notices lie over no toast (5,272 s), all on the 12 whose chat widget or
-flyout opens and closes (a known limit, above). On 18 recordings of a picture-in-picture video with no toast (87
-minutes), 14 notices (262 s), each the window closing within 30 s of the recording's end (182 notices, 2,880 s,
-before the first check's fixes; 48 by the counting rule); after a stack, the video keeps it followed no longer.
-On the third check's 24 recordings of 305 s with such a video open four minutes, its motion reaching the
-window's right edge in 12 and anywhere in it in 12, 606 notices (3,814 s: 479 and 127; some 63 every 10 minutes
-of the video, 50 every 10 minutes recorded; 653, 3,382 s, before the fourth fix round; 72, 3,505 s, by the
-counting rule: above). On the 20 one-minute recordings of distractors with no toast, 31 notices (95 s), 28 of
-them taskbar icons flickering under the column (a known limit, above). `findNotices` on a 10-minute chat (a
-toast every 3 s, the page scrolling every 7 s): 0.3-0.7 s.
+change in place; the busy pages whose corner content redraws or slides in the column are the second check's 48
+with a stack (above), and on 24 more such pages with no stack 63 notices lie over no toast (5,272 s), all on
+the 12 whose chat widget or flyout opens and closes (a known limit, above). On 18 recordings of a
+picture-in-picture video with no toast (87 minutes), 14 notices (262 s), each the window closing within 30 s
+of the recording's end (182 notices, 2,880 s, before the first check's fixes; 48 by the counting rule); after
+a stack, the video keeps it followed no longer. On the third check's 24 recordings of 305 s with such a video
+open four minutes, its motion reaching the window's right edge in 12 and anywhere in it in 12, 606 notices
+(3,814 s: 479 and 127; some 63 every 10 minutes of the video, 50 every 10 minutes recorded; 653, 3,382 s,
+before the fourth fix round; 72, 3,505 s, by the counting rule: above). On the 20 one-minute recordings of
+distractors with no toast, 31 notices (95 s), 28 of them taskbar icons flickering under the column (a known
+limit, above). `findNotices` on a 10-minute chat (a toast every 3 s, the page scrolling every 7 s): 0.3-0.7 s.
 
 Decision 8 requires at most one false hit per 10 minutes on real recordings; above that, the default
 turns off.
