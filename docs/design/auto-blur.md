@@ -3270,9 +3270,10 @@ moves in the look data or not; 45 do on the 240 minutes of pages with corner pop
 for a notice; one more than the counting rule, a pop-up as wide as a toast at 100% on a 4K page), and 45 with
 their scrolls' moves in the look data, in each of three readings (a known limit, above). Long after a stack, on
 the 960 minutes of busy pages with one (48 pages, each with animations on and off), the stack adds 6 notices
-over no toast (325 s), each a pop-up opened within a minute of the stack's last toast, to the 31 (506 s) of the
-24 such pages with pop-ups and no stack (a known limit, above); a stack followed for as long as the page kept
-changing added 66 there (4,808 s). Those pop-ups open at once or
+over no toast (325 s), 3 with animations on and 3 with them off, each a pop-up opened within a minute of the
+stack's last toast: in each run 34 notices lie over no toast on the 24 such pages with pop-ups (579 s with
+animations on, 758 s with them off), against 31 (506 s) with no stack (a known limit, above); a stack followed
+for as long as the page kept changing added 66 on those 960 minutes (4,808 s). Those pop-ups open at once or
 change in place; the busy pages whose corner content redraws or slides in the column are the 48 above, and on
 24 more such pages with no stack 63 notices lie over no toast (5,272 s), all on the 12 whose chat widget or
 flyout opens and closes (a known limit, above). On 18 recordings of a picture-in-picture video with no toast (87

@@ -995,7 +995,9 @@ the expectations are what the round that wrote a case asserted.
   recordings, 14 (31 s) in each of two where taskbar icons under the toasts' column flicker for 0.2 s every
   2 s, 1 (16 s) in one with a video playing in the column, and 1 (8 s) in each of two where a chat widget's
   card opens above its bubble for 8 s. Long after a stack, on the 960 minutes of `new-after-stack`'s pages
-  with one, 6 more than on the same pages without it (325 s).
+  with one, 6 more than on the same pages without it (325 s), 3 with animations on and 3 with them off: in
+  each run the 24 with pop-ups get 34 (579 s with animations on, 758 s with them off) against their 31 (506 s)
+  with no stack.
 
 **The speech rule**, oldest version first, on the 9,206 vectors. "Neighbours bleeped" are words the words
 cannot tell from the secret's (a number word a digit may be, an address's "at" and site); "past the item" are
