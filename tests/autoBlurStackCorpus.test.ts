@@ -737,6 +737,27 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad.filter((x) => 'DEF'.includes(x[0]) && Number(x.slice(2)) >= 12.25)).toEqual([])
   })
 
+  it("random-fxE: a toast's going over fewer of a notice's rows that the next frame changes further (a toast sliding out of its box) is no toast appearing at once: the toast sliding into the slot right after is covered (scenario 926)", () => {
+    const ts: [number, number, number, boolean][] = [[7.8351, 10.8475, 104, false], [11.9515, 20.6315, 160, false], [14.7005, 18.4141, 104, false], [18.915, 24.7434, 104, true]]
+    const pages: [number, number][] = [[3.8414, 4.7305], [14.3639, 15.1515], [27.2809, 28.0475], [38.9031, 39.1476], [47.2801, 47.6587], [52.7338, 53.1251], [58.6118, 58.9265]]
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, false), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
+    // B (160 px high) comes at 11.95 s; C comes under the page's change of 14.36-15.15 s, pushing B up, and slides out of
+    // B's box at 18.41 s, its going; D slides into the slot at 18.92 s, pushing B up again, and vanishes at 24.74 s. (B goes
+    // uncovered from that change, and D until it rests, at every version: pushes the page or the slide-in hides.) Read as
+    // toasts appearing at once, C's strips sliding out were appearances whose goings took D's arrival, and D went uncovered.
+    expect(r.bad.filter((x) => x[0] === 'D' && Number(x.slice(2)) >= 19.2)).toEqual([])
+  })
+
+  it("random-fxE: a toast sliding into a notice's slot as the notice slides out, the box not quiet within half a second of the going, is tried as an appearance where it rests, as it always was: its box is its own, so the next toast's push of it is a push, covered until that toast vanishes (scenario 906)", () => {
+    const ts: [number, number, number, boolean][] = [[5.6141, 8.9012, 160, false], [9.1346, 17.3676, 104, false], [13.6175, 21.3996, 104, true]]
+    const pages: [number, number][] = [[1.8585, 2.5134], [9.6011, 9.8951], [14.8738, 15.4741], [20.4842, 20.6439], [28.3352, 29.1824], [32.8093, 33.0129], [35.9508, 36.7149], [37.919, 38.3257], [39.8899, 40.5189], [54.4202, 55.0177]]
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, true), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
+    // A (160 px high) slides out at 8.9 s as B (104 px) slides in at 9.13 s; C pushes B up at 13.62 s, B slides out at
+    // 17.37 s and C vanishes at 21.4 s. Tried as an arrival within A's going, B took A's taller box, so C's push of it read
+    // as B going and C appearing at once over it, and C's cover ended with B's going at 17.73 s.
+    expect(r.bad).toEqual([])
+  })
+
   it("random2: animations off, a toast in the slot a toast vanished from right after the page changed, 0.3 s later, is covered: the vanishing's second reading, no notice, takes no going of its own (session 94, 1440p at 150%)", () => {
     const g150 = geoOf(QHD, 1.5)
     const ts: [number, number, number, boolean][] = [[3.5104, 8.5104, 156, true], [26.0001, 34.0051, 156, true], [34.3212, 39.3212, 156, true], [36.8508, 41.8508, 156, true], [37.9237, 44.1786, 156, true], [58.5511, 67.008, 156, true], [60.7933, 65.7933, 156, true]]
