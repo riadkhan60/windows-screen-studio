@@ -4,9 +4,14 @@ Branch `feat/wave13` in `/home/user/wt-w13`. Design: [`docs/design/auto-blur.md`
 (§0 holds the owner's decisions, §16 the files and parts, §17 the tests, §19 what the first version
 taught). The branch starts at `d92ce61` (every wave through wave 12 at `37f9355`, plus the design and its
 evidence), then the contracts step, the five parts merged in the design's order (P1, P3, P2, P4, P5),
-the integration step, the rounds of fixes after it, and the final verification this report closes
-(`fix/bleep-speed` merged, then every check run on the final tree). This is a rebuild: a first build of
-an earlier version of the design was finished and reviewed, then lost before it was pushed; this one was
+the integration step, the rounds of fixes after it, and the final verification (`fix/bleep-speed`
+merged, then every check run on the final tree, 0fb0616, 24 November 2026). An independent review of
+that tree followed: its fixes, four checks of them, the two rules whose fixes the checks kept finding
+fault with rebuilt on corpora of every case, five more rounds of checks and fixes with the owner's three
+decisions of 2 December 2026, and every check run again on the code's head ee5daa4 on 3 December (*The
+independent review and what followed*; *Sizes*, *What is left* and *What needs a person* are brought up
+to the head). "The final verification" always means 0fb0616's. This is a rebuild: a first build of an
+earlier version of the design was finished and reviewed, then lost before it was pushed; this one was
 written against the design that folds in what that build learned.
 
 ## What was built
@@ -242,6 +247,11 @@ The six items the first build left undone:
 
 ## Tests
 
+This section gives the tests as they stood at integration, after the rounds and at the final verification
+(0fb0616). The review's fixes and the rebuilt rules added tests since (670 vitest files and 8,912 passing
+tests at the head, against 664 and 8,640); every check run again on the head, against 0fb0616's runs, is
+under *The verification of the head*, below.
+
 ### Unit tests (vitest)
 
 - §17.1's numbered tests (1-258, each its own `it`, the numbers checked by `autoBlurNumbers.test.ts`) in
@@ -436,7 +446,7 @@ only add a test or change the design's text (the section is named). The last col
 | # | Lens, severity | Finding | Fixed by | Tests |
 |---|---|---|---|---|
 | [0] | outputs, high | Graphics made from the captions before Find (list cards, keyword pop-ups without an anchor, counter labels, quote cards) drew the secrets said aloud | abd6d24; 0f06541 for the captions' AI summary when copied | `autoBlurGraphicsMask`; `captionsPanel` |
-| [1] | outputs, high | *Copy chapters* and the per-chapter names used the stored chapter titles | 9787455; 3c979a5 (one pure helper, `exportNames`); 8473d3a (§7.5) | `autoBlurOutputNames`, `importedProject`, `captionsPanel` (the guide's name); A7 now also checks *Copy chapters* and the file names |
+| [1] | outputs, high | *Copy chapters* and the per-chapter names used the stored chapter titles | 9787455; 3c979a5 (one pure helper, `exportNames`); 8473d3a (§7.5) | `autoBlurOutputNames` (the guide's name among them), `importedProject`, `captionsPanel` (the name Export captions offers); A7 now also checks *Copy chapters* and the file names |
 | [2] | finding, high | A key typed or pasted on a terminal's last line, then Enter: the typing rule held its band where the key scrolled to, so the key showed outside its cover while it was typed | 58fe66c, 5d5dc1e | `autoBlurScan`, `autoBlurWalk` (three); A16 `key-then-enter` (843572f, 774b5ef) |
 | [3] | finding, high | Stop while a span's walks ran left the starts they had not reached covered only from or to their read | f5c1200 | `autoBlurScan` |
 | [4] | spoken-projects, high | A number beside a number word across a sentence end ("4917 6123 4567 8904. One second" read as 17 digits): the first version's finding 10 back | a93adc3, 89a492e, then the check rounds' fixes, then the rebuild (below) | `autoBlurSaid`, then the speech corpus (`autoBlurSaidCorpus`, `autoBlurSaidReadings`) |
@@ -1232,25 +1242,36 @@ does not count as a real failure. The wine case passed first time. The longest f
 
 ## What is left
 
-Integration's list, item by item, as it stands at the final verification (checked against the code,
-the rounds' reports and the final verification's runs, *Tests* above):
+Integration's list, item by item, as it stands at the head ee5daa4 (checked against the code, the
+rounds' reports, the final verification's runs in *Tests* and the head's in *The verification of the
+head*):
 
 1. **Find blacked out recordings that change page or zoom.** Done (rounds 1 and 5). Every A16 case and
    the evaluation sets at 150%, 200% and the held-out seed cover every item-frame, with 1.6-16.1% of a
-   frame covered on average against the blackout check's 25%. Two smaller over-coverings remain, both
-   within the checks and neither showing anything: each page cut of the evaluation sets is covered whole
-   for about 0.33 s until that page's read (the lost areas at a cut, §5.8), and on the held-out set one
-   email lost at a cut keeps a whole-frame cover for one 6 s page (4.3 points of its 16.1%).
+   frame covered on average against the blackout check's 25%, at the final verification and at the head
+   (where A16 has fourteen cases). Two smaller over-coverings remain, both within the checks and neither
+   showing anything: each page cut of the evaluation sets is covered whole for about 0.33 s until that
+   page's read (the lost areas at a cut, §5.8), and on the held-out set one email lost at a cut keeps a
+   whole-frame cover for one 6 s page (4.3 points of its 16.1% at the final verification; the set's share
+   is 16.1% at the head too).
 2. **Covers started a frame or two late on some scroll-ins.** Done (round 2): A1, A18 and A20 cover
-   every planted item in every frame, and their exports compare identical over the two recordings.
-3. **Find was about ten times slower than its budget.** Done for this machine (round 6): A1's Find takes
+   every planted item in every frame, and their exports compare identical over the two recordings, at
+   the head too.
+3. **Find was about ten times slower than its budget.** Done for this machine (round 6): A1's Find took
    27-28 s for its 60 s recording (27 s in the final verification's whole run), within §5.11's band of
-   27-33 s converted to this machine. The evaluation sets' plans (24-144 units) run over their budgets as
-   §5.4 point 7 allows, so their Finds (125-358 s for 144 s after round 6; 128, 248 and 337 s at the
-   final verification) are not bounded by the band. The reference PC's measurements are decision 8's
-   (below).
-4. **A16's other cases.** Done (rounds 2, 3 and 5): all ten tracking cases pass.
-5. **A7, A13 and A21.** Done (rounds 1 and 4).
+   27-33 s converted to this machine. At the head it takes 20 s in the whole run, and 22-24 s against
+   0fb0616's 24-26 s when the two run back to back, about 2 s faster in every pair and under the band.
+   The evaluation sets' plans (24-144 units) run over their budgets as §5.4 point 7 allows, so their
+   Finds (125-358 s for 144 s after round 6; 128, 248 and 337 s at the final verification; 70, 169 and
+   279 s in the head's whole run) are not bounded by the band. Single runs at different times do not
+   compare: back to back, the head's Find of the 200% set is 16-21 s (5.0-6.2%) slower than 0fb0616's,
+   the price of [15]'s complete template search (§5.8; *The verification of the head*). The reference
+   PC's measurements are decision 8's (below).
+4. **A16's other cases.** Done (rounds 2, 3 and 5): all ten tracking cases pass, and at the head the
+   four the review's fixes added too (`key-then-enter`, `paste-after-label`, `long-key-after-label`,
+   `toast-push`).
+5. **A7, A13 and A21.** Done (rounds 1 and 4). They pass at the head, A7 now also checking *Copy
+   chapters* and the output file names ([1]).
 6. **The scan swallowed a walk's error.** Done (round 3): the log names the error's kind and Find's
    result says how many items were not followed.
 7. **Left from the parts' reports.** Done (rounds 3, 4 and 7): Everywhere's estimate line;
@@ -1268,50 +1289,64 @@ the rounds' reports and the final verification's runs, *Tests* above):
    (f19f4a1); §6.1's padding at line ends and §6.10's continuation gap (b9d04ea: the design's numbers
    touched visible items past tests 102 and 103's limits); §7.2's one-word secrets said aloud and
    §6.15's false-hit corpora, with tests 133 and 134 leaving this design out of the docs they read
-   (e961d1a); §2.1's placement (3bc15ac); §17.3's lossy-route threshold (69f6d65, see *Tests*). One
-   difference touches a decision of §0 and is **not** changed here (below, *For the lead*).
-9. **Not run here.** The Rust tests and `npm run test:native` have run since (round 6, and again at the
-   final verification: R1-R32 pass but R8 and R10, which need Windows; the crate's 21 unit tests;
-   test:native 13 of 13). Still not run, and not runnable here: `verify-dist` (no Windows installer is
-   built here: electron-builder's Windows Electron is not cached and nothing is downloaded) and axe-core
-   (not installed, and installing is not allowed here; A11 audits names, references, ids, dialogs and
-   menus itself).
+   (e961d1a); §2.1's placement (3bc15ac); §17.3's lossy-route threshold (69f6d65, see *Tests*). The one
+   difference that touched a decision of §0, the phone region of an English UI, was fixed in the
+   review's work (below).
+9. **Not run here.** The Rust tests and `npm run test:native` have run since (round 6, the final
+   verification and the head: R1-R32 pass but R8 and R10, which need Windows; the crate's unit tests, 21
+   at the final verification and 26 at the head; test:native 13 of 13). Still not run, and not runnable
+   here: `verify-dist` (no Windows installer is built here: electron-builder's Windows Electron is not
+   cached and nothing is downloaded) and axe-core (not installed, and installing is not allowed here; A11
+   audits names, references, ids, dialogs and menus itself).
 
-Found since, and not done here:
+Found since, and where each stands at the head:
 
-- **Phones of an English UI.** An English UI always uses the United States' phone region, whatever
-  the PC's format locale: `uiRegion` takes the PC's region from `currentUiInfo().formatLocale`, which
-  `formatLocaleOf('en', …)` makes `en-US` always (and for another language the system's region only
-  when the system locale is in that language). §2.5 says the PC's region comes from
-  `app.getSystemLocale()`, and §0 decision 2 turns on "the PC's region", so a PC in Great Britain or
-  Bangladesh with an English UI does not find its local phone numbers unless the user adds the region.
-  It touches §0's decision 2, so it is left for the lead: the end-to-end Finds add GB and BD in the
-  dialog (e38d3df), which hides it from the tests.
-- **Test 133 is one hit below its limit.** Flown's docs read as speech give 9 hits, one fewer than the
-  10 it allows (two are the sample address `anna.li@acme.de` in a doc, found by the one-word rule). Two
-  more hits fail it, as a doc adding two sample emails or card numbers said in prose would; nothing is
-  wrong with the rules.
-- **Cover this text everywhere's estimate** is Find's whole first estimate even when main still keeps
-  the last Find's reads and the run is a search of them (seconds): `underCover` does not say whether
-  it keeps them. It overstates, never understates.
-- **Output file names** made from the project's name (the default save name, batch file names, the
-  guide's file name) are not masked; the user sees and can change each in the save dialog or the batch
-  list. A name only holds a spoken secret when the user typed it there.
+- **Phones of an English UI.** Done in the review's work, not a finding of its own. An English UI used
+  the United States' phone region whatever the PC's format locale, against §2.5 and §0 decision 2; the
+  PC's region now comes from the system locale (Windows' format locale) whatever the UI's language
+  (7fe297d), read past a POSIX code set or modifier such as `en-US@posix` or `en_GB.UTF-8` (34289ba),
+  with tests in `autoBlurFind`. The end-to-end Finds still add GB and BD in the dialog (e38d3df): this
+  test machine's region is the United States, and the evaluation set's truth counts British and
+  Bangladeshi numbers.
+- **Test 133 is one hit below its limit**, at the head too. Flown's docs read as speech give 9 hits in
+  456,553 words, one fewer than the 10 it allows (two are the sample address `anna.li@acme.de` in
+  `docs/design/publish-pack.md`, found by the one-word rule). Two more hits fail it, as a doc adding two
+  sample emails or card numbers said in prose would; nothing is wrong with the rules.
+- **Cover this text everywhere's estimate.** Done by the review's [27] (ab84d48, 782502b): the dialog
+  shows Find's estimate only when the run will read the video, not when it follows the reads main kept.
+- **Output file names.** Done by the review's [1] and [9] (9787455, 3c979a5, 8473d3a): the name the save
+  dialog offers, the batch's file names, the chapter parts' names, the guide's file name and the name
+  Export captions offers come from the private view (tests in `autoBlurOutputNames` and `captionsPanel`),
+  and A7 checks the parts' names and the name the save dialog offers.
 - **The helper's `second`** counts a match a few pixels along the best match's own line, so on scrolls
   at an odd speed a true match is not clear and the walk is lost every other frame, which grows lost
-  areas (round 2's finding). Leaving the best match's own line out of `second` needs a Rust test and a
-  rebuild of the Windows helper.
-- **In-place reads are never thinned** (round 3): recordings full of one-line corrections spend more
-  units. A typed key kept (not deleted) in a terminal line whose label starts more than 64 px to its left
-  is read through a settle area that cuts the label.
-- **A wine flake outside this wave.** At the final verification `native.e2e.cjs` failed once in its case
-  for the real `ssw-capture.exe` under wine (exit code 0 where 3 is expected, with the expected message)
-  and passed whole on its retry alone. The capture helper and the recording code are unchanged since
-  37f9355; it is noted here only because integration's run did not meet it.
+  areas (round 2's finding). Still so at the head: `second` (`native/ocr/src/follow.rs`) leaves out only
+  the matches within 2 px of the best, which [15]'s changes kept. Leaving the best match's own line out
+  of `second` needs a Rust test and a rebuild of the Windows helper.
+- **In-place reads are never thinned** (round 3), at the head too: recordings full of one-line
+  corrections spend more units. The item's second half (a typed key kept in a terminal line whose label
+  starts more than 64 px to its left, read through a settle area that cut the label) was settled by the
+  review's [7] (8334450, 1e0fab2, 90fde13): a burst on one line three tile columns wide or more reaches up
+  to 480 px times the display scale to its left in its settle and typing reads.
+- **Flakes outside this wave.** At the final verification `native.e2e.cjs` failed once in its case for
+  the real `ssw-capture.exe` under wine (exit code 0 where 3 is expected, with the expected message) and
+  passed whole on its retry alone; at the head it passed first time. At the head `audio-pack.e2e.cjs`'s
+  crash-recovery microphone case failed once while another build loaded the machine, and passed on its
+  retry and again alone. The capture helper and the recording code are unchanged since 37f9355.
 - **For the lead to confirm**, as the rounds asked: the tracking set's labelled passwords (0f14105) and
   the phone regions the end-to-end Finds add (e38d3df) follow §6.7 and §6.8 and change no check; A18's
   export checked per pixel against the covers drawn there (7450c6a) and A16's ink measured over each of
   an item's own rectangles (e9ff05c) change how a check measures, not its threshold.
+- **The rebuilt rules' known limits and leaks.** Every problem the final check left open, and the prices
+  of the last two rounds, are under *Known limits* with their numbers at the head; by the owner's third
+  decision they ship as known limits. What the corpora still leak is under *Known leaks*: the stack
+  857,171 of 11,086,549 toast frames, the speech rule 792 of 9,206 vectors, 553 of them under no stated
+  limit (412 of those a code split by a break beside a four-digit number). One problem is open with no
+  test: an address said as the transcript's first words ("jsmith at gmail.com is my email" opening a
+  recording) gives no hit, and §7.2 does not say so.
+- **Commit messages with wrong figures.** The fifth round's cd1e9a1, 6651259, 0e6be87 and 9881889 carry
+  figures that §6.13 and *The regression check and the fifth fix round* correct; commits are never
+  amended.
 
 ## What needs a person
 
@@ -1320,7 +1355,8 @@ Found since, and not done here:
    paths, with PaddleOCR's Apache-2.0 licence text and a NOTICE (the text of
    `resources/notices/41-paddleocr-models.txt` names the models and their upstream repositories), then
    set `READER_MIRROR` in `src/shared/privacy/readerCatalog.ts` to the repository and its commit.
-   `verify-dist` fails a `FLOWN_RELEASE=1` build until it is set. 27,608,757 bytes in all:
+   `verify-dist` fails a `FLOWN_RELEASE=1` build until it is set; at the head it is still `null`.
+   27,608,757 bytes in all:
 
    | File (path in the mirror) | Bytes | SHA-256 | Upstream, pinned commit |
    |---|---|---|---|
@@ -1333,13 +1369,28 @@ Found since, and not done here:
 2. **§0 decision 8's checks on the reference Windows PC**: R8 (killing the helper kills its ffmpeg) and
    R10 (the Windows reader, `WINDOWS_READER_ALLOWED` stays false until it passes: 95% or more pattern
    recall and 99% or more padded coverage) with `cargo test` on Windows; the helper's speed, memory and
-   size at 1080p, 4K and 7680×2160 (§5.11), including Find's wall time, which this machine now measures
-   within its band on A1 (§5.11); the 30 real recordings (97% or more covered, nothing found ever
-   shown) with their units distribution; pop-up false hits at most one per 10 minutes; and that the WER
-   registry value and the run-time flags leave no crash report.
+   size at 1080p, 4K and 7680×2160 (§5.11), including Find's wall time (on this machine, at the head,
+   A1's Find is under its band and the 200% set's 5-6% slower than 0fb0616's); the 30 real recordings
+   (97% or more covered, nothing found ever shown) with their units distribution; pop-up false hits at
+   most one per 10 minutes, which the corpora put higher for two kinds of recording (picture-in-picture
+   video whose motion reaches its window's right edge, K12, which the owner accepted: about 63 notices
+   over no toast every 10 minutes; a pop-up kept open in the corner while the page scrolls: about 1.9);
+   where Windows with a right-to-left display language shows its toasts (none is found at the bottom
+   left); and that the WER registry value and the run-time flags leave no crash report.
 3. **The native Bangla review** (§12.4): the spoken word lists, the Bangla label tables of
    `src/shared/privacy/detect/tables.ts` and the `privacy` catalogue's Bangla messages, through
-   `docs/design/output-and-languages.md` §15. No translation was written here.
+   `docs/design/output-and-languages.md` §15. No translation was written here. Since 0fb0616 the speech
+   rules also read মানে as a filler inside a number; ছিল and হবে, with হলো, হল and হচ্ছে, after a
+   password's word and now also between a code's word and its value; নম্বর and নাম্বার between a code's
+   word and its value ("আমার পিন নম্বর হলো ৪৮ ২৯"); ড্যাশ between an address's parts, typed `-`; and
+   কম, নেট and অর্গ, an address's ending said in Bangla, typed com, net and org. The Hindi and Spanish
+   words added with them (उम; था, थी, होगा and होगी; नंबर; English digits written in Devanagari, ज़ीरो to
+   नाइन; era, fue, ser, será and número, and the Spanish words of `SAID_CODE_PHRASE` and
+   `SAID_BEFORE_VALUE`) have no native review planned: §12.4 names Bangla only.
 4. **The other account's optional `private.json`** (decision 9, §18): ask for it; this wave works
    without it and reads nothing of it.
+5. **The main branch.** The owner's third decision ends "then update the main branch
+   ccr-b6df7cf7-yked87". This work pushes only `ccr-b6df7cf7-yked87-wip`; `ccr-b6df7cf7-yked87` is
+   still at 37f9355 (wave 12), an ancestor of the -wip branch's head, so updating it is a fast-forward,
+   left to whoever merges.
 
