@@ -756,32 +756,53 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
     return { spans: merged, box: covered, keys }
   }
 
+  /**
+   * An appearance's slide-in from analysed frame `i`, its first region `tb`: the next frames' regions that touch its box (by a
+   * tile), within SLIDE_S and until a frame has none. Its box, the frame after it, and the keys of the regions it took.
+   */
+  const slideIn = (i: number, tb: TileBox): { box: TileBox; j: number; slid: string[] } => {
+    let box = tb
+    let j = i + 1
+    const slid: string[] = []
+    for (; j < n && frames[j].t - frames[i].t <= SLIDE_S; j++) {
+      const grow = regionsAt(look, j)
+        .map(toTiles)
+        .filter((g) => g.c0 <= box.c1 + 1 && box.c0 <= g.c1 + 1 && g.r0 <= box.r1 + 1 && box.r0 <= g.r1 + 1)
+      if (!grow.length) break
+      for (const g of grow) {
+        slid.push(`${j}:${g.c0}:${g.r0}`)
+        box = joined(box, g)
+      }
+    }
+    return { box, j, slid }
+  }
+
   const found: Notice[] = []
   const used = new Set<string>()
+  // The regions of a notice's going in one frame: read both ways (it went, or something appeared in its place at once).
+  const twice = new Set<string>()
+  // The regions of a going right after a change across its box by regions not its own (the page, a toast sliding in): read
+  // both ways (it went, or a toast arrived whose start that change hid).
+  const hid = new Set<string>()
+  // The regions of a going that may be a toast appearing at once over fewer of its box's rows (tried as appearances).
+  const sudden = new Set<string>()
   for (let i = 1; i < n; i++) {
     for (const region of regionsAt(look, i)) {
       const tb = toTiles(region)
       const key = `${i}:${tb.c0}:${tb.r0}`
       if (used.has(key)) continue
+      // A second reading of such a going: it takes its own going only if it is a notice.
+      const again = twice.has(key)
+      const after = hid.has(key)
+      // A reading in doubt: such a second reading, or a toast appearing at once as a notice goes.
+      const doubt = again || after || sudden.has(key)
       // Appears from still surroundings, rectangular.
       if (count(i, tb) < FILL * tilesOf(tb)) continue
       const around = ring(tb)
       if (count(i, around) - count(i, tb) > 0) continue
-      // Sliding in: the next frames' regions that touch it, within half a second, are the same appearance.
-      let box = tb
-      let j = i + 1
-      // The regions of its sliding in: never an appearance of their own once it is found.
-      const slid: string[] = []
-      for (; j < n && frames[j].t - frames[i].t <= SLIDE_S; j++) {
-        const grow = regionsAt(look, j)
-          .map(toTiles)
-          .filter((g) => g.c0 <= box.c1 + 1 && box.c0 <= g.c1 + 1 && g.r0 <= box.r1 + 1 && box.r0 <= g.r1 + 1)
-        if (!grow.length) break
-        for (const g of grow) {
-          slid.push(`${j}:${g.c0}:${g.r0}`)
-          box = { c0: Math.min(box.c0, g.c0), r0: Math.min(box.r0, g.r0), c1: Math.max(box.c1, g.c1), r1: Math.max(box.r1, g.r1) }
-        }
-      }
+      // Sliding in: the next frames' regions that touch it, within half a second, are the same appearance; the regions of its
+      // sliding in are never an appearance of their own once it is found.
+      const { box, j, slid } = slideIn(i, tb)
       const px = boxOf(box)
       if (!shaped(px)) continue
       // Still while it shows, until most of it changes (it goes).
@@ -835,18 +856,57 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
             first = k2
           }
         if (life.spans.length) life.spans[0][0] = Math.min(life.spans[0][0], startOf(first))
-        // The first toast's notice ends where the stack's cover starts, so the two never overlap (no union of them).
-        found.push({ start: startOf(i), end: life.spans.length ? life.spans[0][0] : startOf(gone), box: px, stacked: false })
+        // The first toast's notice ends where the stack's cover starts, so the two never overlap (no union of them). A reading in
+        // doubt (the change it was read from may be a going and nothing more) ends at most LIFE[1] after it starts, as a toast
+        // in doubt in a stack does; the stack is covered from the push all the same.
+        const to = life.spans.length ? life.spans[0][0] : startOf(gone)
+        found.push({ start: startOf(i), end: doubt ? Math.min(to, frames[i].t + LIFE[1]) : to, box: px, stacked: false })
         for (const [a, b] of life.spans) found.push({ start: a, end: b, box: boxOf(life.box), stacked: false })
         continue
       }
-      // Sliding out: the frames of half a second after it starts going. Its going is never an appearance.
+      // Sliding out: the frames of half a second after it starts going. Its going is never an appearance, but a toast
+      // arriving in its box then is no part of it, and is tried as an appearance of its own: one sliding in (a strip at the
+      // frame's right edge that the next frames widen leftward by more than two tiles), or one appearing at once over fewer
+      // of its rows (more than a tile fewer: a toast over a taller pop-up), the next frames changing it further or not, with
+      // its top row in the box unless the box is a reading in doubt (a window reaching above a pop-up is one opening over
+      // it; a reading in doubt may be no window, as a strip left by a pop-up sliding down out of view).
+      const spans = (g: TileBox): boolean => g.r0 <= box.r0 + 1 && g.r1 >= box.r1 - 1
+      const slides = (k: number, g: TileBox): boolean => g.c1 >= cols - 2 && slideIn(k, g).box.c0 < g.c0 - 2
       let last = gone
       if (gone >= 0) for (let k = gone + 1; k < n && frames[k].t - frames[gone].t <= SLIDE_S && ownCount(k, box) > 0; k++) last = k
-      if (gone >= 0) for (let k = gone; k <= last; k++) for (const g of touching(k, box)) used.add(`${k}:${g.c0}:${g.r0}`)
-      const until = gone < 0 ? end : last + 1 < n ? frames[last + 1].t : end
+      const seen = gone >= 0 && seenStill(j, gone, box)
+      // A going right after a change across the box by regions not its own (80% of its tiles within half a second before:
+      // the page, or the next toast sliding in) may be a toast arriving whose start that change hid: it is read both ways,
+      // whether what went was a notice or not and whether the box is quiet after it or not.
+      let hidden = false
+      for (let k = gone - 1; gone >= 0 && k > j && frames[gone].t - frames[k].t <= SLIDE_S; k--)
+        if (count(k, box) - ownCount(k, box) >= ACROSS * total) hidden = true
+      // An arrival is tried only when the box is quiet again within half a second: one that goes on changing after it is
+      // tried there as an appearance, as it always was.
+      const quiet = gone >= 0 && (last + 1 >= n || ownCount(last + 1, box) === 0)
       const life = (gone < 0 ? end : frames[gone].t) - frames[i].t
-      if (life < LIFE[0] || life > LIFE[1]) continue
+      const notice = life >= LIFE[0] && life <= LIFE[1] && (!again || (gone >= 0 && touching(gone, box).every((g) => !spans(g))))
+      if (gone >= 0 && (!(again || after) || notice))
+        for (let k = gone; k <= last; k++)
+          for (const g of touching(k, box)) {
+            const kg = `${k}:${g.c0}:${g.r0}`
+            if (seen && quiet && slides(k, g)) continue
+            if (seen && quiet && !spans(g) && (g.r0 >= box.r0 || doubt)) {
+              sudden.add(kg)
+              continue
+            }
+            if (seen && notice && !again && last === gone) {
+              twice.add(kg)
+              continue
+            }
+            if (seen && !again && hidden) {
+              hid.add(kg)
+              continue
+            }
+            used.add(kg)
+          }
+      const until = gone < 0 ? end : last + 1 < n ? frames[last + 1].t : end
+      if (!notice) continue
       for (let k = i; k < j; k++) used.add(`${k}:${box.c0}:${box.r0}`)
       for (const s of slid) used.add(s)
       found.push({ start: startOf(i), end: until, box: px, stacked: false })
