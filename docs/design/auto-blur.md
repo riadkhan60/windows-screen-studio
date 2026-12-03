@@ -3161,7 +3161,7 @@ as a toast does. A picture-in-picture video at the bottom right whose motion rea
 framed right, a pan) is taken for toasts sliding in: after a frame the video repeats (one in five or six at 24
 or 25 fps in a 30 fps recording) a box of its motion appears from still surroundings, and its motion beyond the
 box in the next frames, with a strip at the frame's right edge in the box, is a push whose box does not settle
-but shows a toast sliding in; each such stack is followed and covered about a minute (606 notices, 3,815 s, on
+but shows a toast sliding in; each such stack is followed and covered about a minute (606 notices, 3,814 s, on
 the corpus' 24 recordings of 305 s with such a window open four minutes and no toast: 479, 1,825 s, on the 12
 whose video's motion reaches the window's right edge, and 127, 1,989 s, on the 12 whose motion is anywhere in
 it; some 63 every 10 minutes of the video and 50 every 10 minutes recorded; 653, 3,382 s, before the owner's
@@ -3207,9 +3207,10 @@ ten-minute pages with no stack (31, 506 s, about 1.3 every 10 minutes); taskbar 
 flickering for 0.2 s every 2 s (14, 31 s, in each one-minute recording, at 1080p 100% and at 1440p 150%); a video
 playing in the column (1, 16 s, in one minute at 1080p 100%); and a chat widget's card opening above its bubble
 for 8 s (1, 8 s, in each of two one-minute recordings). Every version the corpus measured is above one per 10
-minutes on each of these. They are known limits of made recordings, not settled: decision 8 is checked with
-real recordings on the reference PC, and where pop-up false hits come more often than one per 10 minutes there,
-the default turns off.
+minutes on each of these. The owner accepted the picture-in-picture videos' covers against decision 8 on
+2 Dec 2026 (above). The others, the window closing over a video among them, are known limits of made
+recordings, not settled: decision 8 is checked with real recordings on the reference PC, and where pop-up false
+hits come more often than one per 10 minutes there, the default turns off.
 
 **What earlier rules got wrong.** They counted the stack's toasts, one number for the whole column, so
 a misread change was a wrong end nothing later corrected: kept by any change touching it, a stack stayed
@@ -3225,7 +3226,8 @@ next change there corrects it, and a change that can mean two things keeps the c
 counted apart: every case the review, the four checks and the fixers wrote; new families of long gaps,
 animations off, clicks, scrolls, distractors, the top-right corner, twins and opaque toasts; 3,800 random
 stacks and sessions; 101 recordings without a toast, real and made; the look data of A16's toast recordings (5
-distinct) and two 10-minute chats of a toast every 3 s; 144 busy 10-minute pages long after a stack; the 473
+distinct) and two 10-minute chats of a toast every 3 s; 48 busy 10-minute pages (24 with corner pop-ups the user
+opens), each with a pushed stack at its start, animations on and off, and once with no stack (144 cases); the 473
 cases of the row rule's first check and its fixes: a chat panel behind the see-through toasts, closing before a
 newer toast pushes them or not, toasts replaced or redrawn in place, a picture-in-picture
 video in the corner, 19 display setups, a stack inserted into the real recordings' look data, the pointer
@@ -3263,20 +3265,21 @@ above), and the other 68 for at most 52 s, 62 because a change after the last to
 and 6 because a picture-in-picture video opening at once with animations off, in rows the toasts' going
 emptied, is read as a toast appearing there, covered back to that going and, its next change in one frame read
 in doubt both ways, up to 30 s after that change. No notice lies over no toast on the real recordings without a
-toast (51 distinct look data) or the 240 minutes of pages without one, with their scrolls' moves in the look
-data or not; 45 do on the 240 minutes of pages with corner pop-ups the user opens (the rule for a notice; one
-more than the counting rule, a pop-up as wide as a toast at 100% on a 4K page), and 45 with their scrolls'
-moves in the look data, in each of three readings (a known limit, above). Long after a stack, on 1,440 minutes
-of busy pages, the stack adds 6 notices over no toast (325 s), each a pop-up opened within a minute of the
-stack's last toast, to the 31 (506 s) of the 24 such pages with pop-ups and no stack (a known limit, above); a
-stack followed for as long as the page kept changing added 66 there (4,808 s). Those pop-ups open at once or
+toast (51 distinct look data) or the 240 minutes of pages without a toast or a pop-up, with their scrolls'
+moves in the look data or not; 45 do on the 240 minutes of pages with corner pop-ups the user opens (the rule
+for a notice; one more than the counting rule, a pop-up as wide as a toast at 100% on a 4K page), and 45 with
+their scrolls' moves in the look data, in each of three readings (a known limit, above). Long after a stack, on
+the 960 minutes of busy pages with one (48 pages, each with animations on and off), the stack adds 6 notices
+over no toast (325 s), each a pop-up opened within a minute of the stack's last toast, to the 31 (506 s) of the
+24 such pages with pop-ups and no stack (a known limit, above); a stack followed for as long as the page kept
+changing added 66 there (4,808 s). Those pop-ups open at once or
 change in place; the busy pages whose corner content redraws or slides in the column are the 48 above, and on
 24 more such pages with no stack 63 notices lie over no toast (5,272 s), all on the 12 whose chat widget or
 flyout opens and closes (a known limit, above). On 18 recordings of a picture-in-picture video with no toast (87
 minutes), 14 notices (262 s), each the window closing within 30 s of the recording's end (182 notices, 2,880 s,
 before the first check's fixes; 48 by the counting rule); after a stack, the video keeps it followed no longer.
 On the third check's 24 recordings of 305 s with such a video open four minutes, its motion reaching the
-window's right edge in 12 and anywhere in it in 12, 606 notices (3,815 s: 479 and 127; some 63 every 10 minutes
+window's right edge in 12 and anywhere in it in 12, 606 notices (3,814 s: 479 and 127; some 63 every 10 minutes
 of the video, 50 every 10 minutes recorded; 653, 3,382 s, before the fourth fix round; 72, 3,505 s, by the
 counting rule: above). On the 20 one-minute recordings of distractors with no toast, 31 notices (95 s), 28 of
 them taskbar icons flickering under the column (a known limit, above). `findNotices` on a 10-minute chat (a
@@ -5843,7 +5846,7 @@ interface PrivateCapture {
 |---|---|---|
 | 3 | A cover lagged one move behind before the first read when following backward | §5.8 the backward walk uses the move between f and the next analysed frame; union keys between analysed frames (§4.2); tests 146, 186, 187 |
 | 4 | A diagonal lost area was drawn as a band along one axis | §5.8 step 5: a 2-D union of the box, every candidate and every changed region, whatever the candidates scored; tests 142, 230 |
-| 5 | Stacked toasts | §6.13 each notice and the stack's union; since the second review's finding [11] (a pushed stack never covered at its new slot), a push's stack covered and followed over its column, each row held, in doubt or empty only on evidence that means one thing; test 149, `tests/autoBlurStack.test.ts` and a case or two of each family of the stack corpus (`tests/autoBlurStackCorpus.test.ts`); A16's `toasts` and `toast-push` |
+| 5 | Stacked toasts | §6.13 each notice and the stack's union; since the second review's finding [11] (a pushed stack never covered at its new slot), a push's stack covered and followed over its column, each row held, in doubt or empty only on evidence that means one thing; test 149, `tests/autoBlurStack.test.ts` and cases of 26 of the stack corpus' 28 families, all but `check-r2` and `final` (`tests/autoBlurStackCorpus.test.ts`); A16's `toasts` and `toast-push` |
 | 6 | The helper's display scale: reads of HiDPI frames landed off the text | §5.5 reads at the recording's own pixels, tiled, never scaled; §5.3 every size in screen pixels multiplied by the display scale; tests 138 (scale 1.5 and 2), R18 (frames rendered at 150% and 200%), A16 |
 | 7 | `limitCovers` was quadratic | §5.10 heap merging over each cover's 8 nearest in its grid cells, O(n log n); tests 13 and 152, each with a "twice the input, at most 2.3 times the time" check |
 | 10 | A spoken number said across sentences and number words was not found | §7.2 the digit stream across captions and full stops; since the second review's finding [4] (this finding back: "4917 6123 4567 8904. One second" read as 17 digits, so no card), a run read every way its words allow; test 129, `tests/autoBlurSaidReadings.test.ts` and a few vectors of every family of the speech corpus (`tests/autoBlurSaidCorpus.test.ts`) |

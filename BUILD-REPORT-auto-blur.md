@@ -609,7 +609,7 @@ corner is empty, every change of the page extends its watch by 30 s, so behind a
 ends: on a family the builder added (`new-after-stack`, 144 cases: 48 busy ten-minute pages, 24 of them with
 corner pop-ups the user opens, each with a pushed stack at its start with animations on and off, and again
 with no stack as the control) B made 66 more notices over no toast than on the same pages without the stack
-(4,808 s, covers up to 104 s long), A 6 more (370 s) and 1907446 none more. The builder chose
+(4,808 s, covers up to 155 s long), A 6 more (370 s) and 1907446 none more. The builder chose
 A and grafted nothing of B: B's evidence that a toast is kept helps only toasts shown 30-60 s, which no
 notice rule finds, and it needs following past the 30 s cap. Merged at 36bb007; on the 6,095 cases with the
 builder's family it leaves 921,707 frames uncovered, 33,374 s of cover past the toasts, 47 stacks over 30 s,
@@ -791,7 +791,7 @@ The owner answered three questions after the final check (about 18:15 UTC):
   (70dda52's test). On top of K11: 796,169 to 768,992 frames (phantom-off 16,738 to 898, the phantom twins
   10,404 to 0, hover-off 933 to 0), for 20,524 s more cover, 20 more stacks over 30 s and 168 fewer notices
   over no toast.
-- e4c6427 (§6.13): K12 kept as the owner's accepted limit, at this head 606 notices over no toast (3,815 s)
+- e4c6427 (§6.13): K12 kept as the owner's accepted limit, at this head 606 notices over no toast (3,814 s)
   on the pip-edge recordings, about 63 every 10 minutes of such video (t-f4a would leave 112, 2,584 s, but
   loses 646 frames in 2 spinner cases); the final check's P1-P7 stated or corrected, with their numbers; every
   bound re-measured. 9a10e7c gives the measures on 9,378 cases.
@@ -977,7 +977,7 @@ the expectations are what the round that wrote a case asserted.
 - Decision 8 (at most one false notice per 10 minutes) on the recordings without a toast: none on the real
   recordings (51 distinct look data) or on the 240 minutes of pages without a pop-up, with their scrolls'
   moves in the look data or not, but more than one per 10 minutes on several kinds of made recording. Two rose
-  with the rounds: K12, 606 (3,815 s) on the 24 recordings of 305 s with a picture-in-picture video open four
+  with the rounds: K12, 606 (3,814 s) on the 24 recordings of 305 s with a picture-in-picture video open four
   minutes, 479 (1,825 s) on the 12 whose motion reaches the window's right edge and 127 (1,989 s) on the
   12 whose motion is anywhere in it, about 63 every 10 minutes of the video and 50 every 10 minutes recorded
   (accepted by the owner; none at 0fb0616, 72 at 1907446, 653 at b979e0d); and the pop-up kept open in the
@@ -1035,7 +1035,8 @@ words that must not be bleeped, bleeped; "safe texts" are texts whose numbers no
   before the first round after the rebuild); the README and changelog files of the installed packages give 107
   (96 before the third round's fixes and 97 at 1907446; the third round's 11 more are the value of `password:`
   in code samples), and read one file a recording 162 (176 at 1907446). Test 134 gives 0 hits on the English
-  UI and 5 on the docs (35,941 lines, 1.4 per 10,000 lines, its limit 2) at every version.
+  UI and 5 on the docs (35,941 lines, 1.4 per 10,000 lines, its limit 2) at every version; since 90fd2b2 added a
+  line to the release notes, it reads 35,942 lines of docs, with the same 5 hits.
 
 ### Stated caps
 
@@ -1099,7 +1100,7 @@ The stack:
 - **Right-to-left Windows** (not verified): if Windows with an Arabic or Hebrew display language shows its
   toasts at the bottom left, none is found there.
 - **K12, accepted by the owner on 2 December**: a picture-in-picture video whose motion reaches its window's
-  right edge is taken for toasts sliding in: 606 notices over no toast (3,815 s) on the 24 recordings of 305 s
+  right edge is taken for toasts sliding in: 606 notices over no toast (3,814 s) on the 24 recordings of 305 s
   with such a video open four minutes, 479 where its motion reaches the window's right edge and 127 where it
   moves anywhere in the window, about 63 every 10 minutes of the video (50 every 10 minutes recorded), against
   decision 8's one; none at 0fb0616. The user deletes them in Review. The stricter rule (t-f4a) leaves
@@ -1317,8 +1318,11 @@ its documentation has been checked.
 
 The integration figures of `out/main`, `out/renderer`, `out/preload` and the host `ssw-ocr`, the vendored
 source's 432,283 B and 37f9355's sizes behind the differences come from the integration step's own output in
-its transcript: no saved log holds them, and the per-file sizes in its saved build logs agree with them to
-rounding.
+its transcript: no saved log holds them. The per-file sizes in its three saved build logs (written at 01:33,
+02:21 and 03:08 UTC on 24 November) agree with them to rounding for `out/renderer` and `out/preload`, but not
+for `out/main`: there they sum to 6,493,560 B, 6,493,900 B and 6,494,520 B, 224 B or more from 6,494,296 B,
+where rounding allows 70 B (14 files, each printed to the nearest 10 B). The build it measured ran at 02:40
+and printed to no file, so it left no log.
 
 
 ## What is left
