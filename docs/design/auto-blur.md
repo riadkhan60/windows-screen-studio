@@ -3067,15 +3067,17 @@ picture, or a reminder with its snooze list and buttons: about 240-340 px at 100
 125%; at 1920x1200 at 125-150% and 1440p at 150-175% from 300 px; at 2560x1600 and 200% from 300 px; at
 2256x1504 and 150% and 2880x1800 and 200% at 340 px. A toast pushing it up is covered from its own arrival
 only (of the final check's 384 cases of toasts 200-340 px tall at 100% at 16 setups, alone or pushed, sliding
-or at once, 182 leave 48,258 of 111,744 toast frames uncovered, sliding toasts over 35% wholly in 35; on the
-rest of the corpus 11,729 frames in 17 sliding cases at 1080p 125-150% and 1440p 150%). No rule was found for
-them: 45% of the height for a box that slid in from the frame's edge covers most of them but loses toasts in
-five of the corpus' random sessions (the final check's measure), whose stack readings need examining first. In
-a stack a toast held or in doubt shown longer is covered for 30 s from its coming and not after (the cap is a
-toast's life, and the price of ending a stack behind a busy page at all): of the corpus' toasts shown 45-90 s
-whose rows a scroll crossed after they came, and of those shown 20-90 s that came next to a change with the
-page, 26,904 and 34,188 frames, each past 30 s, in 24 cases each (37,296 and 66,300 when a row in doubt was
-covered only to its last change that could have been its going). A toast arriving in the emptied corner more
+or at once, 182 leave 46,158 of 111,744 toast frames uncovered, 48,258 at the final check, sliding toasts over
+35% wholly in 35; on the rest of the corpus 11,729 frames in 17 sliding cases at 1080p 125-150% and 1440p
+150%). No rule was found for them: 45% of the height for a box that slid in from the frame's edge covers most
+of them but loses toasts in five of the corpus' random sessions (the final check's measure), whose stack
+readings need examining first. In a stack a toast held or in doubt shown longer is covered for 30 s from its
+coming and not after (the cap is a toast's life, and the price of ending a stack behind a busy page at all): of
+the corpus' toasts shown 45-90 s that came 4 s after a pushed stack's last toast went (the page still after
+they came in 8 of the cases, 8,968 frames, and a scroll crossing their rows in 16, 17,936: a case leaks the
+same with the scroll as without), and of those shown 20-90 s that came next to a change with the page, 26,904
+and 34,188 frames, each past 30 s, in 24 cases each (37,296 and 66,300 when a row in doubt was covered only to
+its last change that could have been its going). A toast arriving in the emptied corner more
 than 30 s after the last change that could have brought one is the stack's no more: it is a notice of its own,
 or, when a change with the page hides its appearance, not found. Notices are found only where they appear from
 still surroundings, so a first toast or a push the page hides, and a lone toast clicked open (one region with
@@ -3160,9 +3162,11 @@ framed right, a pan) is taken for toasts sliding in: after a frame the video rep
 or 25 fps in a 30 fps recording) a box of its motion appears from still surroundings, and its motion beyond the
 box in the next frames, with a strip at the frame's right edge in the box, is a push whose box does not settle
 but shows a toast sliding in; each such stack is followed and covered about a minute (606 notices, 3,815 s, on
-the corpus' 24 recordings of four minutes of such video and no toast, some 63 every 10 minutes of it; 653,
-3,382 s, before the owner's decisions of 2 Dec 2026; 72, 3,505 s, at the counting rule). The owner accepted
-these on 2 Dec 2026 as a known limit against decision 8, keeping the rule: the user deletes such covers in
+the corpus' 24 recordings of 305 s with such a window open four minutes and no toast: 479, 1,825 s, on the 12
+whose video's motion reaches the window's right edge, and 127, 1,989 s, on the 12 whose motion is anywhere in
+it; some 63 every 10 minutes of the video and 50 every 10 minutes recorded; 653, 3,382 s, before the owner's
+decisions of 2 Dec 2026; 72, 3,505 s, at the counting rule). The owner accepted these on 2 Dec 2026 as a known
+limit against decision 8, keeping the rule: the user deletes such covers in
 Review (§14.3). Requiring a notice pushed only on the next toast's slide-in to have been seen still before its
 going leaves 112 (2,584 s), but loses a stack whose first toast a spinner behind the slot kept changing from
 before it came, covered now only because the spinner's own box was taken for the notice the push went from (646
@@ -3177,8 +3181,10 @@ move that overlaps its box, as before the fourth fix round, leaves 14, 34 and 19
 It is stated as a known limit, as the owner decided on 2 Dec 2026 for the medium problems left: the user
 deletes such covers in Review (§14.3). A window closing at once over a video that played in the corner, within
 30 s of the recording's end, is a box appearing at once and staying still to the end: a notice, as a toast
-appearing with animations off and staying would be. With animations off, a window opening at once over the slot
-toasts come to while a stack is followed is a toast appearing there: its rows are held, covered at most 30 s.
+appearing with animations off and staying would be (14 notices, 262 s, on the corpus' 18 recordings of such a
+video and no toast, 87 minutes in all: about 1.6 every 10 minutes). With animations off, a window opening at
+once over the slot toasts come to while a stack is followed is a toast appearing there: its rows are held,
+covered at most 30 s.
 At 4K and 1440p at 150% the taskbar's top tiles share a toast's bottom row of tiles, so a clock or tray change
 there while a lone toast slides out (0.03-0.2 s after its going starts) is its change reaching beyond its box:
 with the slide-out's strip and the toast seen still, that going is a taller toast's push, and the emptied
@@ -3190,6 +3196,20 @@ arrivals only until 30 s after the last toast seen arriving (sliding in, or appe
 these covers on those pages from 9,106 s to 3,999 s (before the owner's decisions of 2 Dec 2026), but left
 43,702 of the corpus' toast frames uncovered in 91 cases (later toasts of sessions with animations off, a
 second stack 25 s after the first emptied), so the rule keeps following.
+
+**Known limits against decision 8.** On the corpus' made recordings with no toast, notices over no toast come
+more often than decision 8's one false hit per 10 minutes in the cases above (the picture-in-picture videos,
+the pop-ups the user opens, the window closing over a video) and in these: a chat widget opened (sliding up)
+and closed 11 or 12 times, or a tray flyout opened and closed 12-16 times, over a page scrolling every 3-9 s
+(63 notices, 5,272 s, on 12 ten-minute pages, about 5.3 every 10 minutes; none on 12 more whose chat widget
+redraws its messages at once); pop-ups the user opens (a tray flyout, a chat card, a download panel) on 24 busy
+ten-minute pages with no stack (31, 506 s, about 1.3 every 10 minutes); taskbar icons under the column
+flickering for 0.2 s every 2 s (14, 31 s, in each one-minute recording, at 1080p 100% and at 1440p 150%); a video
+playing in the column (1, 16 s, in one minute at 1080p 100%); and a chat widget's card opening above its bubble
+for 8 s (1, 8 s, in each of two one-minute recordings). Every version the corpus measured is above one per 10
+minutes on each of these. They are known limits of made recordings, not settled: decision 8 is checked with
+real recordings on the reference PC, and where pop-up false hits come more often than one per 10 minutes there,
+the default turns off.
 
 **What earlier rules got wrong.** They counted the stack's toasts, one number for the whole column, so
 a misread change was a wrong end nothing later corrected: kept by any change touching it, a stack stayed
@@ -3204,9 +3224,10 @@ next change there corrects it, and a change that can mean two things keeps the c
 **Measured** on the stack corpus (10,102 distinct cases, cases whose look data differ only in their moves
 counted apart: every case the review, the four checks and the fixers wrote; new families of long gaps,
 animations off, clicks, scrolls, distractors, the top-right corner, twins and opaque toasts; 3,800 random
-stacks and sessions; 120 recordings without a toast, real and made; 144 busy 10-minute pages long after a
-stack; the 455 cases of the row rule's first check and its fixes: a chat panel behind the see-through toasts,
-closing before a newer toast pushes them or not, toasts replaced or redrawn in place, a picture-in-picture
+stacks and sessions; 101 recordings without a toast, real and made; the look data of A16's toast recordings (5
+distinct) and two 10-minute chats of a toast every 3 s; 144 busy 10-minute pages long after a stack; the 473
+cases of the row rule's first check and its fixes: a chat panel behind the see-through toasts, closing before a
+newer toast pushes them or not, toasts replaced or redrawn in place, a picture-in-picture
 video in the corner, 19 display setups, a stack inserted into the real recordings' look data, the pointer
 leaving the column; the 462 of its second check and its fixes: toasts replaced or redrawn at once with
 animations off, the push's slot changing behind the toasts, a list highlighting under the pointer behind them,
@@ -3216,7 +3237,7 @@ the 602 of its third check: a toast replaced at once with animations off and ano
 their twins, toasts taller than the one pushing them, a picture-in-picture video whose motion reaches the
 frame's right edge, the scales laptops ship at above 200%, hover highlights with animations off, toasts shown
 past 30 s alone or in doubt, scrolls after a stack, hidden slide-outs, toasts showing when the recording
-starts, a change behind the slot from before the first toast; the 1,764 of its final check: toasts on screen
+starts, a change behind the slot from before the first toast; the 1,968 of its final check: toasts on screen
 while the page scrolls, with the scroll's move in the look data, lone, pushed and tall toasts laid over the
 real recordings' look data with their moves, tall toasts at 16 setups and pushed 0.36-0.8 s after they came,
 stacks growing down at the top right, 5120 px stacks, tall toasts in bursts and a taskbar badge under a toast,
@@ -3228,11 +3249,12 @@ a toast with their scrolls' moves in the look data, read three ways): 857,171 of
 uncovered, against 931,237 before the fifth fix round, 1,059,273 before the fourth (the owner's decisions of 2
 Dec 2026 and the move counted only when lying half inside a notice's box), 1,310,600 before the third check's
 fixes and 1,900,446 by the counting rule; no case leaks more than before any of those rounds or by the counting
-rule. 572,772 of them are in stacks no notice ever held (a first toast or push the page hides, a toast clicked
-open as it comes, a lone toast shown past 30 s or taller than 35% of the frame), 119,656 come before the first
-notice holding their stack starts, and 164,743 after its cover ended (among them toasts shown past 30 s). The
-cover runs 93,298 s past the stacks' toasts in all (91,508 s before the fifth fix round, 59,941 s before the
-fourth, 62,848 s before the third's, 59,188 s by the counting rule), 9,125 s of it on the 48 busy pages with
+rule. 572,772 of them are in stacks no notice ever held (a first toast or push the page hides; a lone toast
+clicked open, one region with the page as it goes, which the corpus clicks 3-20 s after it came; a lone toast
+shown past 30 s or taller than 35% of the frame), 119,656 come before the first notice holding their stack
+starts, and 164,743 after its cover ended (among them toasts shown past 30 s). The
+cover runs 93,299 s past the stacks' toasts in all (91,508 s before the fifth fix round, 59,942 s before the
+fourth, 62,849 s before the third's, 59,189 s by the counting rule), 9,125 s of it on the 48 busy pages with
 corner content that recurs (above). 317 stacks are covered more than 30 s past their last toast: 40 of them on
 those pages (to the end of the recording, at most 582 s), 209 for at most 30.05 s (a toast in doubt, one read
 vanishing in doubt both ways, or a going's second reading, covered 30 s from a change seen at the first
@@ -3246,14 +3268,19 @@ data or not; 45 do on the 240 minutes of pages with corner pop-ups the user open
 more than the counting rule, a pop-up as wide as a toast at 100% on a 4K page), and 45 with their scrolls'
 moves in the look data, in each of three readings (a known limit, above). Long after a stack, on 1,440 minutes
 of busy pages, the stack adds 6 notices over no toast (325 s), each a pop-up opened within a minute of the
-stack's last toast; a stack followed for as long as the page kept changing added 66 there (4,808 s). Those
-pop-ups open at once or change in place; the busy pages whose corner content redraws or slides in the column
-are the 48 above. On 18 recordings of a picture-in-picture video with no toast, 14 notices (262 s), each the
-window closing within 30 s of the recording's end (182 notices, 2,880 s, before the first check's fixes; 48 by
-the counting rule); after a stack, the video keeps it followed no longer. On the third check's 24 recordings of
-four minutes of such a video whose motion reaches its window's right edge or moves anywhere in it, 606 notices
-(3,815 s; 653, 3,382 s, before the fourth fix round; 72, 3,505 s, by the counting rule: above). `findNotices`
-on a 10-minute chat (a toast every 3 s, the page scrolling every 7 s): 0.3-0.7 s.
+stack's last toast, to the 31 (506 s) of the 24 such pages with pop-ups and no stack (a known limit, above); a
+stack followed for as long as the page kept changing added 66 there (4,808 s). Those pop-ups open at once or
+change in place; the busy pages whose corner content redraws or slides in the column are the 48 above, and on
+24 more such pages with no stack 63 notices lie over no toast (5,272 s), all on the 12 whose chat widget or
+flyout opens and closes (a known limit, above). On 18 recordings of a picture-in-picture video with no toast (87
+minutes), 14 notices (262 s), each the window closing within 30 s of the recording's end (182 notices, 2,880 s,
+before the first check's fixes; 48 by the counting rule); after a stack, the video keeps it followed no longer.
+On the third check's 24 recordings of 305 s with such a video open four minutes, its motion reaching the
+window's right edge in 12 and anywhere in it in 12, 606 notices (3,815 s: 479 and 127; some 63 every 10 minutes
+of the video, 50 every 10 minutes recorded; 653, 3,382 s, before the fourth fix round; 72, 3,505 s, by the
+counting rule: above). On the 20 one-minute recordings of distractors with no toast, 31 notices (95 s), 28 of
+them taskbar icons flickering under the column (a known limit, above). `findNotices` on a 10-minute chat (a
+toast every 3 s, the page scrolling every 7 s): 0.3-0.7 s.
 
 Decision 8 requires at most one false hit per 10 minutes on real recordings; above that, the default
 turns off.
@@ -3482,7 +3509,7 @@ just made (decision 11).
   | phone | 7-15 digits with a phone word (phone, number, call, mobile, cell, WhatsApp, ফোন, মোবাইল, নম্বর, নাম্বার, teléfono, número, फ़ोन, फोन, नंबर, मोबाइल; a number given with "reach me at", "text me at", "ring me on" or "ping me at", which hold none, gives no hit, nor an SSN given as "my social", the everyday word, a stated limit: final check after the rebuild, 6 vectors, 38 words heard, 25 typed copies, the same at `1907446`, and a bare "text" or "reach" as a phone word took test 133 to 13) (score 0.92 when valid for one of the user's regions by the same libphonenumber check as the screen, §6.8, and 0.85 when not: a number said after a phone word is covered either way), or a Bangladeshi mobile `01[3-9]` + 8 digits (or `8801…`) with no label (but in a list read aloud cut out of a longer run) |
   | id | 6-20 digits with an ID word (social security, SSN, account, routing, passport, licence, national insurance, Aadhaar, NID, অ্যাকাউন্ট, হিসাব, পাসপোর্ট, এনআইডি, cuenta, खाता, आधार) |
   | password | a password word followed at once by `is`, `was`, `be`, `it's` or a translation of "is", "was" or "be" (the code row's list), or with a colon or an equals sign written on it or as a word of its own after it ("the password: hunter two", "my password = 4829"; check round 3 after the rebuild: those of the tables never matched, as every word is compared without its punctuation, and 3 such passwords were heard; the installed packages give 11 hits more, 107 and 162 one file a recording, each the value of `password:` in a code sample, which the words cannot tell from a password said); then up to 6 words, ending at a pause over 1.0 s or the sentence's end ("la contraseña era hunter dos"), and a password that ends inside a run of digits ends where the run ends when the run is a number a rule reads, of 20 digits at most ("my password is one two three four five six seven eight"; check round 3 after the rebuild: "seven eight" were heard past the six words). "it skips password boxes" gives nothing; "the password is weak" bleeps "weak", and "we are leaving the password era behind" bleeps "behind" (Spanish "era" is "was") |
-  | email | `<a name> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`, a top-level domain of the table (com, net, org, io, co, edu, gov, bd, uk, in, es, ai, dev, me, info, and কম, নেট, অর্গ: an address at another, "anna at acme dot de", "jsmith at rogers dot ca", gives no hit, and "jsmith at bigpond dot com dot au" one that leaves "dot au" heard, a stated limit, final check after the rebuild: 3 vectors, 12 words heard, 3 typed copies, the same at `1907446`); or the domain written as one word, labels of letters, digits and dashes joined by dots and the last a top-level domain of the table (`gmail.com`, `mail.example.co.uk`: Whisper often writes "john at gmail.com"; final check: the rule needed "dot" said as a word, so such an address gave no hit, 6 vectors, 20 words heard and 7 typed copies readable, the same at `1907446`), whose name follows a stop word (below), as a domain written so is how a site is named too ("The notice today points only at ffmpeg.org", "the app-specific password generated at appleid.apple.com": without it Flown's docs read as speech give 10 hits, test 133's limit, and the packages 108 (163 read one file a recording); a name after any other word, "Contact jsmith at gmail.com" at a sentence's start, gives no hit, and "The source code is available at github.com" is a false hit, as "… at github dot com" is); the name is the word right before `at` and up to 3 more name words before it, in Latin letters and none a stop word (is, me, my, email, mail, at, to, write, it's, its, or, and), said with no pause over 1.0 s, and the separator words said between them in any script (dot, ডট, punto, डॉट, underscore, dash, hyphen, ড্যাশ, guion, guión), which are no name words (final check: counted as name words, a name of two dots or with an underscore, "john dot smith dot junior", "mary underscore jones nineteen ninety", left its first word heard, and a separator in no Latin letters ended the name, so "riad ড্যাশ hasan" left "riad ড্যাশ" heard: 3 vectors, the same at `1907446`); and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email, key and link rules and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below) |
+  | email | `<a name> (at, at the rate, অ্যাট, এট, arroba, एट) <domain word> (dot, ডট, punto, डॉट) <tld word>`, a top-level domain of the table (com, net, org, io, co, edu, gov, bd, uk, in, es, ai, dev, me, info, and কম, নেট, অর্গ: an address at another, "anna at acme dot de", "jsmith at rogers dot ca", gives no hit, and "jsmith at bigpond dot com dot au" one that leaves "dot au" heard, a stated limit, final check after the rebuild: 3 vectors, 12 words heard, 3 typed copies, the same at `1907446`); or the domain written as one word, labels of letters, digits and dashes joined by dots and the last a top-level domain of the table (`gmail.com`, `mail.example.co.uk`: Whisper often writes "john at gmail.com"; final check: the rule needed "dot" said as a word, so such an address gave no hit, 6 vectors, 20 words heard and 7 typed copies readable, the same at `1907446`), whose name follows a stop word (below), as a domain written so is how a site is named too ("The notice today points only at ffmpeg.org", "the app-specific password generated at appleid.apple.com": without it Flown's docs read as speech give 10 hits, test 133's limit, and the packages 108 (163 read one file a recording); a name after any other word, "Contact jsmith at gmail.com" at a sentence's start, gives no hit, and "The source code is available at github.com" is a false hit, as "… at github dot com" is; and two stated limits that no test holds: a name said as the transcript's first words, after no word, gives no hit ("jsmith at gmail.com, so write that down" as a recording's first words, where "jsmith at gmail dot com" is found, which a test holds), nor does one after Bangla, Hindi or Spanish words, as the stop words are English only (`SAID_ADDRESS_STOP`, `tables.ts`): "আমার ইমেইল jsmith অ্যাট gmail.com", "मेरा ईमेल jsmith एट gmail.com है" and "mi correo es juan arroba gmail.com" give none, where each said with ডট, डॉट or punto as a word is found (tests hold such forms), and "mi email es juan arroba gmail.com" is found through "email", its bleep taking "es" too); the name is the word right before `at` and up to 3 more name words before it, in Latin letters and none a stop word (is, me, my, email, mail, at, to, write, it's, its, or, and), said with no pause over 1.0 s, and the separator words said between them in any script (dot, ডট, punto, डॉट, underscore, dash, hyphen, ড্যাশ, guion, guión), which are no name words (final check: counted as name words, a name of two dots or with an underscore, "john dot smith dot junior", "mary underscore jones nineteen ninety", left its first word heard, and a separator in no Latin letters ended the name, so "riad ড্যাশ hasan" left "riad ড্যাশ" heard: 3 vectors, the same at `1907446`); and each caption word holding an `@` or a run of 16 token characters, run alone through the screen's email rule and kept when a hit of the Auto tier (0.85 or more) is the whole word (Whisper writes `jsmith@gmail.com` as one token; see below; `said.ts` runs the screen's key and link rules on such a word too, but only for a run asked for those kinds, and Find asks the speech rules only for the kinds a secret said aloud can be, `SAID_KINDS` (§16.0), which hold neither, so a key or a link written as one caption word is not found as one) |
   | name | a caption word whose double-metaphone codes equal a listed word's and within edit distance 2 (Latin script); Bangla-script words against Bangla entries by edit distance of their NFC forms |
 
 - **A hit inside a larger one** is dropped, its words bleeped by the larger one, but not when either of the two is an
@@ -3531,12 +3558,12 @@ just made (decision 11).
   (`[\p{P}\p{S}]`, as `bareWord`, `numbers.ts:42-49`), never "everything not a letter or digit", which
   strips vowel signs and the nukta. য়, ড় and ঢ় are composition exclusions, so every word list is
   normalised with the same NFC at build time. The Bangla lists need the native review of decision 8.
-- **One word written as a secret** (`said.ts`): the screen's rules run on such a word alone, never
-  on a caption's whole text, and only their Auto tier counts, because a private bleep mutes the
-  speech: a role or reserved address said as one token (`billing@example.com`, 0.60 on screen, where a
-  box costs little) is no bleep (test 130). Run over each caption's whole text at every tier, as this
-  row first said, Flown's docs read as speech gave 12 hits where test 133 allows 10, and test 130's
-  role address was bleeped.
+- **One word written as a secret** (`said.ts`): the screen's email rule runs on such a word alone (the key and
+  link rules only for kinds Find never asks the speech rules for, above), never on a caption's whole text, and
+  only its Auto tier counts, because a private bleep mutes the speech: a role or reserved address said as one
+  token (`billing@example.com`, 0.60 on screen, where a box costs little) is no bleep (test 130). Run over each
+  caption's whole text at every tier, as this row first said, Flown's docs read as speech gave 12 hits where
+  test 133 allows 10, and test 130's role address was bleeped.
 - Measured on Flown's docs read as speech (455,764 words): 8 hits, 0.18 per 10,000 words, with the
   prototype. With the rules as built (24 November 2026, `docs/**/*.md` without this design, which
   quotes the spoken vectors and alone gives 14 hits, every one its own examples): 10 hits in 456,506
@@ -5728,9 +5755,10 @@ pixels under the covers (two different secrets, same everything else), and the t
   second §2.9 and §5.4 point 6 say Find may miss, and a plan over its budget, as every whole-page read
   of these sets is, reads pages less than 5 s apart once, §5.4 point 7), with every planted item's
   box known in every frame. The rendered cases
-  are cached under a key of their generator, so a changed fixture is rendered afresh; Find runs with
-  the phone regions the evaluation set's truth was scored with (the United States, which an English
-  UI has, and Great Britain and Bangladesh, added in the dialog). After Find, every
+  are cached under a key of their generator, so a changed fixture is rendered afresh; Find runs with the phone
+  regions the evaluation set's truth was scored with (the United States, the PC's region on the test machine,
+  whose system locale Electron gives as `en-US@posix`, and Great Britain and Bangladesh, added in the dialog).
+  After Find, every
   on-by-default item is covered (its whole ink inside a cover, the ink of each of its own rectangles:
   a token wrapped onto a second line has two, and the box holding both takes in the line's other
   words) in **every source frame** it shows in,
@@ -5815,10 +5843,10 @@ interface PrivateCapture {
 |---|---|---|
 | 3 | A cover lagged one move behind before the first read when following backward | §5.8 the backward walk uses the move between f and the next analysed frame; union keys between analysed frames (§4.2); tests 146, 186, 187 |
 | 4 | A diagonal lost area was drawn as a band along one axis | §5.8 step 5: a 2-D union of the box, every candidate and every changed region, whatever the candidates scored; tests 142, 230 |
-| 5 | Stacked toasts | §6.13 each notice and the stack's union; test 149; A16's stacked toasts |
+| 5 | Stacked toasts | §6.13 each notice and the stack's union; since the second review's finding [11] (a pushed stack never covered at its new slot), a push's stack covered and followed over its column, each row held, in doubt or empty only on evidence that means one thing; test 149, `tests/autoBlurStack.test.ts` and a case or two of each family of the stack corpus (`tests/autoBlurStackCorpus.test.ts`); A16's `toasts` and `toast-push` |
 | 6 | The helper's display scale: reads of HiDPI frames landed off the text | §5.5 reads at the recording's own pixels, tiled, never scaled; §5.3 every size in screen pixels multiplied by the display scale; tests 138 (scale 1.5 and 2), R18 (frames rendered at 150% and 200%), A16 |
 | 7 | `limitCovers` was quadratic | §5.10 heap merging over each cover's 8 nearest in its grid cells, O(n log n); tests 13 and 152, each with a "twice the input, at most 2.3 times the time" check |
-| 10 | A spoken number said across sentences and number words was not found | §7.2 the digit stream across captions and full stops; test 129 |
+| 10 | A spoken number said across sentences and number words was not found | §7.2 the digit stream across captions and full stops; since the second review's finding [4] (this finding back: "4917 6123 4567 8904. One second" read as 17 digits, so no card), a run read every way its words allow; test 129, `tests/autoBlurSaidReadings.test.ts` and a few vectors of every family of the speech corpus (`tests/autoBlurSaidCorpus.test.ts`) |
 | 11 | The matcher was built from the padded span | §6.1 own spans for everything that finds text again on screen; §7.3 spoken forms from the hit's own words, by word midpoints inside the unpadded bleep; tests 127, 192 |
 | 12 | Chapter title cards were not masked for spoken secrets | §7.5 `privateView` masks `titles[]` where they are drawn, in the preview and every output; tests 22, 191 |
 | 13 | Tidy captions kept real words under private bleeps | §7.4 masking by time, whole span when words do not line up; masked requests; tests 18, 23 |
