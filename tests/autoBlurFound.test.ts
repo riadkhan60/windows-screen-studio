@@ -307,6 +307,75 @@ describe('auto-blur P4: notices and found covers', () => {
     expect(findNotices(scrolledOnce(false), at60).map((n) => [n.start, n.end])).toEqual([[expect.closeTo(20 - 1 / 60, 3), expect.closeTo(26 + 1 / 30, 3)]])
   })
 
+  it("A toast arriving in a notice's box as the notice goes is no part of its going: one sliding in as a corner pop-up closes, or appearing at once over fewer of its rows, is a notice of its own (found by a check: since a move counts against a notice only when it lies half or more inside its box, a pop-up left open while the page scrolled is a notice, and its going took in such a toast and left it uncovered)", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const PAGE: Box = [0, 0, 1920, 1032]
+    const flyout: Box = [1548, 720, 360, 300]
+    const panel: Box = [1508, 12, 400, 200]
+    /** Look data at 60 fps: the toasts' changes, a pop-up the user opens at once at 20 s and closes at once at 40 s (no toast), and the page scrolling 25-25.6 s with its move. */
+    const withPopup = (pop: Box, toasts: Toast[]) =>
+      lookOf(HD, 60, 70, (_i, t) => {
+        const changed: Box[] = []
+        for (const at of toasts) {
+          const now = at(t)
+          const before = at(t - 2 / 60)
+          if (now && before && now.every((v, k) => Math.abs(v - before[k]) < 0.5)) continue
+          if (now) changed.push(now)
+          if (before) changed.push(before)
+        }
+        if (Math.abs(t - 20) < 0.005 || Math.abs(t - 40) < 0.005) changed.push(pop)
+        const on = t >= 25 && t < 25.6
+        return { changed: on ? [...changed, PAGE] : changed, moves: on ? [move(PAGE, 0, -40)] : [] }
+      })
+    /** A toast appearing and vanishing at once (animations off) at the bottom or top slot. */
+    const atOnce = (from: number, to: number, y: number): Toast => (t) => (t >= from - 1e-6 && t < to - 1e-6 ? [TOAST_X, y, TOAST_W, TOAST_H] : null)
+    // The pop-up is a notice (a box of the corner, still while it shows: the scroll's move is the page's), and goes at 40 s.
+    // A tray flyout at the bottom right: A slides in at 40 s as it closes, or appears at once in the next analysed frame
+    // (40.033 s), in the bottom slot, over fewer of its rows. A download panel at the top right: A appears at once over its
+    // top in the top slot at 35 s, its going, and vanishes at 41 s; or at 39.95 s, seen in the frame before the panel closes;
+    // or in the frame the panel closes in, one region with its going (read both ways: the panel went, or A appeared at once in
+    // its place, a notice as its own going covers fewer of the panel's rows).
+    for (const [name, pop, toast] of [
+      ['A sliding in as a tray flyout closes', flyout, winToast(40, 46, TOAST_LOW)],
+      ['A appearing at once right after a tray flyout closed', flyout, atOnce(40.02, 46, TOAST_LOW)],
+      ['A appearing at once over a download panel', panel, atOnce(35, 41, 12)],
+      ['A appearing at once over a download panel right before it closes', panel, atOnce(39.95, 45.95, 12)],
+      ['A appearing at once as a download panel closes', panel, atOnce(40, 46, 12)]
+    ] as [string, Box, Toast][]) {
+      const found = findNotices(withPopup(pop, [toast]), at60)
+      expect(uncoveredToasts(found, [toast], 70), name).toEqual([])
+    }
+  })
+
+  it("A notice's going right after a change with the page across its box is read both ways: it went, or a toast arrived whose start the page hid, an appearance of its own (found on the corpus once toasts arriving as a notice goes were tried as appearances: a toast sliding out as the next slid into its slot, the page hiding both, took the next one's last frames for its going, and the next one went uncovered)", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const PAGE: Box = [0, 0, 1920, 1032]
+    // A shows 10-16 s and slides out at 16 s as B slides into its slot; the page changes 15.9-16.25 s, so only the last
+    // frames of B's slide-in (and of A's slide-out, at the edge) show after it. B's frames under the page are not seen;
+    // every one after it is covered.
+    const toasts = [winToast(10, 16, TOAST_LOW), winToast(16, 22, TOAST_LOW)]
+    const found = findNotices(toastLook(toasts, 30, (t) => (t >= 15.9 && t < 16.25 ? [PAGE] : [])), at60)
+    expect(uncoveredToasts(found, toasts, 30).filter((s) => Number(s.slice(2)) >= 16.25)).toEqual([])
+  })
+
+  it("A going's second reading is covered at most 30 s, as a toast in doubt in a stack is: pushed within 30 s it is covered until the push, later for its first 30 s, and the push's stack from the push (found on the corpus: a toast's going at once, or right after the page changed across it, was read as a toast coming into its slot as well, and that reading, pushed by the next toasts 31-36 s later, was covered until then, more than 30 s over the emptied slot)", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const atOnce = (from: number, to: number, y: (t: number) => number): Toast => (t) => (t >= from - 1e-6 && t < to - 1e-6 ? [TOAST_X, y(t), TOAST_W, TOAST_H] : null)
+    const low = (): number => TOAST_LOW
+    // Animations off. A shows 5-10 s and vanishes at once, seen still before: its going is read both ways (it went, or a toast
+    // appeared at once in its slot). `gap` s later B appears in the slot and C 0.1 s after it, pushing B up a slot.
+    for (const gap of [20, 31]) {
+      const t1 = 10 + gap
+      const toasts = [atOnce(5, 10, low), atOnce(t1, t1 + 6, (t) => (t < t1 + 0.1 - 1e-6 ? TOAST_LOW : TOAST_HIGH)), atOnce(t1 + 0.1, t1 + 6.1, low)]
+      const found = findNotices(toastLook(toasts, t1 + 15), at60)
+      expect(uncoveredToasts(found, toasts, t1 + 15), `B ${gap} s after A`).toEqual([])
+      // The emptied slot is covered from A's going until B comes, at most 30 s.
+      const overSlot = found.filter((n) => n.start < t1 - 0.05 && n.end > 10.5 && n.box[1] <= TOAST_LOW + 1 && n.box[1] + n.box[3] >= TOAST_LOW + TOAST_H - 1)
+      expect(overSlot.some((n) => n.start <= 10.02 && n.end >= Math.min(t1, 40) - 0.05), `B ${gap} s after A`).toBe(true)
+      expect(overSlot.filter((n) => n.end > 40.5), `B ${gap} s after A`).toEqual([])
+    }
+  })
+
   it('A toast pushed up a slot by the next one, as Windows stacks them, is covered at its new slot and the new one in the old slot, each in every source frame, until the last of them goes; the toasts going are no new notices (found by review: the push was taken for the first toast going, its regions never tried as an appearance, and each going became a cover to the end)', () => {
     // Windows' toasts at 1080p60: 364×104, 12 px from the right edge, the bottom slot 12 px above a 48 px
     // taskbar, the slot above 8 px higher; each slides in from the right over 0.3 s and out the same way.

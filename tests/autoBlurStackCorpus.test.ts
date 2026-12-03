@@ -721,6 +721,46 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.end).toBeLessThan(r.last + 0.6)
   })
 
+  it("random2: a toast coming into the bottom slot while the page changes across the corner, pushing up the one there, is covered: the change that shows it right after the page is read both ways, as the going of the toast seen there before and as an arrival whose start the page hid (session 842, 4K at 150%)", () => {
+    const r = session({ width: 3840, height: 2160 }, 1.5, true, [[4.0102, 9.0102, 156, false], [4.2217, 9.2217, 156, false], [21.6332, 30.407, 156, false], [21.8696, 26.8696, 156, false], [30.4847, 35.4847, 156, false], [34.2453, 39.2453, 156, true], [34.3678, 39.3678, 156, false], [58.0454, 63.0454, 156, false], [60.5621, 69.1709, 156, false], [64.1373, 69.1373, 240, false]], [[7.7394, 7.8978, 0], [12.0236, 12.2813, 0], [14.9734, 15.86, 1], [31.0964, 31.8899, 1], [33.7485, 34.6308, 0], [37.3192, 37.8889, 0], [44.3638, 44.57, 0], [49.2997, 50.1269, 0], [62.0253, 62.6481, 0], [66.0872, 66.6338, 0], [85.9932, 86.2962, 0]])
+    // G comes at 34.37 s under the page's change of 33.75-34.63 s. (E, pushed up there, and F, which came under the page
+    // too, go uncovered from that change at every version.)
+    expect(r.bad.filter((x) => x[0] === 'G')).toEqual([])
+  })
+
+  it("random-fxE: a notice found from the second reading of a going right after the page has its own going read as any notice's: the toast coming into its slot as it goes, and the stack that toast's push starts, are covered (scenario 724)", () => {
+    const ts: [number, number, number, boolean][] = [[6.4031, 15.19, 104, false], [8.1012, 12.8657, 104, false], [8.2458, 17.0519, 104, false], [11.9415, 20.1724, 104, false], [12.9749, 16.7949, 160, false], [14.2454, 21.8548, 104, false]]
+    const pages: [number, number][] = [[3.0765, 3.4676], [7.937, 8.532], [13.3448, 14.112], [17.4596, 18.022], [24.1574, 25.009], [29.1982, 29.6833], [36.1036, 36.4809], [38.3387, 38.6702], [52.9018, 53.7167]]
+    const r = run({ size: HD, fps: 60, seconds: 60, toasts: lifted(g, ts, false, false), extra: (t) => (pages.some(([a, b]) => t >= a && t < b) ? [P] : []) })
+    // B and C come under the page's change of 7.94-8.53 s, pushing A up; D comes at 11.94 s. (A, B and C go uncovered in
+    // part from that change at every version: a push the page hides.)
+    expect(r.bad.filter((x) => 'DEF'.includes(x[0]) && Number(x.slice(2)) >= 12.25)).toEqual([])
+  })
+
+  it("random2: animations off, a toast in the slot a toast vanished from right after the page changed, 0.3 s later, is covered: the vanishing's second reading, no notice, takes no going of its own (session 94, 1440p at 150%)", () => {
+    const g150 = geoOf(QHD, 1.5)
+    const ts: [number, number, number, boolean][] = [[3.5104, 8.5104, 156, true], [26.0001, 34.0051, 156, true], [34.3212, 39.3212, 156, true], [36.8508, 41.8508, 156, true], [37.9237, 44.1786, 156, true], [58.5511, 67.008, 156, true], [60.7933, 65.7933, 156, true]]
+    const pages: [number, number, number][] = [[1.0106, 1.9274, 0], [25.4882, 25.9448, 0], [31.6485, 32.0865, 1], [33.385, 34.0195, 0], [41.8196, 42.7343, 0], [49.132, 50.0793, 0], [51.7307, 52.101, 1], [74.8463, 75.0587, 1], [86.001, 86.5593, 0]]
+    const half: Box = [1280, 0, 1280, 1440 - 48 * 1.5]
+    const r = run({ size: QHD, fps: 60, seconds: 90, toasts: lifted(g150, ts, true, true), extra: (t) => pages.filter(([a, b]) => t >= a && t < b).map(([, , k]) => (k ? half : pageOf(g150))) })
+    expect(r.bad).toEqual([])
+  })
+
+  it("random2: a going right after the page, read both ways, is covered at most 30 s as a toast that may have arrived under the page, though the next toasts push it 36 s later; they are covered from their push (session 760, 4K at 150%)", () => {
+    const r = session({ width: 3840, height: 2160 }, 1.5, true, [[5.6039, 11.5828, 156, false], [5.6622, 10.6622, 156, true], [8.1822, 13.1822, 156, false], [45.8015, 50.8015, 240, false], [47.3192, 52.3192, 240, false]], [[2.1733, 2.6418, 1], [7.7651, 8.6182, 0], [10.4506, 11.3643, 1], [41.3598, 41.7363, 0], [54.5602, 54.7304, 1], [62.9912, 63.1427, 1], [69.1428, 69.7854, 0], [70.522, 70.8647, 0], [75.3471, 75.9157, 1], [85.1152, 85.3802, 0]])
+    // A slides out from 11.58 s right after the change with half the page of 10.45-11.36 s. (The stack's toasts the page hid
+    // go uncovered in part at every version.)
+    expect(r.found.filter((n) => n.start < 12 && n.end > 42)).toEqual([])
+    expect(r.bad.filter((x) => 'DE'.includes(x[0]))).toEqual([])
+  })
+
+  it("random2: a toast appearing at once as a notice goes, over fewer of its rows, is covered at most 30 s as a toast in doubt, though the next toasts push it 61 s later; they are covered from their push (session 576, 4K at 150%)", () => {
+    const r = session({ width: 3840, height: 2160 }, 1.5, false, [[3.2797, 8.2797, 156, true], [3.4367, 8.4367, 240, false], [37.341, 42.341, 156, false], [67.9135, 72.9135, 240, false], [69.0054, 74.0054, 156, false], [69.108, 74.108, 156, false]], [[2.8228, 3.4292, 0], [10.2672, 10.4369, 0], [29.718, 30.0724, 1], [31.0272, 31.8102, 1], [38.1232, 38.3808, 1], [44.6379, 45.4858, 0], [48.2342, 48.4768, 0], [56.8354, 57.504, 0], [61.6587, 62.0602, 0], [63.5901, 64.068, 1], [72.4694, 72.6859, 1], [80.902, 81.5906, 0], [86.729, 87.2143, 0]])
+    // A, the upper of the two toasts that came together, vanishes at 8.28 s: the notice of both goes over A's rows only.
+    expect(r.found.filter((n) => n.start < 9 && n.end > 39)).toEqual([])
+    expect(r.bad.filter((x) => 'CDEF'.includes(x[0]))).toEqual([])
+  })
+
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {
     const c = realLook('a1')
     expect(findNotices(c.look, screen(c.fps))).toEqual([])
