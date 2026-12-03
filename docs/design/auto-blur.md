@@ -2849,9 +2849,9 @@ the push's stack from the push; a test holds the bound for each (the second read
 and of one right after the page, and a toast appearing at once). Since a move counts against a notice only when
 it lies half or more inside its box, a pop-up the user keeps open in the corner while the page scrolls is a
 notice (a known limit, below), and its going took in a toast sliding in as it closed, or appearing at once over
-it, which went uncovered: of the regression check's 360 cases of a toast over or after a tray flyout or a
-download panel, 12,964 toast frames where the page scrolled while the pop-up was open (9,786 before the fourth
-fix round) and 11,847 where it did not (as before); now 5,100 and 3,626, no case leaking more than it did
+it, which went uncovered: of the regression check's 336 cases of a toast over or after a tray flyout, a chat
+card or a download panel, 12,964 toast frames where the page scrolled while the pop-up was open (9,067 before
+the fourth fix round) and 11,847 where it did not (as before); now 5,100 and 3,626, no case leaking more than it did
 before that round or at the counting rule, whichever is less. With such arrivals found, a notice's going right
 after the page changed across its box took in the last frames of a toast that came into its slot under the
 page, which went uncovered (297 toast frames in a random session at 4K and 150%); a notice found from such a
