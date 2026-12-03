@@ -135,8 +135,8 @@ describe('auto-blur P2: building and shipping the reader', () => {
     // whole test runs past vitest's 5 s default whenever other tests share the processor.
   }, 60_000)
 
-  it('87. verify-dist §4d: a release build with READER_MIRROR null fails; a binary containing readImage fails; OCR_IMPORTS is checked', () => {
-    expect(packaging.readerReleaseProblems(null, true)).toEqual(['READER_MIRROR in src/shared/privacy/readerCatalog.ts is null: the text reader has no Qbexel mirror yet (a release blocker, decision 10)'])
+  it('87. verify-dist §4d: a release build with READER_MIRROR null fails and the catalogue\'s own mirror passes; a binary containing readImage fails; OCR_IMPORTS is checked', () => {
+    expect(packaging.readerReleaseProblems(null, true)).toEqual(['READER_MIRROR in src/shared/privacy/readerCatalog.ts is null: a release build must download the text reader from Qbexel\'s mirror first (qbexel/flown-text-reader, decision 10)'])
     expect(packaging.readerReleaseProblems({ repo: 'Qbexel/flown-reader', commit: 'abc' }, true)).toEqual([])
     expect(packaging.readerReleaseProblems(null, false)).toEqual([])
     expect(packaging.ocrHelperProblems(exeFile(fakeExe(RUST, { text: 'op readImage png' })))).toEqual(['is the test build (it holds readImage)'])
@@ -144,9 +144,10 @@ describe('auto-blur P2: building and shipping the reader', () => {
     expect(verify).toContain('ocrHelperProblems(out, { signedBuild })')
     expect(verify).toContain("await import(new URL('../src/shared/privacy/readerCatalog.ts', import.meta.url).href)")
     expect(verify).toContain('readerReleaseProblems(READER_MIRROR)')
-    // The release check reads the real catalogue: the mirror is still the owner's to create.
+    // The release check reads the real catalogue: the owner's mirror is set, so a release build passes it.
     const out = spawnSync(process.execPath, ['--input-type=module', '-e', "const { READER_MIRROR } = await import(process.argv[1]); console.log(JSON.stringify(READER_MIRROR))", path.join(ROOT, 'src/shared/privacy/readerCatalog.ts')], { encoding: 'utf8' })
-    expect(out.stdout.trim()).toBe('null')
+    expect(out.stdout.trim()).toBe(JSON.stringify({ repo: 'qbexel/flown-text-reader', commit: '3dd2ed9af34bc2679f41252ad22cbe59d0be4cea' }))
+    expect(packaging.readerReleaseProblems(JSON.parse(out.stdout), true)).toEqual([])
     // The Windows build is made without the test feature, and checked before it is copied out.
     const build = read('scripts/build-native.mjs')
     expect(build).toContain("['build', '--release', '--locked', ...args, '--manifest-path', path.join(ocrCrate, 'Cargo.toml')]")

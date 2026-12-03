@@ -116,12 +116,13 @@ afterEach(() => {
 afterAll(() => rmSync(h.root, { recursive: true, force: true }))
 
 describe('auto-blur P2: the reader in main', () => {
-  it('76. readerUrls puts the mirror first when set and the upstream at its pinned commit after it; with READER_MIRROR null only the upstream', async () => {
+  it('76. readerUrls puts the mirror first (READER_MIRROR, qbexel/flown-text-reader at its pinned commit) and the upstream at its pinned commit after it; with no mirror only the upstream', async () => {
     const real = await vi.importActual<typeof import('../src/shared/privacy/readerCatalog')>('../src/shared/privacy/readerCatalog')
     const f = real.READER_FILES[0]
-    expect(READER_MIRROR).toBeNull()
+    expect(READER_MIRROR).toEqual({ repo: 'qbexel/flown-text-reader', commit: '3dd2ed9af34bc2679f41252ad22cbe59d0be4cea' })
     const upstream = `https://huggingface.co/${f.repo}/resolve/${f.commit}/inference.onnx`
-    expect(readerUrls(f)).toEqual([upstream])
+    expect(readerUrls(f)).toEqual([`https://huggingface.co/qbexel/flown-text-reader/resolve/3dd2ed9af34bc2679f41252ad22cbe59d0be4cea/${f.file}`, upstream])
+    for (const u of readerUrls(f)) expect(allowDownloadUrl(new URL(u))).toBe(true)
     expect(readerUrls(f, null)).toEqual([upstream])
     const mirror = { repo: 'Qbexel/flown-reader', commit: 'abc123' }
     expect(readerUrls(f, mirror)).toEqual([`https://huggingface.co/Qbexel/flown-reader/resolve/abc123/${f.file}`, upstream])

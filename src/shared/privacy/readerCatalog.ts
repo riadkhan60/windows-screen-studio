@@ -67,10 +67,11 @@ export const READER_BYTES = 27608757
 export const READER_ID = 'pp-ocrv6-tiny+small-careful-long'
 
 /**
- * Qbexel's own Hugging Face mirror (decision 10): the five files byte for byte, the Apache-2.0 text
- * and a NOTICE; null until the owner creates it. A release build refuses null (verify-dist, §16.2).
+ * Qbexel's own Hugging Face mirror (decision 10): the five files byte for byte at their paths above,
+ * the Apache-2.0 text and a NOTICE, at a pinned commit. The owner made it, and each of the five files
+ * there matched its size and SHA-256. A release build refuses null (verify-dist, §16.2).
  */
-export const READER_MIRROR: { repo: string; commit: string } | null = null
+export const READER_MIRROR: { repo: string; commit: string } | null = { repo: 'qbexel/flown-text-reader', commit: '3dd2ed9af34bc2679f41252ad22cbe59d0be4cea' }
 
 /** Windows OCR as a second reader (§5.13): closed until it passes decision 8's check on the reference PC. */
 export const WINDOWS_READER_ALLOWED = false

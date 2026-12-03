@@ -335,7 +335,7 @@ function ocrHelperProblems(file, { signedBuild = false } = {}) {
  */
 function readerReleaseProblems(mirror, release = process.env.FLOWN_RELEASE === '1') {
   if (!release) return []
-  return mirror && typeof mirror.repo === 'string' && typeof mirror.commit === 'string' && mirror.repo && mirror.commit ? [] : ['READER_MIRROR in src/shared/privacy/readerCatalog.ts is null: the text reader has no Qbexel mirror yet (a release blocker, decision 10)']
+  return mirror && typeof mirror.repo === 'string' && typeof mirror.commit === 'string' && mirror.repo && mirror.commit ? [] : ['READER_MIRROR in src/shared/privacy/readerCatalog.ts is null: a release build must download the text reader from Qbexel\'s mirror first (qbexel/flown-text-reader, decision 10)']
 }
 
 /**

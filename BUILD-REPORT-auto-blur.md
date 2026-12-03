@@ -8,11 +8,12 @@ the integration step, the rounds of fixes after it, and the final verification (
 merged, then every check run on the final tree, 0fb0616, 24 November 2026). An independent review of
 that tree followed: its fixes, four checks of them, the two rules whose fixes the checks kept finding
 fault with rebuilt on corpora of every case, five more rounds of checks and fixes with the owner's three
-decisions of 2 December 2026, and every check run again on the code's head ee5daa4 on 3 December (*The
-independent review and what followed*; *Sizes*, *What is left* and *What needs a person* are brought up
-to the head). "The final verification" always means 0fb0616's. This is a rebuild: a first build of an
-earlier version of the design was finished and reviewed, then lost before it was pushed; this one was
-written against the design that folds in what that build learned.
+decisions of 2 December 2026, and every check run again on ee5daa4 on 3 December, followed the same day by
+the one code change since, the text reader's download pointed at Qbexel's new mirror (*The independent
+review and what followed*; *Sizes*, *What is left* and *What needs a person* are brought up to the head).
+"The final verification" always means 0fb0616's. This is a rebuild: a first build of an earlier version of
+the design was finished and reviewed, then lost before it was pushed; this one was written against the
+design that folds in what that build learned.
 
 ## What was built
 
@@ -442,8 +443,9 @@ and [16]) kept coming back. The two rules behind those three, a pushed stack of 
 notifications (`notices.ts`, §6.13) and the secrets said aloud (`said.ts`, `saidDigits.ts`, `spoken.ts`
 and `tables.ts`, §7.2-7.3), were then rebuilt on corpora of every case written so far (30 November and
 1 December), checked and fixed in three more rounds, checked a last time, and fixed in two more rounds after
-the owner's three decisions of 2 December 2026. The code's head is ee5daa4 (3 December); the commits after it
-change documentation only.
+the owner's three decisions of 2 December 2026. The code stood at ee5daa4 (3 December) until the owner made
+the text reader's mirror the same day: one commit then set `READER_MIRROR` (*What needs a person*, checked as
+*After the head: the mirror* says); every other commit after ee5daa4 changes documentation only.
 
 ### The review's findings and their fixes
 
@@ -1211,11 +1213,12 @@ under the limits above. The other 553 sit under none:
 
 ### The verification of the head
 
-On 3 December two verifiers ran every check again on the code's head ee5daa4, on the machine that verified
-0fb0616: one the static checks, the unit tests, the native builds and tests, both corpora, the English guard
-and the auto-blur end-to-end file; the other every other end-to-end file, and Find's speed against 0fb0616
-itself, built in a throwaway worktree. Each end-to-end file and each timed run ran alone, through the lock,
-without `TMPDIR`. Nothing failed for a reason in the code, so no fix and no commit came from them.
+On 3 December two verifiers ran every check again on ee5daa4, the code's head until the mirror commit, on
+the machine that verified 0fb0616: one the static checks, the unit tests, the native builds and tests, both
+corpora, the English guard and the auto-blur end-to-end file; the other every other end-to-end file, and
+Find's speed against 0fb0616 itself, built in a throwaway worktree. Each end-to-end file and each timed run
+ran alone, through the lock, without `TMPDIR`. Nothing failed for a reason in the code, so no fix and no
+commit came from them.
 
 - **Static checks.** Both typechecks clean, also run fresh without their build info (22.4 s and 18.3 s);
   `npm run i18n:check` passes with 5,783 English messages in 26 namespaces (0fb0616's 5,782 and [26]'s
@@ -1304,6 +1307,21 @@ test pass, then update the main branch ccr-b6df7cf7-yked87. The rarer leftovers 
 Under it, the main branch `ccr-b6df7cf7-yked87` is fast-forwarded to the head that carries this report once
 its documentation has been checked.
 
+**After the head: the mirror.** On 3 December the owner made Qbexel's mirror of the text reader (*What
+needs a person*), and one commit pointed `READER_MIRROR` at it, changing tests 40, 76 and 87 and the
+release check's message with it. That commit was checked on its own: both typechecks and `i18n:check`
+pass, and the full vitest run (`--maxWorkers=2`, private `TMPDIR`) passes, 670 files, 8,912 passed and 8
+skipped, as at ee5daa4. A run before the review's fixes to the change failed two tests that then passed
+alone: test 104's 50 ms bound (99.1 ms for one pattern while the machine was loaded; four runs in a row
+alone) and the Electron `Intl.DurationFormat` test of `uiLanguage.test.ts` (the first Electron launch
+after a restart timed out). Flown's own `downloadPinned`, with `readerUrls`, `allowDownloadUrl` and Node's
+`fetch` standing in for Electron's `net`, fetched the five files from the mirror twice, each time first
+from the mirror and never from PaddlePaddle, every size and SHA-256 equal to its pin; the second time the
+model files came through `us.aws.cdn.hf.co` and the `inference.yml` files through a path on
+`huggingface.co` itself. The end-to-end files, the native builds, both corpora and the English guard did
+not run again: none of them reads `READER_MIRROR` (A9's download comes from a local mirror through
+`SSW_READER_BASE_URL`, which replaces `readerUrls`), and no text on screen changes.
+
 
 ## Sizes
 
@@ -1329,9 +1347,9 @@ and printed to no file, so it left no log.
 
 ## What is left
 
-Integration's list, item by item, as it stands at the head ee5daa4 (checked against the code, the
-rounds' reports, the final verification's runs in *Tests* and the head's in *The verification of the
-head*):
+Integration's list, item by item, as it stands at ee5daa4 and still at the head (the mirror commit changes
+none of it; checked against the code, the rounds' reports, the final verification's runs in *Tests* and the
+head's in *The verification of the head*):
 
 1. **Find blacked out recordings that change page or zoom.** Done (rounds 1 and 5). Every A16 case and
    the evaluation sets at 150%, 200% and the held-out seed cover every item-frame, with 1.6-16.1% of a
@@ -1470,23 +1488,24 @@ Found since, and where each stands at the head:
 
 ## What needs a person
 
-1. **The Hugging Face mirror** (decision 10, a release blocker). Create Qbexel's own model repository on
-   Hugging Face (nothing was created or uploaded here), upload these five files byte for byte at these
-   paths, with PaddleOCR's Apache-2.0 licence text and a NOTICE (the text of
-   `resources/notices/41-paddleocr-models.txt` names the models and their upstream repositories), then
-   set `READER_MIRROR` in `src/shared/privacy/readerCatalog.ts` to the repository and its commit.
-   `verify-dist` fails a `FLOWN_RELEASE=1` build until it is set; at the head it is still `null`.
-   27,608,757 bytes in all:
+**The Hugging Face mirror** (decision 10, a release blocker until then), the first item here until 3
+December 2026, is made. The owner created Qbexel's model repository, `qbexel/flown-text-reader` on Hugging
+Face (nothing was uploaded from here), with these five files byte for byte at these paths, PaddleOCR's
+Apache-2.0 licence text and a NOTICE. At its commit `3dd2ed9af34bc2679f41252ad22cbe59d0be4cea` each file,
+downloaded through the address the app uses, matched its size and SHA-256. `READER_MIRROR` in
+`src/shared/privacy/readerCatalog.ts` names that repository and commit, so the reader downloads from it
+first and from PaddlePaddle's pinned commits second, and `verify-dist` no longer stops a `FLOWN_RELEASE=1`
+build for it. 27,608,757 bytes in all:
 
-   | File (path in the mirror) | Bytes | SHA-256 | Upstream, pinned commit |
-   |---|---|---|---|
+| File (path in the mirror) | Bytes | SHA-256 | Upstream, pinned commit |
+|---|---|---|---|
 | `PP-OCRv6_tiny_det_onnx/inference.onnx` | 1,780,590 | `193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8` | `PaddlePaddle/PP-OCRv6_tiny_det_onnx` at `2ba1506c0380` |
 | `PP-OCRv6_tiny_rec_onnx/inference.onnx` | 4,462,639 | `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6` | `PaddlePaddle/PP-OCRv6_tiny_rec_onnx` at `2612ab37152a` |
 | `PP-OCRv6_tiny_rec_onnx/inference.yml` | 55,571 | `66170210bad538e83fff3c4a3867e547d6bf20b50d64b20347c4b913f3034ea1` | `PaddlePaddle/PP-OCRv6_tiny_rec_onnx` at `2612ab37152a` |
 | `PP-OCRv6_small_rec_onnx/inference.onnx` | 21,159,378 | `5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634` | `PaddlePaddle/PP-OCRv6_small_rec_onnx` at `b8f84f0b80c5` |
 | `PP-OCRv6_small_rec_onnx/inference.yml` | 150,579 | `ab078671bb49f06228eadccd34f1bb501e157f7a047095ffb943ba81512c77d1` | `PaddlePaddle/PP-OCRv6_small_rec_onnx` at `b8f84f0b80c5` |
 
-2. **§0 decision 8's checks on the reference Windows PC**: R8 (killing the helper kills its ffmpeg) and
+1. **§0 decision 8's checks on the reference Windows PC**: R8 (killing the helper kills its ffmpeg) and
    R10 (the Windows reader, `WINDOWS_READER_ALLOWED` stays false until it passes: 95% or more pattern
    recall and 99% or more padded coverage) with `cargo test` on Windows; the helper's speed, memory and
    size at 1080p, 4K and 7680×2160 (§5.11), including Find's wall time (on this machine, at the head,
@@ -1501,7 +1520,7 @@ Found since, and where each stands at the head:
    icons flickering under the toasts' column (14 in each one-minute recording), among others (*Known limits*);
    where Windows with a right-to-left display language shows its toasts (none is found at the bottom
    left); and that the WER registry value and the run-time flags leave no crash report.
-3. **The native Bangla review** (§12.4): the spoken word lists, the Bangla label tables of
+2. **The native Bangla review** (§12.4): the spoken word lists, the Bangla label tables of
    `src/shared/privacy/detect/tables.ts` and the `privacy` catalogue's Bangla messages, through
    `docs/design/output-and-languages.md` §15. No translation was written here. Since 0fb0616 the speech
    rules also read মানে as a filler inside a number, and মানে, উম, আর and ড্যাশ as fillers between a code's
@@ -1515,6 +1534,6 @@ Found since, and where each stands at the head:
    Bangla only. The stop words a name must follow before a domain written as one word (`SAID_ADDRESS_STOP`)
    are English only, so such an address said after Bangla words ("আমার ইমেইল jsmith অ্যাট gmail.com") gives no
    hit; §7.2 states it since 09b6dbc.
-4. **The other account's optional `private.json`** (decision 9, §18): ask for it; this wave works
+3. **The other account's optional `private.json`** (decision 9, §18): ask for it; this wave works
    without it and reads nothing of it.
 

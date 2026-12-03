@@ -38,7 +38,7 @@ The rules of the earlier waves hold:
   `src/renderer/src/styles.css`.
 - **Offline by default. Nothing leaves the PC without the user's explicit choice.** The only download
   is the text reader's model files, from Qbexel's Hugging Face mirror, pinned by size and SHA-256 and
-  checked before use (§5.12, §10.2). Nothing in this work creates or uploads to that mirror.
+  checked before use (§5.12, §10.2). The owner made that mirror; nothing in this work uploads to it.
 - **Only models and libraries whose licences allow commercial redistribution in a Windows app**
   (§6.14 lists each licence and size).
 - **New UI text goes into the catalogues** with keys and meta entries. The English guard and the
@@ -173,10 +173,10 @@ written so that every part can start before they are answered.
    text-field rectangles and focus, and each window's rectangle, visibility, z-order, process and
    title over time; never values. Its shape is in §18. This wave works without it.
 10. **DECIDED: where the reader downloads from.** Qbexel's Hugging Face mirror, with the exact pinned
-    bytes, the Apache-2.0 text and a NOTICE. A release blocker until it exists (`READER_MIRROR` is
-    `null`, as `LOCAL_MODEL_MIRROR` is at `src/shared/localAi/catalog.ts:94`). PaddlePaddle is a
-    second source only for a file it serves byte for byte as pinned, which every pinned file is
-    today. Never ModelScope or RapidOCR.
+    bytes, the Apache-2.0 text and a NOTICE. It was a release blocker until it existed; the owner made
+    it on 3 December 2026 (`qbexel/flown-text-reader`, whose five files at its pinned commit equal the
+    pins, §5.12), and `READER_MIRROR` names it. PaddlePaddle is a second source only for a file it serves
+    byte for byte as pinned, which every pinned file is today. Never ModelScope or RapidOCR.
 11. **DECIDED: the Polish step.** *Find private info*, on for new options when the reader is
     downloaded. The runner gathers the scan after fetching that run's captions and passes it in
     `PolishInput.privacy`. Saved options read it as off (§2.10).
@@ -2434,13 +2434,18 @@ against the pinned file in `scripts/privacy/reader-models.json`.
   the text is PaddleOCR's LICENSE, 11,376 bytes, SHA-256 `3840c5c0…`). The mirror holds the five files,
   that LICENSE and a NOTICE naming PaddlePaddle, the upstream repositories and commits, and that the
   files are unchanged.
-- **Sources** (`readerUrls(file)`): `READER_MIRROR: { repo: string; commit: string } | null = null`
-  first, then the upstream URL at its pinned commit
+- **Sources** (`readerUrls(file)`): the mirror first, then the upstream URL at its pinned commit
   (`https://huggingface.co/<repo>/resolve/<commit>/<file>`), which serves the pinned bytes today
-  (decision 10). Hugging Face answers with a 302 to `us.aws.cdn.hf.co`, which `allowDownloadUrl`
-  (`src/main/speech/download.ts:188`) already allows (`*.hf.co`). Its `x-linked-size` and
-  `x-linked-etag` headers equal the pins. A release with `READER_MIRROR` still `null` fails
-  `verify-dist` (§16.2).
+  (decision 10). `READER_MIRROR: { repo: string; commit: string } | null` is the owner's
+  `qbexel/flown-text-reader` at `3dd2ed9af34bc2679f41252ad22cbe59d0be4cea`, each file at its path in the table
+  above (`https://huggingface.co/qbexel/flown-text-reader/resolve/<commit>/<file>`); every one of them,
+  downloaded there on 3 December 2026, matched its size and SHA-256. Hugging Face answers a model file
+  with a 302 to a host under `hf.co` that it chooses and changes (`us.aws.cdn.hf.co` for both sources on
+  3 December 2026; the mirror's files first answered from `cdn-lfs-us-1.hf.co`), which `allowDownloadUrl`
+  (`src/main/speech/download.ts:188`) already allows (`*.hf.co`), and an `inference.yml` with a 307 to a
+  path on `huggingface.co` itself. Both sources' `x-linked-size`
+  headers equal the pins, and so do their model files' `x-linked-etag` headers. A release with
+  `READER_MIRROR` `null` fails `verify-dist` (§16.2).
 - **Download** (`src/main/privacy/readerModels.ts`, P2): one file after another through
   `downloadPinned` (`download.ts:247`), which resumes a `.part` with Range after checking its prefix
   hash, checks every redirect hop, and checks size and SHA-256 at the end. Files go to
@@ -4466,7 +4471,7 @@ progress shows Find's phase lines.
 | 7 | An older Flown shows covered text. | Legacy shapes written by every writer (§4.6); the residual risks listed in §4.6 (the fades, the lens's mosaic, raw Home thumbnails and filmstrip, the recordings timeline, first letters kept, unaligned captions, AI requests, removable private bleeps). |
 | 8 | The raw recordings leave through the timeline. | Refused in the renderer and in main, which reads `project.json` itself after the dialog's `flush` (§9 row 10). |
 | 9 | The models are swapped or damaged. | Size and SHA-256 in main, and again in the helper on the same buffer it parses (§10.2); downloads checked hop by hop. |
-| 10 | The mirror does not exist at release. | `READER_MIRROR` null fails `verify-dist` for a release build (§16.2); the upstream files serve the pinned bytes meanwhile for development. |
+| 10 | The mirror does not exist at release. | It exists: the owner made `qbexel/flown-text-reader` on 3 December 2026, and `READER_MIRROR` pins its commit (§5.12). A release build with `READER_MIRROR` null would fail `verify-dist` (§16.2); the upstream files serve the pinned bytes as the second source. |
 | 11 | Find takes too long or slows the editor. | Budgets of §5.11 from measured parts; at most three busy threads at below-normal priority; fixed plan buckets built once; two estimates; *Stop* keeps what was found. |
 | 12 | Memory on 8 GB laptops. | Helper ≤ 600 MB at 1080p and 4K, measured per plan (§5.11); tiles; at most 3 reads in flight. |
 | 13 | Windows OCR is offered before it is measured. | Built behind `WINDOWS_READER_ALLOWED = false`, with no UI (§5.13); R10 on the reference PC decides. |
@@ -4762,9 +4767,10 @@ export function setPrivateNames(names: unknown): void
   again. Home's summaries are compared without the two fields this wave adds to them
   (`thumbCovers` and `thumbCrop`); the test checks each of them on its own.
 - **The reader's pins.** `readerCatalog.ts` holds the five files of §5.12 (27,608,757 bytes),
-  `READER_MIRROR` stays null and `WINDOWS_READER_ALLOWED` false. The scores were measured again on
-  both sets and equal §5.6 (`scripts/privacy/results/contracts-rescore.txt`). `make-eval-set.mjs`
-  takes `--seed` and `--scale`; without them it writes the committed frames byte for byte.
+  `READER_MIRROR` stays null (until the owner's mirror, §5.12) and `WINDOWS_READER_ALLOWED` false. The
+  scores were measured again on both sets and equal §5.6 (`scripts/privacy/results/contracts-rescore.txt`).
+  `make-eval-set.mjs` takes `--seed` and `--scale`; without them it writes the committed frames byte for
+  byte.
 - **Question 13 (a)** is built: `ProjectSummary.thumbCrop`, and Home draws a thumbnail through the
   crop with the covers' boxes. Questions 17 and 18 are built as (b): no English message changes,
   and a crop or a muted part alone hides nothing (`CROP_HIDES = false`).
@@ -4843,7 +4849,7 @@ line only).
 | `scripts/verify-dist.mjs` | §4d: the helper's imports, budget and no `readImage` string; for a release build (`FLOWN_RELEASE=1`), `READER_MIRROR` must not be null |
 | `scripts/notices.mjs` | `CRATES` gains `native/ocr/Cargo.toml`; `RUST_TITLE` names `ssw-ocr.exe`; `resources/notices/41-paddleocr-models.txt` (Apache-2.0 text, NOTICE, "downloaded when you ask for it") |
 | `build/installer.nsh` | the WER value in `customInstall` under HKLM or HKCU by install mode, and a new `customUnInstall` removing it from the same place (§10.5) |
-| `src/shared/privacy/readerCatalog.ts` (written by the contracts in full; P2 reads it) | `interface ReaderFile { file: string; bytes: number; sha256: string; repo: string; commit: string }`; `const READER_FILES: readonly ReaderFile[]`; `const READER_BYTES = 27608757`; `const READER_ID = 'pp-ocrv6-tiny+small-careful-long'`; `const READER_MIRROR: { repo: string; commit: string } \| null = null`; `const WINDOWS_READER_ALLOWED = false`; `function readerUrls(f: ReaderFile, mirror?: { repo: string; commit: string } \| null): string[]` |
+| `src/shared/privacy/readerCatalog.ts` (written by the contracts in full; P2 reads it) | `interface ReaderFile { file: string; bytes: number; sha256: string; repo: string; commit: string }`; `const READER_FILES: readonly ReaderFile[]`; `const READER_BYTES = 27608757`; `const READER_ID = 'pp-ocrv6-tiny+small-careful-long'`; `const READER_MIRROR: { repo: string; commit: string } \| null` (null in the contracts; the owner's mirror since, §5.12); `const WINDOWS_READER_ALLOWED = false`; `function readerUrls(f: ReaderFile, mirror?: { repo: string; commit: string } \| null): string[]` |
 | `src/main/privacy/readerModels.ts` (new) | `function readerDir(): string`; `function readerState(): ReaderState`; `function downloadReader(onState: (s: ReaderState) => void, signal: AbortSignal, deps?: DownloadDeps): Promise<ReaderState>`; `function removeReader(): Promise<ReaderState>`; `function checkReader(): Promise<ModelPin[] \| null>` (sizes and hashes; null and `damaged` on a mismatch); `function recordDecodeSpeed(msPerFrame1080: number): void`; `function decodeSpeed(): number \| null` |
 | `src/main/privacy/readerHelper.ts` (new) | `function helperPath(): string \| null`; `interface FollowSession { readonly id: number; track(track: number, t: number, parts: readonly Box[]): Promise<void>; match(t: number, tracks: readonly { track: number; parts: readonly number[]; candidates: readonly Candidate[] }[]): Promise<TrackMatch[]>; close(): Promise<void> }`; `class OcrHelper { static start(deps?: HelperDeps): Promise<OcrHelper>; open(pins: ModelPin[], ffmpeg: string, reader?: 'paddle' \| 'windows'): Promise<void>; look(req: Omit<Extract<HelperCommand, { op: 'look' }>, 'op' \| 'id'>, onFrames: (f: LookFrame[]) => void, signal: AbortSignal): Promise<void>; read(req: Omit<Extract<HelperCommand, { op: 'read' }>, 'op' \| 'id'>, signal: AbortSignal): Promise<{ id: number; result: ReadResult }>; careful(readId: number, lines: readonly number[]): Promise<ReadVariant[][]>; release(readId: number): void; followOpen(req: Omit<Extract<HelperCommand, { op: 'followOpen' }>, 'op' \| 'id'>, signal: AbortSignal): Promise<FollowSession>; cancel(id: number): void; pause(): void; resume(): void; stop(): Promise<void>; kill(): void; readonly exited: Promise<number \| null>; readonly refusedLines: number }` (20 s silence kills it; at most 3 reads unreleased; never logs stderr or a line) |
 | `src/main/privacy/helperUse.ts` (new) | What the helper's users share, in one place with no Electron (readerHelper re-exports it; the scan, findIpc and the rules' worker take it from here): `type HelperFailure`; `class HelperError extends Error { readonly kind: HelperFailure }`; `function findFailureOf(err: unknown): FindFailure`; `function failureKind(err: unknown): string` (a failure's kind for a log line: the helper's error kind or the error's name, never its message); `function pauseWhileRecording(helper: { pause(): void; resume(): void }, recording: () => boolean, onWaiting: (waiting: boolean) => void, everyMs?: number): () => void` (checked at once, then every 2 s; the scan passes the helper it has now, which a restart replaces); `function carefulLines(result: Pick<ReadResult, 'lines'>, hits: readonly Hit[]): number[]`; `function withCareful(result, lines, careful)` |
@@ -4953,10 +4959,11 @@ tree and the baseline re-recorded in a commit naming this feature (§12.2); then
 --check` and `verify-dist`. If the owner answered question 17 (a), the three messages change in a
 commit of their own before the baseline is re-recorded.
 
-**For a person, before release**: the Hugging Face mirror (`READER_MIRROR`); the Windows-only checks
-(R8 and R10, Windows OCR, speed and memory at 1080p, 4K and 7680×2160 on the reference PC, the WER
-value and the run-time flags, the 30 real recordings with their units distribution, pop-up false
-hits); the native Bangla review (§12.4); the other account's optional `private.json` (§18).
+**For a person, before release**: the Windows-only checks (R8 and R10, Windows OCR, speed and memory
+at 1080p, 4K and 7680×2160 on the reference PC, the WER value and the run-time flags, the 30 real
+recordings with their units distribution, pop-up false hits); the native Bangla review (§12.4); the
+other account's optional `private.json` (§18). The Hugging Face mirror (`READER_MIRROR`) was on this
+list until the owner made it on 3 December 2026 (§5.12).
 
 ---
 
@@ -5246,8 +5253,8 @@ number of this list exists exactly once.
 
 **P2 · The reader**
 
-76. `readerUrls` puts the mirror first when set and the upstream at its pinned commit after it; with
-    `READER_MIRROR` null only the upstream.
+76. `readerUrls` puts the mirror first (`READER_MIRROR`, `qbexel/flown-text-reader` at its pinned
+    commit) and the upstream at its pinned commit after it; with no mirror only the upstream.
 77. `downloadReader` against a local fake Hugging Face: a 302 to `*.hf.co` is followed and one to another
     host refused; a `.part` resumes with Range after its prefix hash; a size or SHA-256 mismatch deletes
     the file and fails; one download at a time; *Cancel* keeps the `.part`.
@@ -5266,8 +5273,8 @@ number of this list exists exactly once.
 86. `ocrHelperProblems`: a fixture importing `wer.dll` fails the allow-list and one importing the
     WinRT three passes; the budget is measured at brotli 11; `speechResources` carries `ssw-ocr.exe`;
     a build without it says so.
-87. `verify-dist` §4d: a release build with `READER_MIRROR` null fails; a binary containing `readImage`
-    fails; `OCR_IMPORTS` is checked.
+87. `verify-dist` §4d: a release build with `READER_MIRROR` null fails and the catalogue's own mirror
+    passes; a binary containing `readImage` fails; `OCR_IMPORTS` is checked.
 88. Notices: `CRATES` holds `native/ocr/Cargo.toml`, `RUST_TITLE` names `ssw-ocr.exe`,
     `41-paddleocr-models.txt` exists, and `npm run notices -- --check` is up to date.
 89. `installer.nsh`: `customInstall` writes the WER value under HKLM for an install for all users and
@@ -5899,4 +5906,4 @@ interface PrivateCapture {
 | Character list counts written wrongly (6,908 and 18,712) | 6,904 and 18,708, read from the pinned `inference.yml` files (§0 decision 1) |
 | `aiTextFor` masked only private forms | still so, on purpose: ordinary bleeps would change old projects' requests (§7.6) |
 | R8 and R10 not run (Windows only) | still for the reference PC; R10 now also scores the Windows reader built behind its flag (§5.13) |
-| Still for a person | the mirror, the Windows-only checks, the native Bangla review and the other account's `private.json` (§16.6) |
+| Still for a person | the Windows-only checks, the native Bangla review and the other account's `private.json` (§16.6); the mirror is made (§5.12) |

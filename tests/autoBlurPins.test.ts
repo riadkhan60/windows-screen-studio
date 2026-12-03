@@ -45,11 +45,15 @@ describe('the reader pins', () => {
       expect(f.repo.startsWith('PaddlePaddle/PP-OCRv6_')).toBe(true)
     }
     expect(READER_ID).toBe('pp-ocrv6-tiny+small-careful-long')
-    expect(READER_MIRROR).toBeNull()
+    expect(READER_MIRROR).toEqual({ repo: 'qbexel/flown-text-reader', commit: '3dd2ed9af34bc2679f41252ad22cbe59d0be4cea' })
     expect(WINDOWS_READER_ALLOWED).toBe(false)
-    // Upstream at the pinned commit only while the mirror does not exist; the mirror first once it does.
+    // Qbexel's mirror first, its files under the upstream repositories' names; the upstream at its pinned commit after it, and alone without a mirror.
     const det = READER_FILES[0]
-    expect(readerUrls(det)).toEqual(['https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx/resolve/2ba1506c0380b8f0b03dd142459aac66d4421f6c/inference.onnx'])
+    expect(readerUrls(det)).toEqual([
+      'https://huggingface.co/qbexel/flown-text-reader/resolve/3dd2ed9af34bc2679f41252ad22cbe59d0be4cea/PP-OCRv6_tiny_det_onnx/inference.onnx',
+      'https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx/resolve/2ba1506c0380b8f0b03dd142459aac66d4421f6c/inference.onnx'
+    ])
+    expect(readerUrls(det, null)).toEqual(['https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx/resolve/2ba1506c0380b8f0b03dd142459aac66d4421f6c/inference.onnx'])
     expect(readerUrls(det, { repo: 'Qbexel/flown-reader', commit: 'c'.repeat(40) })).toEqual([
       `https://huggingface.co/Qbexel/flown-reader/resolve/${'c'.repeat(40)}/PP-OCRv6_tiny_det_onnx/inference.onnx`,
       'https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx/resolve/2ba1506c0380b8f0b03dd142459aac66d4421f6c/inference.onnx'
