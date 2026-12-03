@@ -867,6 +867,268 @@ no notice on recordings without toasts; the probe has 336 cases and b979e0d leav
 that notice. 9881889 says the fourth round's assertion passed under the regression check's mutant, where it
 failed 3 of 136 cases. §6.13 has the right figures (1684e29, 0e6be87).
 
+### The corpora at the head against every earlier version
+
+On 3 December each corpus was run on the head and on every earlier version of its rule, each version in a
+throwaway worktree at its commit, on the same cases. The head's results equal the fifth round's merge case by
+case (none of 12,110 stack cases or 9,206 speech vectors differs), and those of 1907446 and b979e0d equal their
+stored runs.
+
+The stack corpus now holds 12,110 cases written and 10,102 distinct, with 11,086,549 toast frames, in 28
+families: the 23 above, `new-after-stack` (the builder's 144), `check-r1` (623 written, 473 distinct),
+`check-r2` (502, 462), `check-r3` (608, 602 beside the rest) and `final` (3,720 written, 2,464 distinct: the
+final check's 1,968 and the regression check's 496). Since the fifth round, cases whose look data differ only
+in their moves count apart, as a move now counts against a notice, so `a16-real` holds 5 distinct cases and
+`no-toast-real` 51. The tables count distinct cases. The speech corpus holds 9,206 vectors in 23 families: the 18
+above, `judge` (11), `check-r1` (525), `check-r2` (71), `check-r3` (84) and `final` (191: the final check's 55
+and the regression check's 136).
+
+**The stack**, oldest version first. "Stacks over 30 s" are stacks covered more than 30 s past their last
+toast; "notices over no toast" are notices that overlap no toast in any frame, on recordings with toasts too;
+the expectations are what the round that wrote a case asserted.
+
+| Version | Frames uncovered | Cases leaking | Cover past the toasts | Stacks over 30 s | Notices over no toast | Expectations failed |
+|---|---|---|---|---|---|---|
+| 427b1d4, the first notice rule (part P4's merge, 23 November) | 8,243,449 | 9,298 | 61,151 s | 1 | 5,002 (15,399 s) | 2,893 |
+| 0fb0616, the tree the review read | 7,376,799 | 9,102 | 48,742 s | 0 | 1,655 (10,348 s) | 2,818 |
+| f50145f, the review's fixes | 1,705,724 | 4,141 | 304,483 s | 2,875 | 729 (17,069 s) | 1,304 |
+| 8473d3a, the first check's fixes | 1,805,821 | 4,487 | 130,207 s | 206 | 1,017 (20,136 s) | 1,197 |
+| 63ed6a9, the second check's | 2,334,133 | 5,151 | 49,140 s | 21 | 1,600 (33,737 s) | 1,517 |
+| 1907446, the third check's: the counting rule, the lead before the rebuild | 1,900,446 | 4,528 | 59,189 s | 87 | 1,278 (29,233 s) | 1,247 |
+| `1907446+fxF-partial-11`, the fourth check's patch, never committed | 1,815,589 | 4,382 | 52,863 s | 84 | 1,244 (29,462 s) | 1,125 |
+| 36bb007, the rebuilt rule merged | 1,651,917 | 3,626 | 51,127 s | 66 | 6,026 (44,195 s) | 1,163 |
+| 5593433, round 1 | 1,328,475 | 3,457 | 62,276 s | 102 | 1,764 (22,559 s) | 1,051 |
+| d14590e, round 2 | 1,310,600 | 3,334 | 62,849 s | 109 | 2,768 (25,974 s) | 1,002 |
+| b979e0d, round 3, the final check's tree | 1,059,273 | 2,948 | 59,942 s | 108 | 2,774 (26,004 s) | 724 |
+| c3a7f43, the fourth fix round | 931,237 | 2,772 | 91,508 s | 301 | 2,755 (30,059 s) | 608 |
+| ee5daa4, the fifth, the head | 857,171 | 2,681 | 93,299 s | 317 | 2,772 (29,938 s) | 607 |
+
+- The head leaks the fewest frames and cases of any version. Case by case, no case leaks more at the head than
+  at 0fb0616, 63ed6a9, 1907446 or any later version. It leaks more than 427b1d4 in 332 cases written (277
+  distinct, 92,523 frames), than f50145f in 17 (4,680 frames), than 8473d3a in 14 (3,511) and than the fourth
+  check's patch in 12 (2,799). These are older trades: in every one of them 0fb0616, 63ed6a9, 1907446 and
+  every later version leak at least as much as the head. Against 427b1d4 they are 96 toasts clicked open as
+  they come, 84 of the final check's cases, 59 random sessions, 39 toasts a scroll hides, 34 opaque copies of
+  such cases and 20 others; against the other three, the same 12 stacks over a list highlighting under the
+  pointer (half of `check-r2`'s 24 such cases), with 5 random sessions more against f50145f and 2 against
+  8473d3a.
+- Of the head's uncovered frames, 572,772 are in stacks no notice ever held, 119,656 come before the first
+  notice holding their stack starts, and 164,743 after its cover ended.
+- The price is cover: 93,299 s past the stacks' toasts, against 59,942 s at b979e0d and 59,189 s by the
+  counting rule, and 317 stacks covered more than 30 s past their last toast, against 108 and 87. Of the 317,
+  209 run at most 30.05 s past it (a toast in doubt, one read vanishing in doubt both ways, or a going's second
+  reading, covered 30 s from a change seen at the first analysed frame after the last toast: the owner's first
+  decision and the goings read both ways). Another 68 run at most 52 s: in 62 a change after the last toast
+  could have brought another, and in 6 a picture-in-picture video opening at once with animations off is read
+  as a toast appearing. The last 40 are on the 48 busy pages whose corner content recurs, followed to the end
+  of the recording (at most 582 s).
+- The head fails 607 expectations: none that b979e0d, c3a7f43 or d14590e passes, and 6 that 1907446 passes
+  (the busy-chain cases' `endWithin 60`, as at the fifth round's merge). They are cases of the limits below:
+  tall toasts 268, the picture-in-picture videos 91 (notices over no toast, or covers past 30 s), toasts shown
+  or in doubt past 30 s 76, check 2's pushes behind a page changing every 10 s 35, toasts showing when the
+  recording starts 32, the still bursts 18, toasts in the recording's last 2 s 16, and 71 in ten smaller
+  groups.
+- Decision 8 (at most one false notice per 10 minutes) on the recordings without a toast: none on the real
+  recordings (51 distinct look data) or on the 240 minutes of pages without a pop-up, with their scrolls'
+  moves in the look data or not; 45 (672 s) on the 240 minutes of pages with corner pop-ups the user opens,
+  about 1.9 every 10 minutes, in each of the three readings of their moves; 606 (3,815 s) on the 24
+  four-minute recordings of a picture-in-picture video whose motion reaches its window's right edge, about 63
+  every 10 minutes (K12, accepted by the owner); 14 (262 s) on 18 recordings of a picture-in-picture video in
+  the corner, each the window closing within 30 s of the recording's end; and long after a stack, on 1,440
+  minutes of busy pages, 6 more than without it (325 s).
+
+**The speech rule**, oldest version first, on the 9,206 vectors. "Neighbours bleeped" are words the words
+cannot tell from the secret's (a number word a digit may be, an address's "at" and site); "past the item" are
+words that must not be bleeped, bleeped; "safe texts" are texts whose numbers no secret says alone.
+
+| Version | Vectors leaking | Words heard | Typed copies readable | Hard / soft false hits | Neighbours bleeped | Past the item | Safe texts masked |
+|---|---|---|---|---|---|---|---|
+| 0fb0616, the tree the review read | 5,723 | 8,177 | 14,706 | 21 / 10 | 4,175 | 48 | 0 |
+| f50145f, the review's fixes | 5,441 | 12,695 | 14,494 | 84 / 19 | 1,343 | 489 | 0 |
+| 8473d3a, the first check's fixes | 5,084 | 6,435 | 13,318 | 72 / 17 | 2,467 | 758 | 0 |
+| 63ed6a9, the second check's | 4,984 | 4,872 | 13,168 | 72 / 23 | 3,383 | 758 | 0 |
+| 8afdc25, the third check's | 4,611 | 4,812 | 12,171 | 72 / 23 | 3,406 | 758 | 0 |
+| 1907446, the fourth check's, the lead before the rebuild | 3,664 | 4,706 | 9,849 | 72 / 23 | 3,523 | 758 | 2 |
+| 7fc55f1, design A | 1,297 | 2,775 | 1,916 | 70 / 19 | 4,520 | 825 | 5 |
+| a66be66, design B | 1,088 | 2,116 | 1,735 | 75 / 19 | 3,987 | 836 | 3 |
+| 33ee896 and 69583c4, the build and its merge | 1,378 | 2,043 | 3,278 | 70 / 19 | 4,538 | 801 | 4 |
+| e1abce4 and ddd786c, round 1 | 913 | 1,907 | 1,300 | 16 / 19 | 4,542 | 57 | 4 |
+| ff52b6e and d14590e, round 2 | 861 | 1,739 | 1,108 | 17 / 19 | 4,543 | 58 | 4 |
+| a034c0d, 641cc74 and b979e0d, round 3 and the final check's tree | 814 | 1,676 | 975 | 17 / 19 | 4,543 | 58 | 10 |
+| 261b349 and 7dacfe1, the fourth fix round | 928 | 1,650 | 1,519 | 17 / 19 | 4,812 | 58 | 10 |
+| eb5e3d3 and ee5daa4, the fifth, the head | 792 | 1,650 | 951 | 17 / 19 | 4,812 | 58 | 10 |
+
+- Each version is measured on families written after it too. The build leaks more here than design A: the
+  first check after the rebuild wrote 525 vectors, 444 of them the build's leaks (hesitations inside a pair,
+  mostly), which the first round fixed. The fourth round's row leaks more than b979e0d's (928 vectors and 1,519
+  typed copies against 814 and 975): the regression the regression check found, whose 136 vectors the corpus
+  now holds, and which the fifth round fixed.
+- Case by case, no vector leaks more at the head than at 8473d3a or any later version. It leaks more than
+  0fb0616 in 1 vector (check 4's "Now enter the code. Step two. 60. 98, 10 and then press enter", which 0fb0616
+  took whole with "two") and more than f50145f in 73: 24 under the 2.0 s pause cap, 36 codes said in pairs
+  with a comma, semicolon or colon after the first pair, 11 of check 4's sentences and 2 of check 2's.
+  f50145f's pairs rule took any pairs after a code word for a code, which the first check found taking times,
+  prices and ratios for codes too ([16]).
+- 239 of the head's 792 leaking vectors sit under a limit §7.2 or §7.3 states; the other 553 are listed under
+  *Known leaks* below.
+- Text read as speech: test 133 (Flown's docs) gives 9 hits at the head, its limit 10 (10 at every version
+  before the first round after the rebuild); the README and changelog files of the installed packages give 107
+  (96 before the third round's fixes and 97 at 1907446; the third round's 11 more are the value of `password:`
+  in code samples), and read one file a recording 162 (176 at 1907446). Test 134 gives 0 hits on the English
+  UI and 5 on the docs (35,941 lines, 1.4 per 10,000 lines, its limit 2) at every version.
+
+### Stated caps
+
+The stack (§6.13):
+
+- A notice is a box 12-35% of the frame's width or 352-840 px wide, 5-35% of its height, its right edge within
+  3% of the frame's and its top or bottom within 15% of the frame's, living 2-30 s.
+- A row held or in doubt is covered until it is emptied, and at most 30 s from the last frame of the change
+  that brought its toast.
+- A stack's cover ends at most 30 s after the last change in its column that could have brought a toast, and a
+  toast that came unseen is covered from at most 30 s before the change that shows it. That bounds no stack's
+  length: corner content that recurs within 30 s (a chat widget's list redrawn with each message, a flyout
+  sliding up) keeps a stack followed while it recurs, on the corpus' busy pages to the end of the recording.
+- A push's start is looked for 0.5 s before its move shows; a cover is at most two tiles wider on each side
+  than its toast.
+- A going read both ways, and a toast appearing at once as a notice goes, are readings in doubt, covered at
+  most 30 s when pushed; a lone notice's going in one frame keeps the emptied corner covered until a change
+  there, at most 30 s.
+
+The speech rule (§7.2-7.3):
+
+- A run ends at a pause over 2.0 s or at a word that says no digit and is no filler.
+- A tens number and a ones word are read both ways where a mark, a new caption, a filler or a pause over 0.5 s
+  comes between them: every combination of up to three such pairs, and with more, all one way and all the
+  other.
+- A reading is at most 20 digits: a code 4-8, a card 13-19, a phone 7-15, an ID 6-20. A label counts within
+  the 12 words or 10 s before a run.
+- A hit covers only the number words and fillers of one run that a reading holds; a number's typed forms are
+  the run's digits or stretches of 4 to 20 of them.
+- A password is up to 6 words after its word, ending at a pause over 1.0 s or the sentence's end.
+- An email's name is the word before "at" and up to 3 more name words said with no pause over 1.0 s, separator
+  words not counted; an address gives at most 8 forms; a domain written as one word counts only after a stop
+  word.
+
+### Known limits
+
+Every problem the final check left open, with its numbers at the head where the corpus measures it, and what
+the last two rounds added.
+
+The stack:
+
+- **Tall toasts** (the final check's P1). A toast taller than 35% of the frame's height (one with a picture, a
+  reminder with its buttons: about 240-340 px at 100%, so from 240 px at 1080p and 150%) is never a notice, and
+  a toast pushing it is covered only from its own arrival. Of the final check's 384 cases of toasts 200-340 px
+  tall, 182 leave 46,158 of 111,744 toast frames uncovered (48,258 at the final check); the third check's
+  tall-first cases leave 60,114 in 86 more. No rule was found: 45% for a box that slid in from the frame's edge
+  loses toasts in five random sessions.
+- **A push the page partly hides** (P2) is covered only from 0.5 s before its move shows: 4,770 frames in 76
+  cases at the final check. A 1.5 s look-back covers them, worse in no case, but was not applied: by the
+  owner's third decision the rarer leftovers are known limits.
+- **Conditions no test holds** (P3). Four change the corpus' covers when moved: the taller toast's push seen
+  still for two analysed frames, the stack's direction read from the push alone, the next toast's slide-in
+  strip from more than two tiles in, and (since the fifth round) a going read both ways after a change across
+  80% of its box's tiles. §6.13 gives what moving each costs, with the bounds no case tells apart.
+- **A toast in the recording's last 2 s** (P5) is never covered, as it lives less than a notice's shortest
+  life: 592 frames in 16 cases.
+- **A tall toast pushed about a third of a second after it came** (P6): both toasts go uncovered and their
+  slide-outs become covers over the emptied corner: 11,896 of 12,321 frames in 18 cases, and 211 s of cover.
+- **A taskbar clock or badge** changing under a lone toast as it goes, at 4K and 1440p at 150% (P7), reads as
+  a taller toast's push: 30 s over the emptied corner in each of 3 cases.
+- **Right-to-left Windows** (not verified): if Windows with an Arabic or Hebrew display language shows its
+  toasts at the bottom left, none is found there.
+- **K12, accepted by the owner on 2 December**: a picture-in-picture video whose motion reaches its window's
+  right edge is taken for toasts sliding in: 606 notices over no toast (3,815 s) on the 24 four-minute
+  recordings of such video, about 63 every 10 minutes, against decision 8's one. The user deletes them in
+  Review. The stricter rule (t-f4a) leaves 112 (2,584 s) but loses 646 frames in 2 cases.
+- **A pop-up kept open in the corner while the page scrolls** (stated after the regression check) is a notice
+  over no toast: 45 (672 s) on the 240 minutes of pages with such pop-ups, about 1.9 every 10 minutes against
+  decision 8's one. Counting every overlapping move against a notice, as before the fourth round, leaves 14-34
+  of them but leaves the toasts on screen while the page scrolls uncovered.
+- **The emptied corner after a toast vanishing at once** (the fifth round's price): covered until a change
+  there, at most 30 s; on 100 probes of a toast vanishing at once and another appearing in its slot later,
+  641 s of cover over no toast in 40, at most 51.2 s in one (57 s in 4 before the round).
+- **Toasts shown past 30 s**: alone, no notice at all (44,496 frames in 24 cases); held or in doubt in a stack,
+  covered 30 s from their coming and not after (26,904 and 34,188 frames in 24 cases each, every one past 30
+  s); with animations off, a toast appearing in the slot of a replaced toast and shown past 30 s, 898 frames
+  in 4 cases, each past 30 s.
+- **What still surroundings miss**: a notice appears only from still surroundings, so a first toast or a push
+  the page hides, a lone toast clicked open as it comes, a toast the pointer crosses from before the push and
+  a toast a busy widget behind it keeps changing are not found, and toasts already showing when the recording
+  starts are not found either (their numbers are under *Known leaks*).
+
+The speech rule:
+
+- **"One-time password" with pairs after it and no "is"** (the final check's P2): no code's value. 3 vectors,
+  12 words heard, 9 typed copies readable.
+- **Conditions no test holds** (P3): five mutations pass every test: the password run lookup's
+  `r.first <= k`, the 4-digit floor of a password's digit forms either way, a colon before closing quotes or
+  brackets read as "is", and repeated signs ("==").
+- **Phone words outside the table** (P4): a number given with "reach me at", "text me at", "ring me on" or
+  "ping me at", or a US social security number as "my social", gives no hit: 6 vectors, 38 words, 25 typed
+  copies.
+- **A password typed otherwise than it was said** (P5): a filler after "is", a number in words, words typed
+  joined keep the typed copy readable: 5 vectors, 9 typed copies.
+- **A word of punctuation only inside a number** (P6), as an edited or imported caption may have it ("my PIN is
+  48 — 29"), ends the run: 5 vectors, 17 words, 15 typed copies.
+- **A password's four digits or more mask that number in every text of the video** (P7, a cost): "Released in
+  2024" masked where a password said 2024: 6 safe texts on 2 vectors.
+- **"The CVV code is one two three"** (P8) is no CVV's value: 2 vectors, 6 words, 6 typed copies.
+- **Top-level domains outside the table** (P9): .de and .ca give no hit, and .com.au leaves "dot au" heard: 3
+  vectors, 12 words, 3 typed copies.
+- **The one-word domain's stop word** (the fourth round's price): "Contact jsmith at gmail.com" at a sentence's
+  start gives no hit, and "The source code is available at github.com" is a false hit. Open since the
+  regression check: such an address as the transcript's first words ("jsmith at gmail.com is my email" opening
+  a recording) gives no hit; no test holds this and §7.2 does not say so.
+- **Two Review items over the same words** (the fifth round's price): a number, listed name or password said as
+  an address's name keeps its own hit beside the email's, so deleting the email keeps the other; the address
+  reading also bleeps "at", the site and up to 3 words the name takes before the number (273 words over the
+  corpus, at most 5 in a vector).
+- **The run's own caps**: a number paused over 2.0 s is two runs (210 vectors, 527 words heard, 666 typed
+  copies); a card said in single digits with no mark between them and more digits after it has no reading (4
+  vectors, 64 words, 16 typed copies); a label said after its number ("Step two: 482913 is the code.") is no
+  label (1 vector).
+
+### Known leaks
+
+**The stack** at the head leaves 857,171 of 11,086,549 toast frames uncovered in 2,681 cases, by family:
+
+| Family | Frames uncovered | Cases | What leaks |
+|---|---|---|---|
+| random sessions (`random-fxE`, its scaled copies, `random2`: 4,136 cases) | 404,729 | 1,237 | 214,063 in stacks no notice held (a first toast or push a changing page hides), 104,821 before the first notice, 85,845 after the cover ended |
+| `check-r3` | 176,370 | 206 | tall toasts pushed 60,114 (86 cases); a lone toast shown 25-90 s 44,496 (24); toasts in doubt past 30 s 34,188 (24) and held past it with a scroll across them 26,904 (24), every frame past the cap; toasts showing when the recording starts 6,064 (32); a busy widget behind the slot from before the first toast 3,706 (12); K10's phantoms shown past 30 s 898 (4) |
+| `final` | 143,217 | 923 | toasts laid over the real recordings' look data 71,631 (633 of 980 cases; 120,699 at b979e0d) and with their moves 5,589 (45); tall toasts 46,158 (182); the still bursts 11,896 (18); toasts over a pop-up open in the corner 7,292 (28 of 348); toasts in the last 2 s 592 (16); a 5120 px stack with animations off 59 (1) |
+| `new-click` | 54,624 | 96 | toasts clicked open as they come |
+| `new-scroll` | 23,113 | 90 | toasts whose arrival, going or push a scroll hides |
+| `new-distractors` | 16,145 | 17 | toasts beside a back-to-top button, a chat bubble's badge, the pointer or a video in or beside the column, changing as they come and go |
+| `check2` | 14,014 | 41 | pushes behind a page changing for 0.2 s every 10 s (40 cases), and a single toast clicked open (1) |
+| `opaque` | 9,105 | 17 | opaque copies of toasts clicked open, hidden by a scroll or beside a changing distractor |
+| `check3` | 7,559 | 16 | toasts living 60 s (2 cases, 5,229 frames), and stacks on a chat page changing for 0.6 s every 7 s (14) |
+| `check-r2` | 7,103 | 29 | a list highlighting under the pointer behind the stack 2,799 (12); three toasts stacked past 60% of the frame's height 2,376 (9); the pointer or a widget changing the slot from before the push 1,688 (6); opaque 240 (2) |
+| `check-r1` | 898 | 4 | a lone toast replaced at once in its slot by a newer one, uncovered until it slides out 5 s later |
+| `a16-real` | 276 | 2 | A16's toasts in their 2 s render: two toasts seen about 1.1 s each, less than a notice's shortest life; the same at every version from f50145f on (860 frames at 0fb0616) |
+| `check4` | 18 | 3 | a toast coming 0.3 s after another (6 frames each) |
+
+**The speech rule** at the head leaks in 792 of 9,206 vectors (1,650 secret words heard, 951 typed copies
+readable). 239 sit under a stated limit: 210 under the 2.0 s pause cap (527 words, 666 typed copies) and 29
+under the limits above. The other 553 sit under none:
+
+- 412 (674 words heard, no typed copy readable): a code split by a break next to a number written in digits
+  of four digits, as "my PIN is 4829. one three" or "my PIN is 48. 2913", where the code is 482913. The four
+  digits are bleeped as a code, and the one or two numbers across the break are heard. 282 are in English,
+  every break but the 2.0 s pause; 130 are in Bangla, Hindi and Spanish.
+- 72 (180 words, 108 typed copies): a code said in pairs with a comma, semicolon or colon between them. "my PIN
+  is forty eight twenty nine, thirteen" leaves "thirteen" heard, and "my PIN is forty eight, twenty nine
+  thirteen" gives no hit.
+- 45 of check 4's 3,998 generated sentences (89 words, 88 typed copies): 40 are a code written as two pairs of
+  digits right after a label ending in a number word ("Here is the code for step two... 21. 74", "use backup
+  code number two 97 41"), with no hit.
+- 22 of the generated fillers (22 words): a filler between a number written in digits and the rest of the
+  code ("the code is 4829 um 13").
+- 2 of check 2's (8 words, 4 typed copies): pairs said as a sentence of their own after the code word's
+  ("Enter the code. Forty eight twenty nine."), with no hit at any version since the rebuild.
+
 
 ## Sizes
 
