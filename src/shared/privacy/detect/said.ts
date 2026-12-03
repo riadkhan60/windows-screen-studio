@@ -32,7 +32,7 @@ export interface SaidHit {
   end: number
   /** One of the own words has guessed times. */
   estimated: boolean
-  /** The said text's group key (its digit string, or its words folded): hits of the same said text share a group. Kept in the renderer's memory only. */
+  /** The said text's group key (its digit string, or its words folded; an email said aloud's apart): hits of the same said text share a group. Kept in the renderer's memory only. */
   group: string
   /** The own word span: the first and last word, indices into the caption words in time order. */
   words: [number, number]
@@ -321,7 +321,9 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     // A domain written as one word is how a site is named too ("The notice today points only at ffmpeg.org"): with one,
     // the name follows a word that says an address comes ("my email is", "write to", "it's": a stop word).
     if (oneWord && !SAID_ADDRESS_STOP.test(bare[first - 1] ?? '')) continue
-    found.push(hitOf(words, 'email', 0.9, first, j - 1, wordsKey(words, first, j - 1)))
+    // Its group is its own ('e', then its words): a password said in the same words keeps its own private bleep, and so
+    // its own forms, as one bleep gives the forms of one kind.
+    found.push(hitOf(words, 'email', 0.9, first, j - 1, 'e' + wordsKey(words, first, j - 1)))
   }
   // An address, key or token written as one word (Whisper writes `jsmith@gmail.com` as one token): the screen's rules, on
   // the word itself (punctuation off its ends), at the Auto tier only: a role or reserved address is a box on screen, but
@@ -358,10 +360,13 @@ export function detectSaid(transcript: Pick<Transcript, 'segments'> | null | und
     found.push(hitOf(words, 'password', 0.9, j, k, wordsKey(words, j, k)))
   }
   if (kinds.has('name')) for (const h of saidNames(words, options.names)) found.push({ ...h, group: wordsKey(words, h.words[0], h.words[1]) })
-  // Kinds on; a hit inside a larger one is dropped.
+  // Kinds on; a hit inside a larger one is dropped, but not when either is an email: an email's forms are its whole
+  // address, as written and as said, and nothing of it alone, so a number, a name or a password said as an address's
+  // name ("my PIN is 4829 at mybank.com", "john smith at gmail.com" with John Smith listed), or an address said inside a
+  // password, keeps its own hit and forms (§7.2).
   const live = found.filter((h) => kinds.has(h.kind)).sort((a, b) => b.words[1] - b.words[0] - (a.words[1] - a.words[0]) || b.score - a.score)
   const kept: SaidHit[] = []
-  for (const h of live) if (!kept.some((k) => k.words[0] <= h.words[0] && k.words[1] >= h.words[1])) kept.push(h)
+  for (const h of live) if (!kept.some((k) => k.kind !== 'email' && h.kind !== 'email' && k.words[0] <= h.words[0] && k.words[1] >= h.words[1])) kept.push(h)
   return kept.sort((a, b) => a.start - b.start || a.words[0] - b.words[0])
 }
 
