@@ -347,6 +347,40 @@ describe('auto-blur P4: notices and found covers', () => {
     }
   })
 
+  it("A window opening at once over a corner pop-up, reaching above its top, is no toast appearing over it: tried as one only when it starts within the pop-up's rows, it is taken in by the pop-up's going it is read as (found on the corpus: a chat card opening a row higher over a tray flyout kept open 45 s, on a busy page without toasts, was read as a toast appearing at once over fewer of the flyout's rows, a notice over no toast until the flyout closed)", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const flyout: Box = [1548, 720, 360, 300]
+    const card: Box = [1620, 692, 280, 250]
+    // The user opens a tray flyout at once at 20 s and keeps it open 50 s (too long for a notice). At 65 s a chat card opens
+    // at once over it, its top a row of tiles higher, covering most of the flyout: read as the flyout's going. The flyout
+    // closes at 70 s and the card at 104 s (34 s later, too long for a notice), more than 30 s before the recording ends.
+    // No toast.
+    const look = lookOf(HD, 60, 140, (_i, t) => {
+      const at = (s: number): boolean => Math.abs(t - s) < 0.005
+      return { changed: [...(at(20) || at(70) ? [flyout] : []), ...(at(65) || at(104) ? [card] : [])] }
+    })
+    expect(findNotices(look, at60)).toEqual([])
+  })
+
+  it("A strip a corner pop-up leaves as it slides down out of view, tried as a toast appearing at once over fewer of its rows, is a reading in doubt and may be no window: a toast appearing at once over the strip, reaching above its top, is tried as a toast appearing at once still (found by a probe: requiring its top row in the box there too, the strip's going took in the toast, uncovered for all its 6 s)", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const flyout: Box = [1548, 720, 360, 300]
+    // The user opens a tray flyout at once at 20 s over a still page. At 40 s it closes, sliding down out of view over 0.3 s
+    // (each frame changes from where its top was two frames before to where its bottom is), and the strips it leaves are
+    // tried as toasts appearing at once over fewer of its rows. Animations off: a toast appears at once in the bottom slot at
+    // 41 s, its top a row of tiles above the last strip's, and vanishes at once at 47 s.
+    const toast: Toast = (t) => (t >= 41 - 1e-6 && t < 47 - 1e-6 ? [TOAST_X, TOAST_LOW, TOAST_W, TOAST_H] : null)
+    const top = (u: number): number => flyout[1] + ease01(u / 0.3) * (1080 - flyout[1])
+    const slide = (t: number): Box[] => {
+      if (Math.abs(t - 20) < 0.005) return [flyout]
+      if (t < 40 - 1e-6 || t > 40.3 + 2 / 60) return []
+      const a = top(t - 40 - 2 / 60)
+      const b = Math.min(1080, flyout[1] + flyout[3] + (top(t - 40) - flyout[1]))
+      return a < 1080 ? [[flyout[0], a, flyout[2], Math.max(1, b - a)]] : []
+    }
+    for (const end of [60, 90]) expect(uncoveredToasts(findNotices(toastLook([toast], end, slide), at60), [toast], end), `${end} s`).toEqual([])
+  })
+
   it("A notice's going right after a change with the page across its box is read both ways: it went, or a toast arrived whose start the page hid, an appearance of its own (found on the corpus once toasts arriving as a notice goes were tried as appearances: a toast sliding out as the next slid into its slot, the page hiding both, took the next one's last frames for its going, and the next one went uncovered)", () => {
     const at60 = { capture: { ...screen.capture, fps: 60 } }
     const PAGE: Box = [0, 0, 1920, 1032]

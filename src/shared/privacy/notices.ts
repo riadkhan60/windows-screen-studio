@@ -867,7 +867,9 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       // Sliding out: the frames of half a second after it starts going. Its going is never an appearance, but a toast
       // arriving in its box then is no part of it, and is tried as an appearance of its own: one sliding in (a strip at the
       // frame's right edge that the next frames widen leftward by more than two tiles), or one appearing at once over fewer
-      // of its rows (more than a tile fewer: a toast over a taller pop-up), the next frames changing it further or not.
+      // of its rows (more than a tile fewer: a toast over a taller pop-up), the next frames changing it further or not, with
+      // its top row in the box unless the box is a reading in doubt (a window reaching above a pop-up is one opening over
+      // it; a reading in doubt may be no window, as a strip left by a pop-up sliding down out of view).
       const spans = (g: TileBox): boolean => g.r0 <= box.r0 + 1 && g.r1 >= box.r1 - 1
       const slides = (k: number, g: TileBox): boolean => g.c1 >= cols - 2 && slideIn(k, g).box.c0 < g.c0 - 2
       let last = gone
@@ -889,7 +891,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
           for (const g of touching(k, box)) {
             const kg = `${k}:${g.c0}:${g.r0}`
             if (seen && quiet && slides(k, g)) continue
-            if (seen && quiet && !spans(g)) {
+            if (seen && quiet && !spans(g) && (g.r0 >= box.r0 || doubt)) {
               sudden.add(kg)
               continue
             }

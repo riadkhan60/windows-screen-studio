@@ -2802,50 +2802,62 @@ going (two analysed frames in a row, from the end of its appearance, with no cha
 its box), in three cases. A toast arriving in its box as it goes, the box quiet in the frame after the going,
 is no part of it but an appearance of its own: one sliding in (a strip at the frame's right edge that the next
 frames widen leftward by more than two tiles), or one appearing at once over fewer of its rows (more than a
-tile fewer: a toast over a taller pop-up), whether the next frames change it further or not. Tried where the
-box is not quiet after the going, a toast sliding into the slot as a taller notice slides out took that
-notice's box, so the next toast's push of it read as its going and that toast's cover ended there; a test holds
-it (on the corpus 1,199 toast frames more in 4 cases, though 295 fewer in 9, and 3 more notices over no toast).
-Tried only where the next frame changed it no further unless the whole box changed, the going of a stack's
-upper toast sliding out left the one below no appearance, so the next toast's push of it pushed nothing found,
-and both went uncovered, the one below until its going and the next until it rested (226 toast frames in a
-random scenario at every earlier version, 244 at the counting rule); a test holds it (on the corpus 2,617 toast
-frames fewer in 28 cases and none more, the covers 478 s longer, and 1 more notice over no toast, 30 s over a
-download panel's closing: a toast's slide-out over the panel's upper rows was tried as a toast appearing at
-once, and the panel's closing 9 s later read as its push). A going in one frame is read both ways, the notice
-gone or something appearing at once in its place, that second reading a notice only where its own going covers
-fewer of its rows (a shorter toast replacing a taller one at once; one as tall, below, is not) or is a push (a
-taller toast appearing at once in its place). And a going within half a second after a change across the box by
-regions not its own (80% of its tiles: the page's, or the next toast's sliding in) is read both ways too,
-whether what went was a notice or not and whether the box is quiet after it or not: what went gone, or a toast
-arriving whose start that change hid. Read so only after a notice, the box quiet after it, such a going took
-the arrival of a toast sliding into the slot as a notice slid out right after the page changed, uncovered until
-it rested (17 toast frames in a random scenario at every earlier version, 18 at the counting rule), and the
-arrivals of toasts after a reading too short for a notice (a toast pushed up 1.4 s after it came, a toast's
-slide-out), uncovered until they went (925 in another at every earlier version, and 333 in a third, where a
-toast's slide-out was tried as toasts appearing at once and the next toast slid in right after); a test holds
-each (on the corpus, read so only after a notice, 5,571 toast frames more in 20 cases and the covers 125 s
-longer; only where the box is quiet, 122 more in 8 and the covers 23 s shorter; none fewer and no more notices
-over no toast either way). A second reading takes its own going only when it is a notice (taking its goings
-though no notice, the second readings of a stack's going right after the page, the box changing on as its upper
-toast slid out and the next slid in, took that toast's arrival: 245 toast frames in a random scenario, the
-corpus' only case, which a test holds), and one from a going in one frame has its own going read one way only.
-A second reading, and a toast appearing at once as a notice goes, are in doubt (the change may be the notice's
-going and nothing more): pushed, such a notice is covered until the push but at most 30 s, as a toast in doubt
-in a stack is, and the push's stack from the push; a test holds the bound for each (the second reading of a
-going in one frame, and of one right after the page, and a toast appearing at once). Since a move counts
-against a notice only when it lies half or more inside its box, a pop-up the user keeps open in the corner
-while the page scrolls is a notice (a known limit, below), and its going took in a toast sliding in as it
-closed, or appearing at once over it, which went uncovered: of the regression check's 360 cases of a toast over
-or after a tray flyout or a download panel, 12,964 toast frames where the page scrolled while the pop-up was
-open (9,786 before the fourth fix round) and 11,847 where it did not (as before); now 5,100 and 3,626, no case
-leaking more than it did before that round or at the counting rule, whichever is less. With such arrivals
-found, a notice's going right after the page changed across its box took in the last frames of a toast that
-came into its slot under the page, which went uncovered (297 toast frames in a random session at 4K and 150%);
-a notice found from such a going's second reading, its own going read one way only, took in the next toast's
-arrival and the push after it (1,811 toast frames in a random scenario, 921 before and 701 now); and four
-readings in doubt pushed 30.7-60.7 s after they started were covered until the push, over an emptied slot (now
-30 s each).
+tile fewer: a toast over a taller pop-up), whether the next frames change it further or not, its top row in the
+box unless the box is a reading in doubt (below). Tried where the box is not quiet after the going, a toast
+sliding into the slot as a taller notice slides out took that notice's box, so the next toast's push of it read
+as its going and that toast's cover ended there; a test holds it (on the corpus 1,199 toast frames more in 4
+cases, though 295 fewer in 9, and 3 more notices over no toast). Tried only where the next frame changed it no
+further unless the whole box changed, the going of a stack's upper toast sliding out left the one below no
+appearance, so the next toast's push of it pushed nothing found, and both went uncovered, the one below until
+its going and the next until it rested (226 toast frames in a random scenario at every earlier version, 244 at
+the counting rule); a test holds it (on the corpus 2,617 toast frames fewer in 28 cases and none more, the
+covers 478 s longer, and 1 more notice over no toast, 30 s over a download panel's closing: a toast's slide-out
+over the panel's upper rows was tried as a toast appearing at once, and the panel's closing 9 s later read as
+its push). Tried too where its top lay above the box, a chat card the user opened a row higher over a tray
+flyout kept open 45 s, covering most of it (read as the flyout's going), was taken for a toast appearing at
+once over the flyout, a notice over no toast until the flyout closed 4.6 s later, on one of the corpus' 48 busy
+ten-minute pages without toasts and on its two copies with a stack: a window reaching above a pop-up is one
+opening over it. A reading in doubt may be no window, as a strip a pop-up leaves as it slides down out of view;
+with the top row required in the box there too, a toast appearing at once 0.7 s after a tray flyout slid down,
+its top a row above the last strip's, was taken in by that strip's going and went uncovered all its 6 s (in 2
+of a probe's 104 cases of a flyout sliding down, covered at every earlier version). A test holds each (on the
+corpus those 3 notices fewer, the covers 72 s shorter past the last toast in 3 cases of a tall toast pushed by
+a shorter one with animations off over a real recording, and no case leaking more or less). So a toast
+appearing at once over fewer of a pop-up's rows as it goes, reaching above it (as over a panel lower than a
+top-right stack's slot), is taken in by the going unless that going is read both ways, as before the fourth fix
+round; no case of the corpus is such. A going in one frame is read both ways, the notice gone or something
+appearing at once in its place, that second reading a notice only where its own going covers fewer of its rows
+(a shorter toast replacing a taller one at once; one as tall, below, is not) or is a push (a taller toast
+appearing at once in its place). And a going within half a second after a change across the box by regions not
+its own (80% of its tiles: the page's, or the next toast's sliding in) is read both ways too, whether what went
+was a notice or not and whether the box is quiet after it or not: what went gone, or a toast arriving whose
+start that change hid. Read so only after a notice, the box quiet after it, such a going took the arrival of a
+toast sliding into the slot as a notice slid out right after the page changed, uncovered until it rested (17
+toast frames in a random scenario at every earlier version, 18 at the counting rule), and the arrivals of
+toasts after a reading too short for a notice (a toast pushed up 1.4 s after it came, a toast's slide-out),
+uncovered until they went (925 in another at every earlier version, and 333 in a third, where a toast's
+slide-out was tried as toasts appearing at once and the next toast slid in right after); a test holds each (on
+the corpus, read so only after a notice, 5,571 toast frames more in 20 cases and the covers 125 s longer; only
+where the box is quiet, 122 more in 8 and the covers 23 s shorter; none fewer and no more notices over no toast
+either way). A second reading takes its own going only when it is a notice (taking its goings though no notice,
+the second readings of a stack's going right after the page, the box changing on as its upper toast slid out
+and the next slid in, took that toast's arrival: 245 toast frames in a random scenario, the corpus' only case,
+which a test holds), and one from a going in one frame has its own going read one way only. A second reading,
+and a toast appearing at once as a notice goes, are in doubt (the change may be the notice's going and nothing
+more): pushed, such a notice is covered until the push but at most 30 s, as a toast in doubt in a stack is, and
+the push's stack from the push; a test holds the bound for each (the second reading of a going in one frame,
+and of one right after the page, and a toast appearing at once). Since a move counts against a notice only when
+it lies half or more inside its box, a pop-up the user keeps open in the corner while the page scrolls is a
+notice (a known limit, below), and its going took in a toast sliding in as it closed, or appearing at once over
+it, which went uncovered: of the regression check's 360 cases of a toast over or after a tray flyout or a
+download panel, 12,964 toast frames where the page scrolled while the pop-up was open (9,786 before the fourth
+fix round) and 11,847 where it did not (as before); now 5,100 and 3,626, no case leaking more than it did
+before that round or at the counting rule, whichever is less. With such arrivals found, a notice's going right
+after the page changed across its box took in the last frames of a toast that came into its slot under the
+page, which went uncovered (297 toast frames in a random session at 4K and 150%); a notice found from such a
+going's second reading, its own going read one way only, took in the next toast's arrival and the push after it
+(1,811 toast frames in a random scenario, 921 before and 701 now); and four readings in doubt pushed 30.7-60.7
+s after they started were covered until the push, over an emptied slot (now 30 s each).
 
 **A push.** Windows puts a new toast in the bottom slot and pushes the ones showing up a slot, and closes the
 stack up when one goes. A notice's going is a push when its own change reaches beyond its box, along its
