@@ -1129,19 +1129,105 @@ under the limits above. The other 553 sit under none:
 - 2 of check 2's (8 words, 4 typed copies): pairs said as a sentence of their own after the code word's
   ("Enter the code. Forty eight twenty nine."), with no hit at any version since the rebuild.
 
+### The verification of the head
+
+On 3 December two verifiers ran every check again on the code's head ee5daa4, on the machine that verified
+0fb0616: one the static checks, the unit tests, the native builds and tests, both corpora, the English guard
+and the auto-blur end-to-end file; the other every other end-to-end file, and Find's speed against 0fb0616
+itself, built in a throwaway worktree. Each end-to-end file and each timed run ran alone, through the lock,
+without `TMPDIR`. Nothing failed for a reason in the code, so no fix and no commit came from them.
+
+- **Static checks.** Both typechecks clean, also run fresh without their build info (22.4 s and 18.3 s);
+  `npm run i18n:check` passes with 5,783 English messages in 26 namespaces (0fb0616's 5,782 and [26]'s
+  `privacy.copies.notCovered` with its meta); `npm run -s build` passes; `npm run notices -- --check` is up
+  to date (753,403 B).
+- **Unit tests.** The full vitest run (`--maxWorkers=2`, private `TMPDIR`): 670 files, **8,912 passed, 8
+  skipped, none failed**, in 366 s (664 files and 8,640 passed at 0fb0616); the 56 `autoBlur*` files hold
+  861 tests.
+- **Native.** `node scripts/build-native.mjs --require` exits 0 (3 min 21 s, `ssw-ocr.exe` rebuilt from its
+  source), every helper within its budget; `ssw-ocr.exe` is 16,328,192 B installed and 4,088,606 B at brotli
+  11, its imports exactly `OCR_IMPORTS`. The host helper, built as build-native builds it, was already up to
+  date with its source (`native/ocr` last changed at 18e488a, 25 November), and `native/bin` holds no host
+  helper. `npm run test:native`: 2 files, 13 tests pass. The helper's Rust tests: 26 unit tests pass (21 at
+  0fb0616; new are [12]'s `time_paused_does_not_count_against_the_limit` and [15]'s four in `follow.rs`),
+  and the CLI tests pass 30 of 32, R8 and R10 ignored as Windows only (415.8 s; 484 s at 0fb0616).
+- **The English guard**, alone in compare mode after a warm-up launch: **passes** (85 s), so no text, box or
+  picture on its tour differs from the baseline re-recorded at integration; A17 passed again in the whole
+  auto-blur run. The tour (`tests/e2e/uiTour.cjs`, last changed at 577ebcc on 16 November), the guard and
+  its baseline are as at 0fb0616: no tour change was needed, and none was made.
+- **The corpora**: above. At the head each gives what the fifth round's merge gave, case by case.
+
+**`auto-blur.e2e.cjs`**, run whole once on the head's build with its host helper through `SSW_OCR_HELPER`
+and the pinned models through `SSW_OCR_MODELS`: **all 56 cases pass** (1,757 s), the 52 of 0fb0616's run
+and four A16 cases added since, so no case needed a run alone. Against 0fb0616's run on this machine:
+
+| Case | At the head (3 December) | At 0fb0616 (24 November) |
+|---|---|---|
+| The whole file | 56 cases pass, 1,757 s | 52 cases pass, 2,206 s |
+| A1 | Find 20 s (the scan 18.66 s: 8 units, 293 lines, 98 covers, no read failed, nothing not followed); 20,495 of 20,495 item-frames covered, 8.6% of a frame on average (90th percentile 7.6%, at most 72.6%); Review 84 rows, 14 to check; the export's 1,800 frames identical over the two recordings, byte-identical | Find 27 s (the scan 24.7 s), the same counts; 8.6% (90th percentile 7.4%, at most 72.6%); the same Review and export |
+| A2 (11 routes), A2 control, A2a, A2b, A2c, A2d raw frames, A2f, A2g (2) | pass: every output identical over the two recordings; without covers every route differs | the same |
+| A2d WebCodecs | passes: 0.000% of a secret's pixels off its cover's fill in either output | the same |
+| A3 | passes: the outputs made with Peek and Listen on identical; the 440 Hz tone 0.00000 under the private bleep against 374.6 before it | the same |
+| A7 | passes: two private bleeps (the card and the code); no digit of them in the captions, the Spanish translation, the SRT and VTT sidecars, the chapter names, *Copy chapters*, the per-chapter files' names, the name the save dialog offers ("Spoken ••••••.mp4") or the AI requests | passes, without *Copy chapters* and the file names, which A7 checks since [1] |
+| A13 | passes: 13.3% of a frame on average | 13.4% |
+| A21 | passes: 100 rows kept by keyboard in 1.3 s and in 4.5 s (the case logs the time and sets no limit) | 2.1 s and 1.9 s |
+| A4-A6, A8-A12, A14, A15, A17, A18 | pass, with the same results | pass |
+| A19 | passes: 14 covers saved on leaving during Find, there when reopened | passes, 8 covers (how many depends on how far Find got when the editor was left) |
+| A20 | passes: the clip's 1,145 frames and the duplicate's 1,800 identical over the two recordings; the offer's line counts the 2 copies that have the covers | passes, the line counting only the 1 copy main wrote, as [26] found |
+| A16's ten tracking cases | all pass: list-scroll 1,564/1,564 (14.4%), flick-scroll 13,889/13,889 (12.2%), browser-zoom 1,188/1,188 (14.5%), select-text 720/720 (5.8%), sticky-header 1,588/1,588 (15.0%), window-drag 240/240 (2.1%), toasts 928/928 (7.0%), tooltip 480/480 (3.8%), type-email 117/117 (1.7%), type-key 118/118 (1.6%); Finds of 3-9 s | all pass: 14.3%, 12.0%, 14.3%, 5.8%, 16.0%, 2.1%, 6.9%, 3.9%, 1.7%, 1.6%; Finds of 3-11 s |
+| A16's four new cases | all pass: key-then-enter 116/116 (2.9%), paste-after-label 330/330 (2.4%), long-key-after-label 330/330 (2.1%), toast-push 922/922 (10.3%); Finds of 3-6 s | not in the file |
+| A16 at 150% | 44,100/44,100, 13.0%, 96 units, Find 169 s | 44,100/44,100, 13.6%, 96 units, Find 248 s |
+| A16 at 200% | 44,100/44,100, 7.5%, 144 units, Find 279 s | 44,100/44,100, 7.5%, 144 units, Find 337 s |
+| A16 held-out seed 9000 | 44,460/44,460, 16.1%, 24 units, Find 70 s | 44,460/44,460, 16.1%, 24 units, Find 128 s |
+
+**Find's times at the base and the head on this machine.** Single runs at different times do not compare:
+the head's whole run above took 279 s on the 200% set at 06:09, and the same head took 339-368 s on it three
+hours later. So 0fb0616 was built in a throwaway worktree with its own host helper from its own source, and
+the two ran back to back, each alone, with a sampler showing only the helper and its ffmpeg busy during each
+Find ("Find took", then the scan's own time):
+
+| Run | 0fb0616 | ee5daa4 |
+|---|---|---|
+| A1 (60 s), three runs each, alternating | 25 s (22.83 s), 24 s (22.59 s), 26 s (24.34 s); median 25 s | 23 s (21.32 s), 22 s (20.65 s), 24 s (22.17 s); median 23 s |
+| The 200% set (144 s, 144 units), three pairs | 323 s, 339 s and 350 s; median 339 s | 339 s, 360 s and 368 s; median 360 s |
+
+- A1: the head is about 2 s faster in every pair, Find taking 0.37-0.40 of the recording's length, under
+  §5.11's band of 27-33 s converted to this machine.
+- The 200% set: the head is 16, 21 and 18 s slower in its pairs (5.0-6.2%), whichever ran first, while the
+  base alone went from 323 s to 350 s within the hour. A pair traced through the protocol puts the
+  difference in the follow phase (202.4 s against 184.7 s): at two page cuts of one forward session, items
+  lost at the cut search the next page in 26-27 calls against 2. That is [15]'s complete template search
+  (fc33525, a candidate every 16 video px over the whole region instead of a grid grown coarser to keep at
+  most 1,200 candidates); ba8670e makes each candidate cheaper and the backward matches 3.6 times cheaper
+  here, but at 200% each part holds four times the pixels. §5.8 records the complete search's price on this
+  set as 452 s against 337 s with the incomplete grid; back to back it is now 5-6%. The evaluation sets'
+  plans run over their budgets as §5.4 point 7 allows, so §5.11's band does not bound them, and nothing was
+  changed: evidence of absence rests on the search being complete.
+
+**Every other end-to-end file**: the 76 files, each alone on the head's build, 4,224 s in all (4,305 s at
+0fb0616). **75 passed on the first run**, 333 of their 334 cases, as at 0fb0616 (where `native.e2e.cjs`'s
+wine case failed once). Here `audio-pack.e2e.cjs`'s crash-recovery microphone case failed once, while the
+base's cargo build loaded the machine (9 sound bursts in the stem against 8 in the mixed sound, the mixed
+track missing its last 0.5 s chunk at the crash); it passed on the immediate retry (10 of 10) and again
+alone on a quiet machine. The recording code is not part of this wave and was not changed by it, so this
+does not count as a real failure. The wine case passed first time. The longest files were
+`editing-polish` 227 s, `output-formats` 201 s, `export` 190 s, `offline-captions` 156 s and
+`camera-director` 152 s, and the same three parts skip for want of what they need (`packaging`'s
+`verify-dist` part, `editing-polish`'s E1 and E13).
+
 
 ## Sizes
 
 | What | Size | Against |
 |---|---|---|
-| `ssw-ocr.exe` (MinGW, mixed profile, `build-native --require` here) | 16,323,072 B installed, 4,084,828 B at brotli 11 at integration; 16,323,584 B and 4,086,548 B after round 6 and at the final verification | `OCR_BUDGET` 17.2e6 / 4.3e6 (P2 set it to the measured size; §16.2 now says so), under decision 1's 5 MB line; its imports are exactly `OCR_IMPORTS` |
-| The other helpers, rebuilt | `ssw-capture.exe` 453,120 B; `ssw-speech.exe` 3,611,136 B; `ssw-speech-compat.exe` 3,478,528 B; `ssw-llm.exe` 7,320,576 B | each within its own budget (build-native checks them) |
-| Host `ssw-ocr` (Linux, the e2e runs only, not shipped) | 17,361,384 B at integration; 17,358,560 B at the final verification | |
-| `out/main` | 6,494,296 B at integration (+538,239 against the build of 37f9355); 6,516,041 B at the final verification (+559,984, `fix/bleep-speed` included) | the scan, the rules worker, the vendored libphonenumber-js and double-metaphone (432,283 B of source) |
-| `out/renderer` | 35,079,669 B (+448,575); 35,087,534 B (+456,440) at the final verification | |
-| `out/preload` | 28,730 B (+2,680), the same at the final verification | |
-| The reader's models, downloaded on request | 27,608,757 B | five files, pinned by size and SHA-256 |
-| `resources/THIRD_PARTY_NOTICES.txt` | 753,403 B | `npm run notices -- --check`: up to date |
+| `ssw-ocr.exe` (MinGW, mixed profile, `build-native --require` here) | 16,323,072 B installed, 4,084,828 B at brotli 11 at integration; 16,323,584 B and 4,086,548 B after round 6 and at the final verification (0fb0616); 16,328,192 B and 4,088,606 B at the head (ee5daa4), with [15]'s complete search | `OCR_BUDGET` 17.2e6 / 4.3e6 (P2 set it to the measured size; §16.2 now says so), under decision 1's 5 MB line; its imports are exactly `OCR_IMPORTS` |
+| The other helpers, rebuilt | `ssw-capture.exe` 453,120 B; `ssw-speech.exe` 3,611,136 B; `ssw-speech-compat.exe` 3,478,528 B; `ssw-llm.exe` 7,320,576 B; the same at the head | each within its own budget (build-native checks them) |
+| Host `ssw-ocr` (Linux, the e2e runs only, not shipped) | 17,361,384 B at integration; 17,358,560 B at the final verification; 17,364,008 B at the head | |
+| `out/main` | 6,494,296 B at integration (+538,239 against the build of 37f9355); 6,516,041 B at the final verification (+559,984, `fix/bleep-speed` included); 6,559,323 B at the head (+603,266; +43,282 against 0fb0616) | the scan, the rules worker, the vendored libphonenumber-js and double-metaphone (432,283 B of source) |
+| `out/renderer` | 35,079,669 B (+448,575); 35,087,534 B (+456,440) at the final verification; 35,105,031 B (+473,937; +17,497 against 0fb0616) at the head | |
+| `out/preload` | 28,730 B (+2,680), the same at the final verification; 28,855 B (+2,805; +125 against 0fb0616) at the head | |
+| The reader's models, downloaded on request | 27,608,757 B, the same at the head | five files, pinned by size and SHA-256 |
+| `resources/THIRD_PARTY_NOTICES.txt` | 753,403 B, the same at the head | `npm run notices -- --check`: up to date |
 
 
 ## What is left
