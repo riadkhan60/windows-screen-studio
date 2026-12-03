@@ -668,6 +668,205 @@ a test seen to fail first. The P-numbers are the checks' own.
 
 b979e0d, a commit of the test plan after the round's merges, is the tree the final check read.
 
+### The final check
+
+On 2 December a checker for each rule read b979e0d. Each ran its corpus on b979e0d, d14590e and 1907446
+together and compared them case by case, looked for defects the corpus did not hold (realistic recordings
+and transcripts first), checked each of the third round's conditions by mutation, and read §6.13 and
+§7.2-7.3 against the code. The third round broke nothing that worked at d14590e: no corpus case or vector got
+worse, every number in the design's measures reproduced, and every test the round added failed without its
+change. Of what the check found, only the speech rule's P7 was new in the third round; the rest was older, or
+a condition no test held. The P-numbers are the check's own.
+
+**The stack**, on the 7,614 cases of the corpus then (10,179,732 toast frames): b979e0d left 838,673 frames
+uncovered, d14590e 926,926 and 1907446 1,507,471.
+
+| P | Severity | Problem | Measured at b979e0d | How it was settled |
+|---|---|---|---|---|
+| P0 | high | A toast on screen while the page under it scrolls was never a notice: a move in the look data counted against a notice wherever its box overlapped the notice's, and the helper gives a scroll's move the whole scrolled region's box | 11,408 frames on the scroll cases; on 1,740 toasts laid over the real recordings' look data 227,578 frames, lone toasts wholly uncovered in 340 of 580 | Fixed in the fourth round (d46a976) |
+| P1 | medium | A toast taller than 35% of the frame's height (one with a picture, a reminder with its buttons) is never a notice; at 1080p 150% that is one of about 240 px or more | 48,258 of 111,744 frames in 182 of 384 cases, 35 sliding toasts wholly uncovered; 11,729 frames in 17 corpus cases | Stated in §6.13 (e4c6427): no clean rule was found |
+| P2 | medium | A push the page partly hides is covered only from 0.5 s before its move shows | 4,770 frames in 76 cases that a 1.5 s look-back covers, with none worse | Stated |
+| P3 | medium | Conditions of the third round no test held (the taller push's two still frames and their qualifiers, the stack's direction, the slide-in strip's three tiles), and four bounds no case tells apart that §6.13 did not state | Six still frames instead of two leave 35,508 more frames in 54 cases of a probe | Stated with what moving each costs; the four bounds added to §6.13's list |
+| P4 | medium | §6.13 called a 5120 px stack uncovered, and gave the costs of the slide-in and stillness requirements without most of the frames they leave | The 5120 px stack is uncovered only with animations off | Corrected (e4c6427) |
+| P5 | medium | A toast that comes less than 2 s before the recording ends is never covered: it lives less than a notice's shortest life | 592 frames in 16 cases | Stated |
+| P6 | low | A tall toast pushed about 0.36 s after it came: both are left uncovered, and their slide-outs become covers over the emptied corner | 11,896 of 12,321 frames in 18 cases, and 211 s of cover | Stated |
+| P7 | low | At 4K and 1440p at 150%, a taskbar clock or badge changing under a lone toast as it goes reads as the taller toast's push | 30 s over the emptied corner in each of 3 cases | Stated |
+
+Not verified: whether Windows with a right-to-left display language (Arabic, Hebrew) shows toasts at the
+bottom left. If it does, none is found there, as a notice's right edge must lie within 3% of the frame's. The
+check also re-measured the three conflicts the third round had left for the owner: K10 left 16,738 frames in
+24 phantom-off cases and 10,404 in 12 phantom twins uncovered, K11 37,296 and 66,300 frames in the long-page
+and doubt-long cases, and K12 made 653 notices over no toast (3,382 s).
+
+**The speech rule**, on the 9,015 vectors of the corpus then: b979e0d gave 768 vectors leaking, 1,565 secret
+words heard and 884 typed copies readable, d14590e 806 / 1,625 / 998 and 1907446 3,592 / 4,592 / 9,722. The
+table gives each problem's vectors / words heard / typed copies as §7.2 and §7.3 now state them, measured on
+the corpus with the check's cases added.
+
+| P | Severity | Problem | Measured | How it was settled |
+|---|---|---|---|---|
+| P0 | high | An email whose domain the transcript writes as one word ("You can email me at john at gmail.com.") gave no hit: the rule needed "dot" said as a word | 6 / 20 / 7 | Fixed in the fourth round (0041307) |
+| P1 | high | An email said after an ordinary word ("reach me on", "contact", "mi correo es"), or with digits or two dots in its name, kept its typed copy readable, and a long name had its first word heard; the Bangla dash in the address table never took effect | 14 / 2 / 15, and the dash's vector | Fixed in the fourth round (2278099) |
+| P2 | medium | A one-time password said in pairs right after "one-time password", with no "is" | 3 / 12 / 9 | Stated (261b349) |
+| P3 | medium | 13 mutations of the third round's conditions passed every test, so §7.2's "Every condition held by a test" was untrue | | Six are held by the fourth round's address test (the table words hyphen, guion or guión, নেট and অর্গ, the table's lower-case lookup, and ড্যাশ); two change nothing a test can see; five are stated as held by no test: the password run lookup's `r.first <= k`, the 4-digit floor of a password's digit forms either way, a colon before closing quotes or brackets read as "is", and repeated signs ("==") |
+| P4 | medium | A phone number given as "reach me at", "text me at", "ring me on" or "ping me at", or a US social security number as "my social" | 6 / 38 / 25 | Stated, with the phone words listed |
+| P5 | medium | A password said aloud keeps its typed copies readable unless they are typed with the words said: a filler after "is", a number in words, words typed joined | 5 vectors, 9 typed copies | Stated in §7.3 |
+| P6 | medium | A dash, an ellipsis or a comma written as a word of its own inside a number ends the run ("my PIN is 48 — 29") | 5 / 17 / 15 | Stated |
+| P7 | low | New in the third round: a password's runs of four digits or more mask that number in every text of the video ("Released in 2024", "2048 game") | 6 safe texts masked on 2 vectors, none at d14590e | Stated as a cost in §7.3 |
+| P8 | low | "The CVV code is one two three" is no CVV's value | 2 / 6 / 6 | Stated |
+| P9 | low | An email at a top-level domain outside the table (.de, .ca) gives no hit, and one at .com.au leaves "dot au" heard | 3 / 12 / 3 | Stated, with the table listed |
+| P10 | low | Stale text: this report's note that test 133 gives 10 hits (9 since the first round after the rebuild), spokenForms' doc comment (it left out a password's digit forms), and runReadingsOf's doc comment (only tests have used it since 69583c4) | | Corrected: c3a7f43 (this report), 2278099 (spokenForms), 261b349 (runReadingsOf) |
+
+§7.3 also states that Spanish "guion bajo" is not a separator word. For several of the problems left the
+check measured a candidate rule on the whole corpus: for the stack, a 1.5 s look-back (P2) and no shortest
+life for a box still showing when the recording ends (P5), neither worse in any case; for the speech, P2, P4,
+P5, P6, P8 and P9, each leaving every corpus vector as it was and test 133 at 9 hits. They were not applied,
+by the owner's third decision below; they are in the check's folders in the build's scratch folder
+(`cv/final-stack`, `cv/final-speech`).
+
+### The owner's decisions of 2 December 2026
+
+The owner answered three questions after the final check (about 18:15 UTC):
+
+1. K10 and K11, two notice leaks only a longer cover closes: "Yes, privacy first". Close both. Covers may
+   run longer, never past the 30 s cap, and the 12 older test expectations that say the cover must end
+   sooner (K10's six and K11's six) may be changed to allow that.
+2. K12, picture-in-picture video at the window's right edge: "Privacy first". Keep the rule. Its false
+   covers over such videos (653 on the 24 four-minute pip-edge recordings, 72 at 1907446) are accepted
+   against decision 8, and the user deletes them in Review. The stricter rule (t-f4a) is not used.
+3. "Fix, test, then ship": one last fix round for these choices and the final check's three serious
+   problems (the stack's P0 and the speech rule's P0 and P1), then a full test pass, then update the main
+   branch ccr-b6df7cf7-yked87. The rarer leftovers are listed as known limits.
+
+### The fourth fix round
+
+**The stack** (fix/w13-stack-r4, merged at fac3f56 on 2 December):
+
+- d46a976, the final check's P0: a move counts against a notice only when half or more of its region lies
+  inside the notice's box, as the notice's changed tiles are already counted; a box whose own content moves
+  is still no notice. Its test (autoBlurFound, 'A toast on screen while the page under it scrolls is a
+  notice...') fails at b979e0d. The check's cases joined the corpus as the family `final`; on it the frames
+  uncovered went from 270,747 to 213,899 with no case worse, the scroll cases from 11,408 to 0, and the
+  real-look overlays from 227,578 to 138,972 (lone toasts wholly uncovered from 340 to 98 of 580). The price:
+  54 new notices over no toast on the overlays, each an animations-off toast's going within 20 s of the
+  recording's end, while 16 false notices on the overlays and 32 on the scroll cases went.
+- a7451ec, K11 (decision 1): a row in doubt is capped like a held row, 30 s from the last change that could
+  have brought its toast (`came[r] + LIFE[1]`); `until[]` is gone, and a change with the page puts held rows
+  in doubt. On the 7,614 earlier cases the frames uncovered went from 838,673 to 796,169 with none worse
+  (long-page 37,296 to 26,904 and doubt-long 66,300 to 34,188, every frame left past 30 s), for 12,166 s more
+  cover past the toasts, 174 more stacks covered over 30 s past their last toast (each at most 30.05 s) and 27
+  more notices over no toast, all on the pip-edge recordings.
+- c1de453 and 70dda52, K10 (decision 1): a toast read as appearing into rows a going emptied, then seen
+  vanishing in the slot toasts come to, now puts its rows in doubt both ways, its cover kept back to the going
+  and capped 30 s after the vanishing, and that vanishing counts as a change that may have brought a toast
+  (70dda52's test). On top of K11: 796,169 to 768,992 frames (phantom-off 16,738 to 898, the phantom twins
+  10,404 to 0, hover-off 933 to 0), for 20,524 s more cover, 20 more stacks over 30 s and 168 fewer notices
+  over no toast.
+- e4c6427 (§6.13): K12 kept as the owner's accepted limit, at this head 606 notices over no toast (3,815 s)
+  on the pip-edge recordings, about 63 every 10 minutes of such video (t-f4a would leave 112, 2,584 s, but
+  loses 646 frames in 2 spinner cases); the final check's P1-P7 stated or corrected, with their numbers; every
+  bound re-measured. 9a10e7c gives the measures on 9,378 cases.
+
+The twelve expectations the owner's first decision let change. Each changed one still asserts that the toasts
+are covered (`bad` is empty), that the cover starts back at the going, and that it ends at the 30 s cap or at
+the recording's end, no later. The corpus' copies of them were changed the same way.
+
+| # | Conflict | Test | Old | New |
+|---|---|---|---|---|
+| 1 | K10 | autoBlurStack, 'Animations off: a change across empty rows in one frame alone is a toast appearing...' (its title now adds that where it was read appearing into rows a going emptied, in the slot toasts come to, it is read both ways) | `coversIn(r.found, 20, 35)` false; `coversIn(late.found, 43.03, 55)` false | `coversIn(r.found, 20, 35)` true and `r.end` close to min(40 + 30, 70); `coversIn(late.found, 16.3, 38)` and `coversIn(late.found, 43.03, 55)` true and `late.end` close to min(60 + 30, 90) |
+| 2 | K10 | autoBlurStackCorpus, check4 lateOff | `coversIn(r.found, 16, 28)` false | true, and `r.end` close to 43 + 30 |
+| 3 | K10 | autoBlurStackCorpus, new-long-gaps 'a toast 25 s after the push' | `coversIn(r.found, 27, 37)` false | true, and `r.end` close to min(52 + 30, 72) |
+| 4 | K10 | autoBlurStackCorpus, new-anim-off 'a toast appearing in the emptied corner 20 s after the stack' | `coversIn(r.found, 18, 38)` false | true, and `r.end` close to min(43 + 30, 63) |
+| 5 | K10 | autoBlurStackCorpus, new-top-right 'a toast into its emptied corner 20 s after it' | `coversIn(r.found, 18, 38)` false | true, and `r.end` close to min(43 + 30, 70) |
+| 6 | K10 | autoBlurStack, the held rows a slot and a row high | | Unchanged: its toast vanishes above the slot toasts come to |
+| 7 | K11 | autoBlurFound, 0014fc0's test of a last toast going with a change of the screen | every case's end before `lastToastFrame(toasts, 60) + 2.1` | a click, or a case ending 2.1 s or more late, ends at 12.3 + 30 or later, and every case before its last toast frame + 30; the fifth round put the 2.1 s bound back for its 85 seen goings (below) |
+| 8 | K11 | autoBlurFound, 'A pushed stack follows its toasts however they differ or hide' | `r.end` before `r.last + over` | for the six hidden goings (came 12.3, 12.3, 20.3, 20.3, 18.5 and 14 s), `r.end` close to came + 30; the other cases unchanged |
+| 9 | K11 | autoBlurStack, 'A stack's cover ending within 2 s...' | `run([], 60, flash).found` empty | an 'apart' case empty, and the flash found as [20 - 1/60, 20.5 - 1/60] and [20.5 - 1/60, 20.5 + 30] |
+| 10 | K11 | autoBlurStack, a change in one frame across rows in doubt (the tray) | `tray.end` before `tray.last + 0.6` | `tray.end` close to 20 + 30 |
+| 11 | K11 | autoBlurStack, 'Runs waiting for their stretch...' | `r.end` before `r.last + 0.6` | `r.end` close to 20.3 + 30, with a new case (C sliding out from 20.31 s, the page changing 20.35-20.38 s) that keeps `out.end` before `out.last + 0.6` |
+| 12 | K11 | autoBlurStackCorpus, new-click | `r.end` before 20.4 + 0.6 | `r.end` close to 12.3 + 30 |
+
+The round also added the phantom twin test and the test 'A row in doubt is covered up to 30 s from its
+toast's coming...', both failing at b979e0d, and 70dda52's test; every mutant of the new conditions (MOVEOWN,
+K10, K11 and K10's count of the vanishing) fails a test.
+
+**The speech rule** (fix/w13-speech-r4, merged at 7dacfe1 on 2 December):
+
+- 2278099, the final check's P1: tables.ts lists the separator words (dot, ডট, punto, डॉट, underscore,
+  dash, hyphen, ড্যাশ, guion, guión) with how each is written. The name holds the word before "at" and up to
+  3 more name words, said with no pause over 1.0 s, and separator words in any script join it without
+  counting. The address is given from each name word of the hit, each start twice (its number words as said
+  and in digits), 8 forms at most. Its price: a typed address that ends as the one said does is masked too
+  ("smith.junior@gmail.com"). Its test fails without it and under each of 24 mutations.
+- 0041307, the final check's P0: a domain written as one word (labels joined by dots, the last in the table)
+  is a domain when the name follows a stop word. Without that condition Flown's docs read as speech give 10
+  hits, test 133's limit, and the packages 108. Its price: "Contact jsmith at gmail.com" at a sentence's
+  start gives no hit, and "The source code is available at github.com" is a false hit. Each of 8 mutations
+  fails its test.
+- c94dd7e: autoBlurSaidCorpus holds three vectors of the final family.
+- 261b349: §7.2 and §7.3 state P2, P4-P9 and the five mutations no test holds as known limits, with their
+  numbers, and give the corpus measures; runReadingsOf's comment says only tests use it. No rule changed.
+
+On the 9,070 vectors with the final family, b979e0d's 813 / 1,674 / 974 became 792 / 1,650 / 951: 21 vectors
+better, none worse. Test 133 stayed at 9 hits, the packages at 107 (162 read one file a recording) and test
+134 at 0 on the UI and 5 on the docs. 239 of the 792 leaking vectors sit under a stated limit.
+
+After the merges c3a7f43 corrected this report's test 133 note. At the merged head both typechecks,
+`i18n:check`, the build, the 56 auto-blur unit files (841 tests) and the full vitest (670 files, 8,892
+passed, 8 skipped) passed, and so did A16 toasts (928 of 928 item-frames), A16 toast-push (922 of 922), A7
+and A13. On the 9,378 stack cases 898,686 frames were left uncovered, against 1,025,215 at b979e0d, 1,271,611
+at d14590e and 1,862,304 at 1907446, with no case worse than at any of them.
+
+### The regression check and the fifth fix round
+
+A checker for each rule then read c3a7f43: it ran the corpus on it against b979e0d and 1907446 case by case,
+read each commit of the fourth round and probed its boundaries, compared the tests and the corpus'
+expectations with b979e0d's, and checked that each added test fails without its change. No corpus case or
+vector was worse, and every changed expectation was one the owner's decision named. It found:
+
+| Rule | Severity | Problem | How it was settled |
+|---|---|---|---|
+| Stack | high | MOVEOWN made a toast-sized pop-up kept open in the corner while the page scrolled (a tray flyout, a download panel, a chat card) a notice, so a toast appearing over it, or sliding in as it closed, was read as its going and never covered: on 336 probe cases, 12,964 of 61,920 toast frames uncovered in the 168 with a scroll, against 9,067 at b979e0d, 31 cases worse | Fixed in the fifth round |
+| Stack | high | 0014fc0's going-with-the-page test (row 7 above) had lost its 2.1 s bound for the 85 of its 136 cases whose going is seen, which the owner's decision did not need, and so had its corpus copy | Fixed (9881889, test only) |
+| Stack | medium | A pop-up kept open in the corner while the page scrolls is a notice over no toast: 45 (672 s) on the 24 ten-minute pop-up pages with their scrolls' moves in the look data, about 1.9 every 10 minutes, against 14-34 at b979e0d; decision 8 allows 1 | Stated |
+| Stack | medium | K10's one row of slack at the slot toasts come to was held by no test or corpus case; without it the phantom twin goes uncovered again where the tray's badge lights under the first toast (1,795 frames) | A test (9d8fd09) |
+| Speech | high | A number, card, phone or ID number, listed name or password said just before "at" and a site written as one word became the address's name, and the larger email hit dropped its own hit, so it stayed readable wherever typed: 14 vectors with 35 typed copies, 120 generated with 264, and 2 listed names, all masked at b979e0d | Fixed (eb5e3d3) |
+| Speech | low | No test holds what the one-word-domain rule does when the name is the transcript's first word: "jsmith at gmail.com is my email" opening a recording gives no hit, and §7.2 does not say so | Open |
+
+**The fifth fix round** (merged at f168186 and ee5daa4 on 3 December, 05:12):
+
+- The stack (fix/w13-stack-r5). cd1e9a1: a toast arriving in a notice's box as the notice goes, the box
+  quiet in the frame after the going, is an appearance of its own; a going in one frame, or right after a
+  change across the box (80% or more of its tiles changed by regions not its own), is read both ways; those
+  second readings, toasts appearing at once as a notice goes, and goings right after the page are readings
+  in doubt, covered at most 30 s when pushed. 9e5fdd3 and 6651259 hold its conditions by tests and widen the
+  both-ways reading to whatever went and whatever follows. 0e6be87 tries a toast appearing at once over fewer
+  of a going's rows only when its top row lies in the box (unless the box is a reading in doubt), which
+  removed a notice over no toast cd1e9a1 had added (a chat card opened over a tray flyout on a page without
+  toasts). 5b0e096 holds the one row of slack of a going spanning the box by a test, 0ef07d5 states the
+  pop-up trade beside K12 and K10's one-row bound, c030e7a re-measures, and 1684e29 corrects §6.13's figures
+  for the probe. On the pop-up probe the frames uncovered went from 12,964 to 5,100 with a scroll and from
+  11,847 to 3,626 without (11,847 at b979e0d too), no case above the lesser of b979e0d and 1907446; on a
+  probe of a flyout sliding down out of view, from 6,319 to 715. The price: where a lone toast vanishes at
+  once, the emptied corner stays covered until a change there, at most 30 s a cover, which on 100 phantom
+  probes is 641 s over no toast in 40 (at most 51.2 s in one), against 57 s in 4 at c3a7f43 and 10.6 s in 2
+  at b979e0d.
+- The speech rule (fix/w13-speech-r5). eb5e3d3 changes two lines of said.ts: a hit inside a larger one is
+  dropped only when neither is an email, and an email said aloud has a group of its own, so a password said
+  in the same words keeps its own private bleep. 0faa0e8, 65f9fe7 and 2793e40 change only text. The
+  regression check's 136 vectors joined the corpus' final family; their 568 readable typed copies went to 0,
+  with no false hit. The price, stated in §7.2: Review lists two items over the same words (deleting the email
+  keeps the other), and the address reading also bleeps "at", the site and up to 3 words the name takes
+  before the number (273 may-words over the corpus, at most 5 in a vector).
+
+At the merged head ee5daa4 both typechecks, `i18n:check`, the build, the 56 auto-blur unit files (861 tests)
+and the full vitest (670 files, 8,912 passed, 8 skipped) passed, and A16 toasts, A16 toast-push, A7, A13 and
+A1 passed, each alone. Some of the round's commit messages, which cannot be amended, carry wrong figures:
+cd1e9a1, 6651259 and 0e6be87 say 360 pop-up cases, and cd1e9a1 says 9,786 frames at b979e0d and that it added
+no notice on recordings without toasts; the probe has 336 cases and b979e0d leaves 9,067, and 0e6be87 removed
+that notice. 9881889 says the fourth round's assertion passed under the regression check's mutant, where it
+failed 3 of 136 cases. §6.13 has the right figures (1684e29, 0e6be87).
+
 
 ## Sizes
 
