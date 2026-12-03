@@ -830,6 +830,20 @@ describe('auto-blur §6.13: the stack corpus, a case of each family', () => {
     expect(r.bad.filter((x) => 'CDEF'.includes(x[0]))).toEqual([])
   })
 
+  it("random2: animations off, a toast appearing at once in the slot a toast as tall vanished from 7 s before is a notice of its own: its change spans the slot's rows within a row, so the vanishing's second reading is no notice and takes no going of its own (session 544, 4K at 150%)", () => {
+    const size = { width: 3840, height: 2160 }
+    const g150 = geoOf(size, 1.5)
+    const ts: [number, number, number, boolean][] = [[6.3251, 11.3251, 240, true], [38.1415, 43.1415, 156, true], [50.3631, 55.3631, 156, true], [74.4817, 79.4817, 156, true], [74.5625, 81.6068, 156, true]]
+    const pages: [number, number, number][] = [[2.1299, 2.5442, 0], [7.9445, 8.459, 0], [11.1877, 11.4383, 0], [13.8449, 14.3808, 1], [21.0843, 21.8846, 0], [25.639, 26.4797, 0], [29.724, 29.881, 0], [38.0959, 38.5581, 0], [44.4978, 44.8114, 0], [46.6349, 46.8477, 0], [52.8101, 53.2216, 0], [62.1468, 62.808, 0], [64.9765, 65.3809, 0], [67.9478, 68.8698, 0], [71.0771, 72.0128, 0], [72.903, 73.1305, 1], [80.0743, 80.8925, 0], [87.0856, 87.8187, 0]]
+    const half: Box = [1920, 0, 1920, 2160 - 48 * 1.5]
+    const r = run({ size, fps: 60, seconds: 90, toasts: lifted(g150, ts, true, true), extra: (t) => pages.filter(([a, b]) => t >= a && t < b).map(([, , k]) => (k ? half : pageOf(g150))) })
+    // B vanishes at 43.14 s and C appears at once in its slot at 50.36 s. Read as spanning the slot only where its rows are
+    // the slot's exactly, C's change covered fewer of them, so the vanishing's second reading (a toast appearing at once in
+    // B's place) was a notice whose going took C's arrival, and C went uncovered (297 frames). (A and B go uncovered at
+    // every version.)
+    expect(r.bad.filter((x) => x[0] === 'C')).toEqual([])
+  })
+
   it('no-toast-real: the look data of a cached e2e recording with no toast (A1: eight pages with scrolls, 60 s) give no notice', () => {
     const c = realLook('a1')
     expect(findNotices(c.look, screen(c.fps))).toEqual([])
