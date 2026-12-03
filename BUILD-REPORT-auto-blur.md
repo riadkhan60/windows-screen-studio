@@ -410,6 +410,118 @@ and E13 (a build of Flown from before wave 10 in `SSW_E2E_BASELINE_APP`, the pre
 `SSW_E2E_SOUND_RELEASE`). No real failure was found, so no fix or regression test came from this run.
 
 
+## The independent review and what followed
+
+An independent review read the tree of the final verification (0fb0616, 24 November 2026) through five
+lenses, each with its own reviewers and a verifier who ran every finding before it counted: the outputs
+(every path a frame or a text leaves Flown by), Find's finding of text on the screen, spoken secrets and
+projects, the reader and its UI, and the build's integrity (its tests, its design text and this report
+against the code and the logs). It confirmed **28 findings, 10 high, 11 medium and 7 low**, and refuted 4;
+none was left unverified. Their fixes were merged at f50145f (25 November). Four check rounds of those
+fixes followed, their fixes committed on this branch on 30 November, and three of the findings ([4], [11]
+and [16]) kept coming back. The two rules behind those three, a pushed stack of pop-up
+notifications (`notices.ts`, §6.13) and the secrets said aloud (`said.ts`, `saidDigits.ts`, `spoken.ts`
+and `tables.ts`, §7.2-7.3), were then rebuilt on corpora of every case written so far (1 December),
+checked and fixed in three more rounds, checked a last time, and fixed in two more rounds after the
+owner's three decisions of 2 December 2026. The code's head is ee5daa4 (3 December); the commits after it
+change documentation only.
+
+### The review's findings and their fixes
+
+The numbers in brackets are the review's own. Each change of code is its own commit with a test that fails
+with the old code put back, seen by its fixer and again by the check rounds; some commits named beside them
+only add a test or change the design's text (the section is named). The last column names the test files
+(`tests/<name>.test.ts`) that hold the tests, and A-numbers are cases of `auto-blur.e2e.cjs`.
+
+| # | Lens, severity | Finding | Fixed by | Tests |
+|---|---|---|---|---|
+| [0] | outputs, high | Graphics made from the captions before Find (list cards, keyword pop-ups without an anchor, counter labels, quote cards) drew the secrets said aloud | abd6d24; 0f06541 for the captions' AI summary when copied | `autoBlurGraphicsMask`; `captionsPanel` |
+| [1] | outputs, high | *Copy chapters* and the per-chapter names used the stored chapter titles | 9787455; 3c979a5 (one pure helper, `exportNames`); 8473d3a (§7.5) | `autoBlurOutputNames`, `importedProject`, `captionsPanel` (the guide's name); A7 now also checks *Copy chapters* and the file names |
+| [2] | finding, high | A key typed or pasted on a terminal's last line, then Enter: the typing rule held its band where the key scrolled to, so the key showed outside its cover while it was typed | 58fe66c, 5d5dc1e | `autoBlurScan`, `autoBlurWalk` (three); A16 `key-then-enter` (843572f, 774b5ef) |
+| [3] | finding, high | Stop while a span's walks ran left the starts they had not reached covered only from or to their read | f5c1200 | `autoBlurScan` |
+| [4] | spoken-projects, high | A number beside a number word across a sentence end ("4917 6123 4567 8904. One second" read as 17 digits): the first version's finding 10 back | a93adc3, 89a492e, then the check rounds' fixes, then the rebuild (below) | `autoBlurSaid`, then the speech corpus (`autoBlurSaidCorpus`, `autoBlurSaidReadings`) |
+| [5] | spoken-projects, high | A translation sent before Find and answered after it was stamped as masked, so the card showed in burned-in and exported translated captions; the reverse race kept bullets | 8ee39eb (`maskedWhenSent`) | `autoBlurTranslateAgain`, `autoBlurMasking`, `captionTracks`, `languagesSection`, `provenance` |
+| [6] | reader-ui, high | The Covers row moved the focus to the n-th drawn bar when the timeline drew only part of the row, so Delete uncovered another cover | df8fb7f, 3816878 | `autoBlurCoverUi` |
+| [7] | integrity, high | A key pasted after a label already on screen was read through a settle area that cut the label (`ken:`) | 8334450; 1e0fab2 (the reach stops at 960 screen px, not video px); 90fde13 (the stretch past the stop read beside the area); db35c4e (§5.4) | `autoBlurPlan`, `autoBlurScan`; A16 `paste-after-label` (d7bf985) and `long-key-after-label` (a6783f4) |
+| [8] | integrity, high | `aws configure`'s "AWS Secret Access Key [None]: " was not read as a label | 3420f5f (a hint of up to 40 characters in brackets or parentheses before the colon) | `autoBlurScreenRules` |
+| [9] | integrity, high | Output file names (the chapter parts, the batch files, the default save name, the guide's file) came from the raw project | as [1] | as [1] |
+| [11] | finding, medium | A pushed stack of toasts was never covered at its new slot, nor the new toast | d5b7539 with A16 `toast-push` (3ff5156), then 5983838, 0014fc0 and f1fd9c5, then the rebuild | `autoBlurFound`, then `autoBlurStack` and the stack corpus (`autoBlurStackCorpus`) |
+| [12] | finding, medium | The helper's ffmpeg time limit counted time paused while recording | 184e74b, 18e488a | the Rust test `time_paused_does_not_count_against_the_limit` |
+| [13] | finding, medium | A failed read's lost area started at the failed read's own frame | 6a6f053, 4d45c7c | test 154 and new `autoBlurScan` tests |
+| [14] | finding, medium | The look cache of a recording over about 24 minutes (a line over 16 MiB) was never read back | c4730ec (`parseLookFrames`) | `autoBlurScan` |
+| [15] | finding, medium | The template search that evidence of absence rests on used a grid coarser than the helper's ±8 px window | fc33525 (a candidate every 16 video px); ba8670e (skipping what cannot hold the text, a shared integral image, faster scoring); c52da65 (§5.8, the cost) | `autoBlurWalk` (three); the Rust tests of `follow.rs` |
+| [16] | spoken-projects, medium | A code said in pairs was never found | a93adc3, 20724f2, 63ed6a9, then the rebuild | `autoBlurSaid`, then the speech corpus |
+| [17] | spoken-projects, medium | Tidy captions' AI fix stored the bullets of a masked request | 9922434 (`keepMaskedCaptions`) | `cleanupAiFix` |
+| [18] | spoken-projects, medium | A number found with a filler or a less common number word got no digit form | db9610c (`runDigitsOf`) | `autoBlurSaid` |
+| [20] | reader-ui, medium | Stop in Follow or in *Cover this text everywhere* stopped Find too | 7f0840e (`privacy:stopFind` takes the run's request id) | `autoBlurCoverUi`, `autoBlurFindIpc` |
+| [21] | finding, low | One helper death while following failed every later span, and a helper ready only after its wait stayed open | fdc649a | `autoBlurScan` |
+| [22] | spoken-projects, low | Tidy captions with bleeping cut at 2,000 bleeps and lost the latest private bleeps | 407db6d (`keptBleeps`) | `autoBlurData` |
+| [23] | reader-ui, low | Follow pressed with the keyboard dropped the focus | 39f9eae | `autoBlurCoverUi` |
+| [24] | reader-ui, low | A length chosen with the keyboard in Add cover's menu dropped the focus | 39f9eae | `autoBlurCoverUi` |
+| [25] | reader-ui, low | *What Find does not see* opened inside the result line's live region | 9175435 | `autoBlurFind` |
+| [26] | reader-ui, low | The copies offer ignored the copies it skipped and could say it covered 0 copies | d618142 (one new message, `privacy.copies.notCovered`, with its meta: 5,783 English messages) | `autoBlurNotes` |
+| [27] | integrity, low | *Cover this text everywhere* showed Find's whole estimate when it only searches the reads main kept | ab84d48, 782502b | `autoBlurCoverUi`, `autoBlurFindIpc`, `autoBlurScan` |
+
+**Duplicates.** [10] (outputs, medium) is [5]'s race seen from the translated captions, and [19]
+(spoken-projects, medium) is [1] under the same title; [9] is [1] seen in more outputs and was fixed by the
+same commits. The reader-ui lens's second item, refuted below, is [12] seen from the recorder.
+
+**Refuted, and why.**
+
+- The finding lens's sixth item (at 60 fps a text's end is read a frame late): the union keys between
+  analysed frames keep the text covered (`drawnBox`); in its verifier's run no frame of 24 was uncovered at
+  1,500, 600 or 240 px/s.
+- The spoken-projects lens's seventh item (one bullet per letter tells a PIN's length, narrowing it to 256
+  candidates): that is the design (§7.3, §7.4, §0 question 19), held by tests 18 and 21.
+- The reader-ui lens's second item (recording for over a minute while Find runs trips the helper's ffmpeg
+  limit): not reachable, as the helper pauses only while the recording toolbar shows, a recording starts
+  from Home, and leaving the editor stops Find. [12] fixed the limit anyway.
+- The integrity lens's fourth item (a key read out with its label gets no private bleep): far-fetched, and
+  stated in §7.2: no spoken kind is a key (`SAID_KINDS` holds card, code, phone, ID, password, email and
+  name, as a probe confirmed). FEATURES.md and RELEASE-NOTES.md said a key read out gets a private bleep;
+  both now say which secrets said aloud are bleeped (90fd2b2).
+- [18]'s second half (a phone typed with its area code in brackets, with +1 or with dots keeps its typed
+  copy readable) was refuted by its verifier; the first check round after the rebuild masked those typed
+  copies later (its P5, below).
+
+**Fixed in the same work, not a finding.** The PC's phone region now comes from Windows' format locale
+whatever the UI's language (7fe297d, 34289ba; `autoBlurFind`): *Phones of an English UI*, which *What is
+left* listed as found since.
+
+### The four checks of the fixes
+
+Each check re-ran the review's probes on the merged fixes, checked that each new test fails without its
+fix, and probed around each fix. Their fixes were committed on this branch on 30 November.
+
+1. **On f50145f** (a check of the finding fixes and one of the text and UI fixes). High: at 100% display
+   scale a value whose padded area came near 960 px got a short reach, and its label was cut ([7]:
+   64-character secrets after common labels in a 16 pt terminal font); 89a492e's gate dropped whole runs
+   ([4], the first version's finding 10 back). Medium: d5b7539 kept a stack covered to the end of the
+   recording whenever the corner changed ([11]); the pairs rule took times, prices and ratios for codes
+   ([16]). Low: a code in two groups parted by a full stop lost its joined form; the `exportNames` test
+   passed without its fix. Settled by 90fde13, 5983838, f33aa74, 20724f2 and 3c979a5, with a6783f4 (A16
+   `long-key-after-label`), db35c4e and 8473d3a.
+2. **On 8473d3a.** High: 5983838 ended a stack at its last change of its own, not at its last toast's
+   going (low: corner changes still kept it); f33aa74 lost a number's last digits when the speech went on
+   after it. Medium: 20724f2 lost pairs after fillers, ellipses, number words, the Spanish label and
+   repeats. Settled by 0014fc0, a23407c and 63ed6a9.
+3. **On 63ed6a9.** The stack, high: its count missed toasts arriving with the page or within a push;
+   medium, changes that were no going counted as goings; low, two goings 0.1-0.3 s apart counted as an
+   arrival. The speech, medium: one ellipsis inside a number cut it; low, the series rule joined the next
+   sentence's number word, a repeat was doubled, and two conditions no test held. Settled by f1fd9c5,
+   997ca01, 7bd2f95 and 8afdc25.
+4. **On 8afdc25.** The stack, medium: its look-ahead could not tell a new arrival from a toast still
+   there; low, one frame at an edge, three conditions no test held, and §6.13's claim of 150% display scale
+   (all 1,000 random seeds were at 100%). The speech, medium: 997ca01 broke ellipsis dictation; low, a
+   number word before a code joined it, a code said three times got one form, and §7.2 was stale. The
+   speech was settled by 61e4c33, 83e467f, 83cd9c3 and 1907446. The stack's patch was never committed: the
+   rule was rebuilt instead, and the patch became a version the corpus compares (`1907446+fxF-partial-11`
+   below).
+
+Round after round a fix for one case of [4], [11] or [16] broke another case no test held: each rule had
+grown case by case, with no set of every case to measure a change against.
+
+
 ## Sizes
 
 | What | Size | Against |
