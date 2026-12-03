@@ -7,8 +7,9 @@
   codes, keys and tokens, email addresses, card, bank, phone and ID numbers, names you list and
   pop-up notifications with solid covers that follow the text as it scrolls. Review them in *Review*
   (*Keep covered* or *Uncover*, *Peek* under a cover, Check rows first); every export, thumbnail,
-  guide screenshot and copy is covered. With captions, numbers and keys read out loud get private
-  bleeps and are masked in captions, translations, chapters and AI requests. Draw your own covers with
+  guide screenshot and copy is covered. With captions, card, phone and ID numbers, codes, passwords,
+  email addresses and names you list, read out loud, get private bleeps and are masked in captions,
+  translations, chapters, file names and AI requests. Draw your own covers with
   the *Cover* tool, follow them, or cover a text everywhere it shows. The text reader is a 27.6 MB
   download, the first time you use it, checked before use; nothing leaves your PC. Blur and pixelate
   now say that blurred text can sometimes be read back, with *Turn into a cover*.
