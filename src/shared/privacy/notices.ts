@@ -781,10 +781,10 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
   const used = new Set<string>()
   // The regions of a notice's going in one frame: read both ways (it went, or something appeared in its place at once).
   const twice = new Set<string>()
-  // The regions of a notice's going right after a change with the page across its box: read both ways (it went, or a toast
-  // arrived whose start the page hid).
+  // The regions of a going right after a change across its box by regions not its own (the page, a toast sliding in): read
+  // both ways (it went, or a toast arrived whose start that change hid).
   const hid = new Set<string>()
-  // The regions of a notice's going that may be a toast appearing at once over fewer of its rows (tried as appearances).
+  // The regions of a going that may be a toast appearing at once over fewer of its box's rows (tried as appearances).
   const sudden = new Set<string>()
   for (let i = 1; i < n; i++) {
     for (const region of regionsAt(look, i)) {
@@ -867,17 +867,15 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
       // Sliding out: the frames of half a second after it starts going. Its going is never an appearance, but a toast
       // arriving in its box then is no part of it, and is tried as an appearance of its own: one sliding in (a strip at the
       // frame's right edge that the next frames widen leftward by more than two tiles), or one appearing at once over fewer
-      // of its rows (more than a tile fewer: a toast over a taller pop-up), which the next frame changes no further unless
-      // the whole box changes.
+      // of its rows (more than a tile fewer: a toast over a taller pop-up), the next frames changing it further or not.
       const spans = (g: TileBox): boolean => g.r0 <= box.r0 + 1 && g.r1 >= box.r1 - 1
       const slides = (k: number, g: TileBox): boolean => g.c1 >= cols - 2 && slideIn(k, g).box.c0 < g.c0 - 2
-      const atOnce = (k: number, g: TileBox): boolean => !spans(g) && (k + 1 >= n || touching(k + 1, g).every(spans))
       let last = gone
       if (gone >= 0) for (let k = gone + 1; k < n && frames[k].t - frames[gone].t <= SLIDE_S && ownCount(k, box) > 0; k++) last = k
       const seen = gone >= 0 && seenStill(j, gone, box)
-      // A going right after a change with the page across the box (80% of its tiles changed by regions not its own within
-      // half a second before) may be a toast arriving whose start the page hid: when the box is quiet after it, it is read
-      // both ways.
+      // A going right after a change across the box by regions not its own (80% of its tiles within half a second before:
+      // the page, or the next toast sliding in) may be a toast arriving whose start that change hid: it is read both ways,
+      // whether what went was a notice or not and whether the box is quiet after it or not.
       let hidden = false
       for (let k = gone - 1; gone >= 0 && k > j && frames[gone].t - frames[k].t <= SLIDE_S; k--)
         if (count(k, box) - ownCount(k, box) >= ACROSS * total) hidden = true
@@ -891,7 +889,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
           for (const g of touching(k, box)) {
             const kg = `${k}:${g.c0}:${g.r0}`
             if (seen && quiet && slides(k, g)) continue
-            if (seen && quiet && atOnce(k, g)) {
+            if (seen && quiet && !spans(g)) {
               sudden.add(kg)
               continue
             }
@@ -899,7 +897,7 @@ export function findNotices(look: LookData, project: Pick<Project, 'capture' | '
               twice.add(kg)
               continue
             }
-            if (seen && quiet && notice && !again && hidden) {
+            if (seen && !again && hidden) {
               hid.add(kg)
               continue
             }

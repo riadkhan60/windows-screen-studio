@@ -376,6 +376,26 @@ describe('auto-blur P4: notices and found covers', () => {
     }
   })
 
+  it("A going right after a change with the page across its box is covered at most 30 s too where what went lived too short for a notice: its second reading, a toast that may have arrived under the page, pushed within 30 s is covered until the push, later for its first 30 s", () => {
+    const at60 = { capture: { ...screen.capture, fps: 60 } }
+    const PAGE: Box = [0, 0, 1920, 1032]
+    const atOnce = (from: number, to: number, y: (t: number) => number): Toast => (t) => (t >= from - 1e-6 && t < to - 1e-6 ? [TOAST_X, y(t), TOAST_W, TOAST_H] : null)
+    const low = (): number => TOAST_LOW
+    // Animations off. A shows 8.5-10 s, too short for a notice (it goes uncovered), and vanishes at once right after the page
+    // changes across it, 9.5-9.95 s: its going is read both ways (it went, or a toast arrived in its slot whose start the
+    // page hid). `gap` s later B appears in the slot and C 0.1 s after it, pushing B up a slot.
+    for (const gap of [20, 31]) {
+      const t1 = 10 + gap
+      const toasts = [atOnce(8.5, 10, low), atOnce(t1, t1 + 6, (t) => (t < t1 + 0.1 - 1e-6 ? TOAST_LOW : TOAST_HIGH)), atOnce(t1 + 0.1, t1 + 6.1, low)]
+      const found = findNotices(toastLook(toasts, t1 + 15, (t) => (t >= 9.5 && t < 9.95 ? [PAGE] : [])), at60)
+      expect(uncoveredToasts(found, toasts, t1 + 15).filter((s) => s[0] !== 'A'), `B ${gap} s after A`).toEqual([])
+      // The emptied slot is covered from A's going until B comes, at most 30 s.
+      const overSlot = found.filter((n) => n.start < t1 - 0.05 && n.end > 10.5 && n.box[1] <= TOAST_LOW + 1 && n.box[1] + n.box[3] >= TOAST_LOW + TOAST_H - 1)
+      expect(overSlot.some((n) => n.start <= 10.02 && n.end >= Math.min(t1, 40) - 0.05), `B ${gap} s after A`).toBe(true)
+      expect(overSlot.filter((n) => n.end > 40.5), `B ${gap} s after A`).toEqual([])
+    }
+  })
+
   it('A toast pushed up a slot by the next one, as Windows stacks them, is covered at its new slot and the new one in the old slot, each in every source frame, until the last of them goes; the toasts going are no new notices (found by review: the push was taken for the first toast going, its regions never tried as an appearance, and each going became a cover to the end)', () => {
     // Windows' toasts at 1080p60: 364×104, 12 px from the right edge, the bottom slot 12 px above a 48 px
     // taskbar, the slot above 8 px higher; each slides in from the right over 0.3 s and out the same way.
