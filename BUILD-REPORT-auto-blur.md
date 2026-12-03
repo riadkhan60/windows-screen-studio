@@ -521,6 +521,153 @@ fix, and probed around each fix. Their fixes were committed on this branch on 30
 Round after round a fix for one case of [4], [11] or [16] broke another case no test held: each rule had
 grown case by case, with no set of every case to measure a change against.
 
+### Why the two rules were rebuilt, and how
+
+Both rules were rebuilt on 1 December under three principles: (a) privacy first: where the evidence reads
+two ways, cover both readings; (b) bounded: every cover and every reading has a stated cap; (c) simple:
+each condition is pinned by a test that fails when the condition is changed, checked by mutation. First a
+corpus for each rule: every case the review, the four checks, the fixers and the tests had written, each
+with its truth, new families generated for what none of them covered, and a harness that runs any version
+on the corpus in one command. The corpora live in the build's scratch folder (`rethink/stack-corpus` and
+`rethink/speech-corpus`), not in the repository; the unit tests `autoBlurStackCorpus` and
+`autoBlurSaidCorpus` hold cases taken from them. Then two designers for each rule each wrote a design and
+measured it on the corpus, and a builder judged the two and built one.
+
+**The stack corpus**: 23 families, 6,513 cases written, 5,951 of them distinct, 8,972,247 toast frames.
+
+| Family | Written / distinct | Family | Written / distinct |
+|---|---|---|---|
+| review | 6 / 6 | new-top-right | 45 / 43 |
+| check1 | 14 / 13 | twins | 8 / 8 |
+| check2 | 228 / 225 | opaque | 156 / 74 |
+| check3 | 137 / 129 | random-fxE | 1,000 / 1,000 |
+| check4 | 504 / 504 | random-fxE-scaled | 1,800 / 1,800 |
+| fixers | 593 / 180 | random2 | 1,000 / 1,000 |
+| a16-real | 7 / 4 | no-toast-real | 83 / 46 |
+| new-long-gaps | 288 / 280 | no-toast-synthetic | 2 / 2 |
+| new-anim-off | 104 / 104 | no-toast-random | 24 / 24 |
+| new-click | 192 / 192 | no-toast-popups | 24 / 24 |
+| new-scroll | 216 / 211 | speed | 2 / 2 |
+| new-distractors | 80 / 80 | | |
+
+**The speech corpus**: 18 families, 8,324 vectors with 21,322 typed copies; 183 vectors must give no hit,
+19 are soft (no secret, but numbers that read as one, so a hit is counted apart), and 212 sit under a limit
+the design states.
+
+| Family | Vectors | Family | Vectors |
+|---|---|---|---|
+| review-2nd | 50 | gen-breaks | 1,597 |
+| finding10 | 7 | gen-breaks-bn | 161 |
+| check1 | 91 | gen-breaks-hi | 126 |
+| check2 | 146 | gen-breaks-es | 156 |
+| check3 | 42 | gen-neighbours | 721 |
+| check4 | 42 | gen-repeats | 274 |
+| fixers | 23 | gen-fillers | 217 |
+| tests | 92 | gen-split-ids | 486 |
+| check4-gen | 3,998 | gen-must-not-hit | 95 |
+
+The stack's measures are: toast frames left uncovered, seconds of cover past the toasts, stacks covered more
+than 30 s past their last toast, notices over no toast, and the cases' own expectations failed. The speech
+rule's are: vectors that leak (a secret word heard or a typed copy readable), secret words heard, typed
+copies readable, hard and soft false hits, neighbouring words bleeped that the words cannot tell from the
+secret's, words bleeped past the item, and safe texts masked.
+
+**The stack's two designs**, on the 5,951 distinct cases:
+
+| Version | Frames uncovered | Cover past the toasts | Stacks over 30 s | Notices over no toast | Expectations failed |
+|---|---|---|---|---|---|
+| A (ae0d91c): each row of the stack's column is empty, held or in doubt, and the stack is followed until 30 s after the last change that could have brought a toast; 52 conditions, every mutant killed | 921,707 | 33,371 s | 47 | 192 (1,147 s) | 62 |
+| B (65fd75b): a stack ends only on evidence that its corner is empty; 40 conditions | 1,008,030 | 40,540 s | 72 | 212 (1,200 s) | 63 |
+| The lead then, 1907446 (a count of the stack's toasts) | 1,178,156 | 35,857 s | 31 | 263 (1,243 s) | 196 |
+
+A left fewer frames uncovered than B in 1,166 cases (93,433 frames), B fewer than A in 7 (7,110). Once B's
+corner is empty, every change of the page extends its watch by 30 s, so behind a busy page a stack never
+ends: on a family the builder added (`new-after-stack`, 144 busy ten-minute pages long after a stack) B made
+66 notices over no toast (4,808 s, covers up to 104 s long), A 6 (370 s) and 1907446 none. The builder chose
+A and grafted nothing of B: B's evidence that a toast is kept helps only toasts shown 30-60 s, which no
+notice rule finds, and it needs following past the 30 s cap. Merged at 36bb007; on the 6,095 cases with the
+builder's family it leaves 921,707 frames uncovered, 33,374 s of cover past the toasts, 47 stacks over 30 s,
+291 notices over no toast (3,036 s) and 62 expectations failed, against 1,178,156, 35,907 s, 31, 356 and 196
+at 1907446.
+
+**The speech rule's two designs**, on the 8,324 vectors:
+
+| Version | Vectors leaking | Words heard | Copies readable | Hard / soft false hits | Neighbours bleeped | Past the item | Safe texts masked |
+|---|---|---|---|---|---|---|---|
+| A (7fc55f1): every reading of a run, one hit for their union; 11 conditions | 1,089 | 2,341 | 1,423 | 14 / 13 | 4,273 | 52 | 3 |
+| B (a66be66): a table of five rows for the breaks inside a number | 879 | 1,675 | 1,237 | 14 / 13 | 3,739 | 52 | 2 |
+
+B leaked less on 278 vectors, through its rule for codes said in pairs; A less on 147, where B's rows 2 and 3
+keep the next sentence's number word heard ("my PIN is four eight two nine. Thirteen and then I press enter"
+leaves "Thirteen" heard), against principle (a). The builder chose A with B's pairs rule, narrowed: a full
+stop parts pairs only as a code word's value, and three pairs anywhere in the label context only when said
+in one go, because B's rule as written took "Look at the code on line twelve. Fifteen. Twenty.", "It runs at
+ten. Eleven. Twelve." and "lines 12. 15. 20" for codes. A family of 11 vectors written to judge the two
+(`judge`) added three rules: a tens word joins the ones word after it only with no mark between ("30… Two"
+and "ten five" are two numbers); repeats are found from any edge; and a code read labels the same number said
+again within 12 words or 10 s (the first round below dropped that distance). On the 8,335 vectors with that
+family the build (33ee896) gives 767 / 1,506 / 873 / 14 / 13 / 4,295 / 52 / 4 in the table's order, against
+A's 1,095 / 2,358 / 1,435 / 14 / 13 / 4,277 / 52 / 5 and B's 884 / 1,682 / 1,247 / 17 / 13 / 3,744 / 61 / 3.
+All 36 of its conditions are killed by mutation. Merged at 69583c4.
+
+### Three check-and-fix rounds after the rebuild
+
+Each round had a checker for each rule (the corpus run on the head against every version, case by case;
+probes for defects the corpus did not hold; a mutation check of each condition; the design read against the
+code), then a fixer for each rule, who added the check's cases to the corpus as a family of its own
+(`check-r1`, `check-r2`, `check-r3`), ran every earlier version on it, and fixed each confirmed problem with
+a test seen to fail first. The P-numbers are the checks' own.
+
+**Round 1** (merged 1 December):
+
+- The stack, 7 problems, 22 commits (3133157 to 19a5742), merged at 5593433. P0 high: a change behind the
+  stack's see-through toasts was read as their going, and both went uncovered. P1 a toast of a pushed stack
+  replaced or redrawn in place read as its going; P2 a video playing in the corner column kept a stack
+  followed and made stacks with no toast; P3 toasts at common display setups fell outside the 12-30% width;
+  P4 stated bounds no test held; P5 false notices when the page scrolls after a stack; P6 the column growing
+  with the pointer.
+- The speech, 11 problems, 14 commits (0960606 to e1abce4), merged at ddd786c. P0 high: a pause written
+  inside a tens number split it (a regression against 1907446). P1 the forms cache thrown away at each
+  caption keystroke (32 ms each on a two-hour transcript); P2 joined readings with no cap (false card hits of
+  27-51 words in long lists); P3 a code said again late, or once before its code word, heard; P4 conditions
+  no test held; P5 phones typed with a country code, with dots or with the area code in brackets; P6 a
+  leading "oh"; P7 "double" and "triple"; P8 modals before "be" beyond will, would, should and must; P9
+  decimals and prices near a code word taken for codes; P10 stale text.
+
+**Round 2** (merged 1 December):
+
+- The stack, 8 problems, 8 commits (5b60e8e to db542d0), merged at a277892. P0 high: with animations off a
+  toast replaced or redrawn at once in its slot was never covered (a regression); P1 high: the push's settle
+  condition rejected real pushes when something behind the slot kept changing. P2 a start one analysed frame
+  late at 48-240 fps; P3 no cap on how long a stack is followed; P4 hover highlights behind the see-through
+  toasts; P5 eleven more bounds no test held; P6 text; P7 a cover item 34 ms long.
+- The speech, 12 problems, 21 commits (02f5f71 to ff52b6e), merged at d14590e. P0 high: a card or a
+  Bangladeshi mobile said pair by pair taken for a list read aloud (a regression). P1 hesitations inside a
+  tens pair; P2 and P3 conditions no test held; P4 the price of "a code read labels every other saying of its
+  number" measured where it could not show; P5 only "is" and its translations in the table, not "was" or "be";
+  P6 the code shape as §7.2 stated it; P7 phones typed with a trunk 0; P8 a short number right after a code;
+  P9 digit words joined with hyphens; P10 PINs that are birth years; P11 text.
+
+**Round 3** (merged 2 December):
+
+- The stack, 8 problems, 11 commits (e10fde7 to da20813), merged at a1c21fd: P3 a tall toast pushed by an
+  ordinary one; P4 toasts over 840 px and 30% of the frame at 300% and other high-DPI laptop scales; P5
+  twelve conditions no test held; P6 text; P7 a toast already showing when the recording starts. Three were
+  left for the owner, as each traded privacy against older test expectations or against decision 8: P0 high,
+  **K10**, the phantom twin (with animations off, a toast replaced in its slot at once was left uncovered
+  whenever a newer one appeared at once in that slot within 30 s); P1, **K11** (in a stack, a toast in doubt,
+  its rows crossed by a page change or come next to one, was covered only up to that change however long it
+  stayed); and P2, **K12** (a picture-in-picture video whose motion reaches its window's right edge is taken
+  for toasts sliding in: 653 notices over no toast on 24 recordings without a toast, 72 at 1907446).
+- The speech, 9 problems, 12 commits (18a7372 to 1188d08), merged at 641cc74. P0 high: a secret said in
+  number words stayed readable in the texts made from the captions before Find (the spoken forms were digits
+  only); P1 high: an email said with "dot" in its name kept its typed copy readable. P2 numbers said as a
+  password or a one-time password; P3 `:` and `=` never matched; P4 English digits written in Devanagari; P5
+  26 conditions no test held; P6 card readings across lists of single digits; P7 a secret said inside an
+  ordinary bleep made before Find; P8 a CVV said aloud.
+
+b979e0d, a commit of the test plan after the round's merges, is the tree the final check read.
+
 
 ## Sizes
 
