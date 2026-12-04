@@ -14,6 +14,10 @@ published.
 The draft "Flown 0.7.1" on GitHub (built from 72103c0 on 31 October 2026) is never to be published: a person deletes
 it on GitHub before 0.8.0 is published (it has no tag, so nothing else goes with it).
 
+**4 December 2026:** the owner renamed the default branch `ccr-b6df7cf7-yked87` to `main` on GitHub. Where these docs
+say `ccr-b6df7cf7-yked87`, read `main`. Work is pushed to `ccr-b6df7cf7-yked87-wip` and reaches `main` through a pull
+request that the owner merges.
+
 ## Checkpoint (7 November 2026)
 
 Work is **running** again (the user said continue on 6 November).
