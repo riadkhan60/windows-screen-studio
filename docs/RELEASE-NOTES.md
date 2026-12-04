@@ -3,75 +3,101 @@
 ## 0.8.0
 
 - **Flown updates itself**: it looks for a new version a few times a day, downloads it in the
-  background and installs it when you close Flown. *Restart now* installs it at once (it waits while
-  you record, export or make captions). Settings › About shows what is new, *Check for updates* and
-  the switch *Update Flown automatically*. Updates come from Flown's page on GitHub. Install this
-  version by hand once; every later version arrives by itself.
+  background and installs it when you close Flown. *Restart now* installs it at once (while you
+  record, export or make captions, it says what to finish first). Settings › About shows what is
+  new, *Check for updates* and the switch *Update Flown automatically*. Updates come from Flown's
+  page on GitHub. Install this version by hand once; every later version arrives by itself.
 - **Suggested AI models stay current**: the models Flown suggests for each AI provider are refreshed
-  with the update check, and Settings › AI tells you when a provider uses a model that is being
-  retired (OpenAI retires `whisper-1` on 26 February 2027). Models you chose are never changed.
-- **Private by design**: an update check sends nothing that identifies your PC, and a release that is
-  pulled is never installed.
+  with the update check, and Settings › AI providers tells you when a provider uses a model that is
+  being retired (OpenAI retires `whisper-1` on 26 February 2027). Models you chose are never
+  changed.
+- **Private by design**: an update check sends nothing that identifies your PC, and a release that
+  is pulled is no longer offered (a copy that was already downloaded is dropped at the next check).
+- **Fixed: the camera's background blur stays on your PC**: it no longer sends usage statistics to
+  Google while it is on.
 - **Private information is covered for you** (F-07, LT-05): *Find private info…* in the Shapes tab
   (also in the palette and Polish) reads the screen on this PC and covers passwords, codes and QR
   codes, keys and tokens, email addresses, card, bank, phone and ID numbers, names you list and
   pop-up notifications with solid covers that follow the text as it scrolls. Review them in *Review*
-  (*Keep covered* or *Uncover*, *Peek* under a cover, Check rows first); every export, thumbnail,
-  guide screenshot and copy is covered. With captions, card, phone and ID numbers, codes, passwords,
-  email addresses and names you list, read out loud, get private bleeps and are masked in captions,
-  translations, chapters, file names and AI requests. Draw your own covers with
-  the *Cover* tool, follow them, or cover a text everywhere it shows. The text reader is a 27.6 MB
-  download, the first time you use it, checked before use; nothing leaves your PC. Blur and pixelate
-  now say that blurred text can sometimes be read back, with *Turn into a cover*.
-- **Captions keep working after OpenAI retires whisper-1** (NW-09): OpenAI removes `whisper-1` on
-  26 February 2027. Flown now works with its replacement, `gpt-transcribe`, which gives text
-  without timings: Flown times each word from where the recording has sound and marks those times
-  as estimated (the Captions and Transcript tabs say so, and point to *Captions on this PC* for exact
-  times). New OpenAI providers use `whisper-1`, with exact word times, until the suggested models
-  move to `gpt-transcribe` near that day, and then move with them; type `gpt-transcribe` in
-  Settings › AI providers to use it sooner. A request to a retired model now says plainly what to
-  choose instead.
+  (*Keep covered* or *Uncover*, *Peek* under a cover, Check rows first); every export, thumbnail and
+  guide screenshot is covered, and so is every copy made after Find (Find offers to cover the copies
+  made before it). With captions, card, phone and ID numbers, codes, passwords, email addresses and
+  names you list, read out loud, get private bleeps and are masked in captions, translations,
+  chapters, file names and AI requests. Draw your own covers with the *Cover* tool, follow them, or
+  cover a text everywhere it shows. The text reader is a 27.6 MB download, the first time you use
+  it, checked before use; nothing leaves your PC. Blur and pixelate now say that blurred text can
+  sometimes be read back, with *Turn into a cover*. A project with covers still hides the covered
+  places when it is opened in an older Flown.
+- **Captions keep working after OpenAI retires whisper-1** (NW-09): OpenAI removes `whisper-1` on 26
+  February 2027. Flown now works with its replacement, `gpt-transcribe`, which gives text without
+  timings: Flown times each word from where the recording has sound and marks those times as
+  estimated (the Captions and Transcript tabs say so, and the Captions tab points to *Captions on
+  this PC* for exact times). New OpenAI providers use `whisper-1`, with exact word times, until the
+  suggested models move to `gpt-transcribe` near that day, and then move with them; type
+  `gpt-transcribe` in Settings › AI providers to use it sooner. A request to a retired model now
+  says plainly what to choose instead.
 - **Speaker labels**: Gemini tells speakers apart, and recordings with separate microphone and
   computer-sound tracks get *You* and *Others* with no AI. Rename a speaker once for every caption;
   names show in the Captions and Transcript tabs, in WebVTT voice tags, optionally in SRT and text
-  files, and optionally on the video (*Show speaker names*).
+  files, and optionally on the video (*Show speaker names*). Captions can also show each speaker in
+  a colour of their own (*A colour for each speaker*).
 - **Review mode** (E-02): *Review* in the editor's title bar (or `Shift+R`) lists every change Flown
   made by itself (auto zooms, camera moves, silences and idle time cut or sped up, fillers removed)
   in time order. Play each one, then *Keep* it or *Remove* it to get back what was there; *Keep all*
-  or *Remove all* of a kind. Every choice is one undo step, and it all works from the keyboard.
+  of them, or *Remove all* of one kind. Every choice is one undo step, and it all works from the
+  keyboard.
 - **Publish: the text to post with your video** (NW-13): *Publish* in the title bar writes a YouTube
   description (with the chapter times of the edited video and tags), a LinkedIn post, an X post, a
   help-centre article, release notes, a title and a summary from the captions, with your OpenAI,
-  Gemini or Claude key. Pick a tone and a length, edit any of it, copy it in one click, or regenerate
-  one item. *Use for exports* saves the YouTube description as the export's description file. Every
-  AI text tool is now in the command palette (Ctrl+K).
+  Gemini or Claude key. Pick a tone and a length, edit any of it, copy it in one click, or
+  regenerate one item. *Use for exports* saves the YouTube description as the export's description
+  file. The Captions tab's AI tools and *Publish*'s items are now in the command palette (Ctrl+K).
+  Publish, and the Captions tab's suggested title, chapters and summary, point out any link, address
+  or file name that is not in what was said, the recording's name or its chapters, and ask before
+  you copy or use it; nothing is changed.
 - **Captions Studio**: Captions › Look has a gallery of 30 new caption looks for long videos and
   short clips (Bold Pop, Karaoke Fill, Glass Pill, Stickers, Speech Bubble, Neon, Cinema, Gold and
-  more), each shown by a moving thumbnail. Hover a tile to preview it on the video; pick it with a
-  click or the keyboard. Change any look's font, colours, layout and motion, see how readable it is
-  over your video (with *Fix*), and save it as your own or in the brand kit. Classic looks and every
-  older project draw exactly as before.
+  more), each with a thumbnail that plays when you point at it. Hover a tile to preview it on the
+  video; pick it with a click or the keyboard. Change any look's font, colours, layout and motion,
+  see how readable it is over your video (with *Fix*), and save it as your own or in the brand kit.
+  Classic looks and every older project draw exactly as before.
+- **New captions get a look that fits the video**: unless you chose or changed a look yourself, a
+  recording's first captions get your brand kit's caption look or one chosen for the video's shape:
+  *Subtitle* for wide videos (with each speaker's name and colour when there are two or more
+  speakers), *Clean Short* for tall and square ones, or *Bold Pop* (tall) and *Highlight Box*
+  (square) when you are on camera. *Make a vertical version* and *Make a square version* choose the
+  look again for the new shape and say which they chose; a look you edited or saved, your brand
+  kit's, or a Classic look you picked is kept.
 - **Make my captions great**: one click picks a look for the video's shape, emphasises key words,
-  adds emoji and pop-ups, and tidies the text, on your PC with no AI needed. One undo step, and
-  Review mode (`Shift+R`) lists what it did: the look, the emphasis and the text fixes as one row
-  each (open a row to keep or remove single words or captions), and every pop-up, lower third,
-  chapter title and bleep on its own row.
+  adds emoji and pop-ups in tall and square videos, and tidies the text, on your PC with no AI
+  needed. One undo step, and Review mode (`Shift+R`) lists what it did: the look, the emphasis and
+  the text fixes as one row each (open a row to keep or remove single words or captions), and every
+  pop-up, lower third, chapter title and bleep on its own row. With an AI provider under *Better
+  picks with AI*, it can also add quote cards, in the new *Quote* title card style (a short quote on
+  a panel). *Polish in one click* has a new *Caption look* step that does the same with no AI (on
+  for new Polish options).
 - **Emphasis**: mark words in the Transcript tab with `Ctrl+B` (a second colour with
   `Ctrl+Shift+B`), or let *Find important words* pick them.
 - **Pop-ups from captions**: keyword cards, emoji, counters that count up to a spoken number and
   list cards for spoken steps, on a new Graphics tab and timeline row, with an optional pop sound.
-- **Bangla captions look right**: nine Bangla font families come with Flown, twelve looks draw
+- **Place captions and pop-ups**: on the paused preview, drag a pop-up, or captions in a Captions
+  Studio look, to place them (*Layout › Position* puts the captions back); the arrow keys move a
+  selected pop-up. In the Transcript tab, *Caption position* puts one caption at the top or the
+  bottom.
+- **Bangla captions look right**: nine Bangla font families come with Flown, eleven looks draw
   Bangla in their own Bangla font, and a *Digits* choice writes numbers as ০–৯ or 0–9 in captions,
   counters, list numbers and chapter titles.
 - **Clean up and languages**: tidy capitals, punctuation and numbers, keep a word list that also
   helps transcription spell names, and bleep swear words: the word is masked in captions and
-  subtitle files and its own sound is muted in the preview and the export, with a tone over it or
-  silence. Translate captions with your AI provider into separate language tracks; the export writes
-  one subtitle file per language and can put switchable subtitle tracks inside MP4, MOV and WebM.
-  *Translate captions with AI…* and *Fix captions with AI* in the command palette open these, and
-  *Cancel* stops the provider's request too.
+  subtitle files (not in translations) and its own sound is muted in the preview and the export,
+  with a tone over it or silence. Translate captions with your AI provider into separate language
+  tracks; the export writes one subtitle file per language and can put switchable subtitle tracks
+  inside MP4, MOV and WebM. *Translate captions with AI…* and *Fix captions with AI* in the command
+  palette open these, and *Cancel* stops the provider's request too.
 - **Fonts work offline**: the caption fonts and colour emoji ship with Flown; Chinese, Japanese and
-  Korean fonts download on demand from a pinned source and are checked before use.
+  Korean fonts download on demand from a pinned source and are checked before use. Settings ›
+  *Downloads for captions* lists the fonts you downloaded, with their size and licence, and removes
+  them.
 - **Unwanted sounds** (F-17): *Find unwanted sounds* in the Audio tab lists the coughs, sneezes,
   typing, notification sounds, phones, dogs, knocks and background music in your recording, on this
   PC (nothing is uploaded or downloaded). Speech is never listed. Play each one, then *Mute* it,
@@ -98,35 +124,41 @@
   clip track* in the command palette hides them.
 - **Nudge by one frame** (E-09): with items selected, `←` / `→` move them one frame and `Shift+←` /
   `Shift+→` ten frames; with nothing selected the keys step the playhead as before.
-- **Smooth cuts**: every cut can now have a style: *Hard cut* (as before), *Smooth* (a crossfade
+- **Cut styles**: every cut can now have a style: *Hard cut* (as before), *Smooth* (a crossfade
   where the screen fills the picture, a punch-in where the camera does), *Crossfade*, *Dip to
-  colour*, *Slide* or *Punch-in*. Set one style for every cut in the Clip tab (*Smooth all cuts* does
-  it in one click), or select a cut to give it its own and step from cut to cut with *Previous cut*,
-  *Next cut* and *Play this cut*. Every cut has a marker on the timeline. The video keeps its length,
-  nothing you cut out comes back, and captions, chapters and clicks keep their times. *Polish in one
-  click* has a new *Smooth cuts* step (on for new Polish options), and Review mode lists it.
+  colour*, *Slide* or *Punch-in*. Set one style for every cut in the Clip tab (*Smooth all cuts*
+  does it in one click), or select a cut to give it its own and step from cut to cut with *Previous
+  cut*, *Next cut* and *Play this cut*. Every cut has a marker on the timeline. The video keeps its
+  length, nothing you cut out comes back, and captions, chapters and clicks keep their times.
+  *Polish in one click* has a new *Smooth cuts* step (on for new Polish options), and Review mode
+  lists it.
 - **Magnifier**: *Add magnifier* (Shapes tab, also in the Zoom tab) shows a detail 1.5 to 4 times
   larger in a round or rounded lens, from the recording's own pixels, while the rest of the screen
   stays in view. *Add magnifier on the cursor* lands it on the pointer and can follow it. Blurred and
   pixelated areas stay hidden inside it.
-- **Animated callouts**: texts, shapes and title cards can come in and go out with a fade, pop, rise,
-  drop, slide, grow, typewriter, *Draw* (arrows, lines, boxes and ellipses draw themselves) or *Wipe*,
-  with an optional sound. Two new text styles: **Step badge** (numbered 1 2 3, A B C or ১ ২ ৩,
-  in time order, again at each chapter) and **Speech bubble** with a tail that points at its spot.
-  Both stay on their spot while the camera zooms. Items made before keep their fades exactly.
+- **Animated callouts**: texts, shapes and title cards can come in with a fade, pop, rise, drop,
+  slide, grow, typewriter, *Draw* (arrows, lines, boxes and ellipses draw themselves) or *Wipe*,
+  with an optional sound, and go out with a fade, pop, rise, slide or grow. Two new text styles:
+  **Step badge** (numbered 1 2 3, A B C or ১ ২ ৩, in time order, again at each chapter) and **Speech
+  bubble** with a tail that points at its spot. Both stay on their spot while the camera zooms.
+  Items made before keep their fades exactly.
+- **Calm motion**: a switch in the Effects tab makes texts, shapes, the magnifier and slide cuts
+  move less (a slide cut becomes a crossfade). The Captions tab has its own, for captions with no
+  bounce, shake, spin or blur, and suggests it when Windows asks for less animation.
 - **Progress bar on the video**: a thin bar that fills as the video plays, split at your chapters,
   with the current chapter's name (or all, or none). At the top unless your captions are there,
-  inside the safe zones, and hidden under full-frame title cards (Text tab › Chapters).
+  inside the safe zones, and hidden under full-frame title cards (Text tab › Progress bar).
 - **Colour**: temperature, tint, brightness, contrast, saturation, highlights, shadows and vibrance
   for the screen and the camera separately, looks (eight for the camera; Natural, Vivid and Mono for
   the screen), your own `.cube` LUTs, *Compare* with the original, and *Auto colour* for the camera
   (on this PC, listed in Review mode). Captions, the background and overlays are never graded.
 - **Music and sound effects**: a music library in the Audio tab with four CC0 beds in the installer,
-  each prepared to loop seamlessly, with a mood filter and previews; a credit line goes into the
-  YouTube description by default. Sixteen CC0 sound effects can play on zooms, title cards, texts and
-  shapes as they appear, and on Captions Studio's pop-ups; a sound set by a rule plays at most once
-  every 3 seconds. Eight more beds will download on request once their download page exists.
-- **Fixed: a click where your own music loops**: Opus and M4A music that repeats under a longer
+  each prepared to loop seamlessly, with a mood filter and previews; when you use one, its credit
+  line goes into the YouTube description. Sixteen CC0 sound effects can play on zooms, title cards,
+  texts and shapes as they appear, and on Captions Studio's pop-ups; a sound set by a rule plays at
+  most once every 3 seconds. Eight more beds will download on request once their download page
+  exists.
+- **Fixed: a click where your own music loops**: Opus, M4A and AAC music that repeats under a longer
   video no longer glitches at each loop point in the export.
 - **Step-by-step guides** (LT-03): *Guide* in the editor's title bar turns your clicks, shortcuts
   and typing into numbered steps, each titled from what you said ("Click “Export”") with a short
@@ -143,7 +175,7 @@
 - **Short clips** (LT-02): *Copies › Find short clips…* lists the best 15–90 second moments with why
   they were picked; each one you tick becomes a vertical copy with captions. *Make a shorter
   version…* keeps the most useful sentences in a 30, 60 or 90 second copy. The original never
-  changes.
+  changes. *Find short clips…* is also offered when an export is done and in the *Publish* dialog.
 - **AI on this PC** (F-04): Settings › AI on this PC downloads a small model (Gemma 4 E2B, 3.1 GB,
   or Qwen3.5 2B, 1.3 GB). Titles, chapter names, summaries, clean-ups, translations and posts are
   then written on your PC with no key, and nothing is sent anywhere. Good for drafts; it needs a
@@ -169,18 +201,22 @@
   pick the right files for editing software.
 - **Your own presets**: *Save as preset* keeps the current export settings under a name, above the
   destinations; update, rename, delete, save to a `.flownpreset` file or import from one.
-- **Sound stems and WAV**: *Also save → Sound stems* writes one WAV file per sound (voice, system
-  sound, music, effects) next to the video, each exactly as long as it and adding up to what the
-  preview plays. The new *WAV* format saves the soundtrack alone, uncompressed.
+- **Sound stems and WAV**: *Also save → Sound stems* writes one WAV file per sound next to the
+  video: voice, system sound, music and effects (or one *Recording* file in place of voice and
+  system sound when they were not recorded apart, as in an imported video). Each is exactly as long
+  as the video, and they add up to what the preview plays, except in clips whose speed you changed.
+  The new *WAV* format saves the soundtrack alone, uncompressed.
 - **Timelines for DaVinci Resolve, Premiere Pro and Final Cut Pro**: *Also save → Timeline* writes
   a timeline of the finished export, or of the original recordings with their cuts and speed
   changes, with your chapters as markers, and says how to open it in each editor.
-- **Ready for other languages**: every text you see, apart from the recording bar and the recording
-  settings, now comes from one English catalogue, names of looks, shapes and stickers included, so a
+- **Ready for other languages**: every text you see, apart from the recording bar, the recording
+  settings and the messages about a recording (its errors, warnings and the progress while it is
+  saved), now comes from one English catalogue, names of looks, shapes and stickers included, so a
   translation can be added without touching the app. Nothing looks or reads differently in English,
   and no other language is offered yet.
-- **Fixed: a blank preview in the export dialog**: moving the *Frame* slider right after the dialog
-  opened could leave the preview empty until the next move.
+- **Fixed: the export dialog's preview**: moving the *Frame* slider right after the dialog opened
+  could leave the preview empty until the next move, and the preview could show the screen of an
+  earlier frame under the texts of the one you chose.
 
 ### Known issues
 
