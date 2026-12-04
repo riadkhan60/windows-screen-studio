@@ -48,13 +48,13 @@
   keyboard.
 - **Publish: the text to post with your video** (NW-13): *Publish* in the title bar writes a YouTube
   description (with the chapter times of the edited video and tags), a LinkedIn post, an X post, a
-  help-centre article, release notes, a title and a summary from the captions, with your OpenAI,
-  Gemini or Claude key. Pick a tone and a length, edit any of it, copy it in one click, or
+  help-centre article, release notes, a title and a summary from the captions, with your AI provider
+  or the AI on this PC. Pick a tone and a length, edit any of it, copy it in one click, or
   regenerate one item. *Use for exports* saves the YouTube description as the export's description
-  file. The Captions tab's AI tools and *Publish*'s items are now in the command palette (Ctrl+K).
-  Publish, and the Captions tab's suggested title, chapters and summary, point out any link, address
-  or file name that is not in what was said, the recording's name or its chapters, and ask before
-  you copy or use it; nothing is changed.
+  file. The Captions tab's AI tools, *Publish* and its description, posts, article and release notes
+  are now in the command palette (Ctrl+K). Publish, and the Captions tab's suggested title, chapters
+  and summary, point out any link, address or file name that is not in what was said, the
+  recording's name or its chapters, and ask before you copy or use it; nothing is changed.
 - **Captions Studio**: Captions › Look has a gallery of 30 new caption looks for long videos and
   short clips (Bold Pop, Karaoke Fill, Glass Pill, Stickers, Speech Bubble, Neon, Cinema, Gold and
   more), each with a thumbnail that plays when you point at it. Hover a tile to preview it on the
@@ -69,13 +69,15 @@
   look again for the new shape and say which they chose; a look you edited or saved, your brand
   kit's, or a Classic look you picked is kept.
 - **Make my captions great**: one click picks a look for the video's shape, emphasises key words,
-  adds emoji and pop-ups in tall and square videos, and tidies the text, on your PC with no AI
-  needed. One undo step, and Review mode (`Shift+R`) lists what it did: the look, the emphasis and
-  the text fixes as one row each (open a row to keep or remove single words or captions), and every
-  pop-up, lower third, chapter title and bleep on its own row. With an AI provider under *Better
-  picks with AI*, it can also add quote cards, in the new *Quote* title card style (a short quote on
-  a panel). *Polish in one click* has a new *Caption look* step that does the same with no AI (on
-  for new Polish options).
+  adds pop-ups in tall and square videos (emoji and keyword cards only when you are on camera), and
+  tidies the text, on your PC with no AI needed. One undo step, and Review mode (`Shift+R`) lists
+  what it did: the look, the emphasis and the text fixes as one row each (open a row to keep or
+  remove single words or captions), and every pop-up, lower third, chapter title and bleep on its
+  own row. With an AI provider under *Better picks with AI* and *Quote cards (needs AI)* ticked in
+  its options, it can also add quote cards, in the new *Quote* title card style (a short quote on a
+  panel). *Polish in one click* has a new *Caption look* step that runs Make my captions great with
+  no AI (on for new Polish options); in wide videos it only picks the look, emphasises key words and
+  tidies the text.
 - **Emphasis**: mark words in the Transcript tab with `Ctrl+B` (a second colour with
   `Ctrl+Shift+B`), or let *Find important words* pick them.
 - **Pop-ups from captions**: keyword cards, emoji, counters that count up to a spoken number and
@@ -165,7 +167,8 @@
   note and a screenshot zoomed to the click. Blurred areas stay hidden, a screenshot that may show
   what you typed is marked with a one-click blur, and every screenshot can be checked full size.
   Save as PDF, HTML or Markdown, as a guide or a bug report, or copy it for Docs, Word or Jira. In
-  English or Bangla.
+  English or Bangla. A step with a link, address or file name nobody said is marked, and Flown asks
+  before you save or copy a guide that has one; nothing is changed.
 - **Click-through demos** (LT-07): the same panel saves one HTML file viewers click through, with a
   hotspot on each click and the step beside it. It works offline and loads nothing.
 - **Find chapters** (F-10): Text tab › Chapters finds chapters where the screen changes and where
@@ -173,9 +176,10 @@
   recordings. Review mode lists each one to keep or remove; Polish can run it too. *Suggest
   chapters* in the Captions tab now works the same way with your AI provider's suggestions.
 - **Short clips** (LT-02): *Copies › Find short clips…* lists the best 15–90 second moments with why
-  they were picked; each one you tick becomes a vertical copy with captions. *Make a shorter
-  version…* keeps the most useful sentences in a 30, 60 or 90 second copy. The original never
-  changes. *Find short clips…* is also offered when an export is done and in the *Publish* dialog.
+  they were picked; each one you tick becomes a copy, vertical and with captions by default. *Make a
+  shorter version…* keeps the most useful sentences in a 30, 60 or 90 second copy. The original
+  never changes. When an export of one video is done, and in the *Publish* dialog, *Make short clips
+  for Shorts and Reels…* opens the same list.
 - **AI on this PC** (F-04): Settings › AI on this PC downloads a small model (Gemma 4 E2B, 3.1 GB,
   or Qwen3.5 2B, 1.3 GB). Titles, chapter names, summaries, clean-ups, translations and posts are
   then written on your PC with no key, and nothing is sent anywhere. Good for drafts; it needs a
@@ -204,16 +208,17 @@
 - **Sound stems and WAV**: *Also save → Sound stems* writes one WAV file per sound next to the
   video: voice, system sound, music and effects (or one *Recording* file in place of voice and
   system sound when they were not recorded apart, as in an imported video). Each is exactly as long
-  as the video, and they add up to what the preview plays, except in clips whose speed you changed.
-  The new *WAV* format saves the soundtrack alone, uncompressed.
+  as the video, and together they make the video's sound, except in clips whose speed you changed
+  (with *Even out loudness* on, their level can differ a little). The new *WAV* format saves the
+  soundtrack alone, uncompressed.
 - **Timelines for DaVinci Resolve, Premiere Pro and Final Cut Pro**: *Also save → Timeline* writes
   a timeline of the finished export, or of the original recordings with their cuts and speed
   changes, with your chapters as markers, and says how to open it in each editor.
 - **Ready for other languages**: every text you see, apart from the recording bar, the recording
-  settings and the messages about a recording (its errors, warnings and the progress while it is
-  saved), now comes from one English catalogue, names of looks, shapes and stickers included, so a
-  translation can be added without touching the app. Nothing looks or reads differently in English,
-  and no other language is offered yet.
+  settings, the messages about a recording (its errors, warnings and the progress while it is saved)
+  and the message shown if Flown stops unexpectedly, now comes from one English catalogue, names of
+  looks, shapes and stickers included, so a translation can be added without touching the app.
+  Nothing looks or reads differently in English, and no other language is offered yet.
 - **Fixed: the export dialog's preview**: moving the *Frame* slider right after the dialog opened
   could leave the preview empty until the next move, and the preview could show the screen of an
   earlier frame under the texts of the one you chose.
