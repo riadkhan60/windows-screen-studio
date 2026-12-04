@@ -23,7 +23,6 @@
   the *Cover* tool, follow them, or cover a text everywhere it shows. The text reader is a 27.6 MB
   download, the first time you use it, checked before use; nothing leaves your PC. Blur and pixelate
   now say that blurred text can sometimes be read back, with *Turn into a cover*.
-
 - **Captions keep working after OpenAI retires whisper-1** (NW-09): OpenAI removes `whisper-1` on
   26 February 2027. Flown now works with its replacement, `gpt-transcribe`, which gives text
   without timings: Flown times each word from where the recording has sound and marks those times
