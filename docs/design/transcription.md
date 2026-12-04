@@ -97,7 +97,9 @@ Settings note before the day and the plain message of §5 after it.
 branch is the list every installed Flown downloads (the newest `updated` wins), 0.7.1 included,
 which has no text-only path: its `openai.ts` asks for `timestamp_granularities` and its parser
 rejects an answer without timings, so a `gpt-transcribe` suggestion would break its captions.
-So:
+(Written when 0.7.1 was to ship first. It was never published: 0.8.0 is the first version that
+reads the list, and it has the text-only path and understands the minimum app version, so step 1
+is done.) So:
 
 1. Before 0.7.1 ships, the list format gains a minimum app version per suggestion (the lead is
    adding it): a Flown older than that minimum does not take the suggestion.
