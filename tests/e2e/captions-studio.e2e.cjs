@@ -2,9 +2,9 @@
 // project is seeded with a transcript (no network, no AI provider), drawn over a flat grey video, so
 // whatever the export or the preview draws over it is easy to find:
 //
-//   1. An old project (0.8.0's boxed captions) opens and closes with project.json byte for byte
-//      unchanged; its Classic tile is checked, first, "Your current style"; its export draws the
-//      legacy box where the legacy layout puts it.
+//   1. An old project (boxed captions saved before Captions Studio) opens and closes with
+//      project.json byte for byte unchanged; its Classic tile is checked, first, "Your current
+//      style"; its export draws the legacy box where the legacy layout puts it.
 //   2. A tutorial look by keyboard: Tab reaches the gallery, the arrows reach Karaoke Fill, Enter
 //      picks it (one undo step: Ctrl+Z, Ctrl+Y); the paused preview and the exported frame at the
 //      same time have the same shares of spoken yellow and white in the caption band.
@@ -123,7 +123,7 @@ const BN1 = { id: 'b1', start: 0.5, end: 3.0, text: 'আমরা আজ Flown �
 const BN2 = { id: 'b2', start: 3.5, end: 6.5, text: 'মোট 300 জন এসেছেন', words: timed(3.5, 'মোট 300 জন এসেছেন', 0.7, 0.6) }
 
 const transcript = (segments, language = 'en') => ({ provider: 'openai', model: 'test-model', createdAt: '2026-10-01T09:00:00.000Z', language, segments })
-/** The captions as 0.8.0 saved them (before Captions Studio). */
+/** The captions as Flown saved them before Captions Studio. */
 const OLD_CAPTIONS = { show: true, preset: 'boxed', position: 'bottom', size: 0.05, color: '#ffffff', highlightColor: '#facc15', background: 'box', maxLines: 2 }
 const FLAT = { background: { type: 'color', color: '#808080' }, padding: 0, cornerRadius: 0, shadow: 0, aspectRatio: 'auto' }
 const NO_FX = { motionBlur: 0, keystrokes: { show: false, position: 'bottom', size: 0.035 } }
