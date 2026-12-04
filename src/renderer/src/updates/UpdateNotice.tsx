@@ -5,7 +5,7 @@ import { t } from '../../../shared/i18n/t'
 
 /**
  * Home's title bar, once an update is downloaded (NW-15, docs/design/auto-update.md §1.7): "Flown
- * 0.7.2 is ready" with Restart now and Later. Later hides it until the next version or the next
+ * 0.8.1 is ready" with Restart now and Later. Later hides it until the next version or the next
  * start. Never shown in the editor or during a recording (Home is hidden then). The live region
  * stays mounted, so the notice is announced when it appears.
  */

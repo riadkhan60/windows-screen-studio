@@ -110,19 +110,19 @@ the live region says the same words, so a screen reader reading down the page he
 
 - "Flown is up to date." (with "Last checked 10:42")
 - "Checking for updates…"
-- "Flown 0.7.2 is available." [Download] (when automatic updates are off)
-- "Downloading Flown 0.7.2… 45%"
-- "Flown 0.7.2 is ready. It installs when you close Flown." [Restart now]
+- "Flown 0.8.1 is available." [Download] (when automatic updates are off)
+- "Downloading Flown 0.8.1… 45%"
+- "Flown 0.8.1 is ready. It installs when you close Flown." [Restart now]
 - "Couldn't check for updates. Check your internet connection and try again." [Check for updates]
 - "The update couldn't be downloaded. Flown will try again later." [Download] (with automatic
   updates off, nothing tries again by itself: "The update couldn't be downloaded. Try again.")
 - In development: "Updates are turned off in this build."
 
-Plus: [Check for updates], the switch "Update Flown automatically", and "What's new in 0.7.2", a
+Plus: [Check for updates], the switch "Update Flown automatically", and "What's new in 0.8.1", a
 disclosure with the release notes as plain text (HTML tags removed, at most 4000 characters; the
 release body is untrusted text and is never rendered as HTML).
 
-Home, when an update is ready: a notice "Flown 0.7.2 is ready. It installs when you close Flown."
+Home, when an update is ready: a notice "Flown 0.8.1 is ready. It installs when you close Flown."
 with [Restart now] and [Later] (Later hides it until the next version or the next start). Never
 in the editor or during a recording: updates must not interrupt work. When it goes while one of
 its buttons has the focus (Later, or the update stops being ready), the focus moves on to the
