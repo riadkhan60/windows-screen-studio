@@ -9,6 +9,9 @@ Order of releases: **0.7.1** (auto-update) → **0.8.0** (wave 8: captions that 
 pack, review mode, versions and filmstrip, sound finder, share, search) → **0.9.0** (wave 9, Captions Studio) → later
 waves.
 
+**4 December 2026:** the owner chose to release 0.7.1's work and waves 8 to 13 together as **0.8.0**; 0.7.1 was never
+published.
+
 ## Checkpoint (7 November 2026)
 
 Work is **running** again (the user said continue on 6 November).
