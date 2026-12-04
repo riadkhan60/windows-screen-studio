@@ -113,16 +113,14 @@ def main():
         link = os.path.join(score_set, f["file"])
         if os.path.exists(link) and os.path.samefile(link, src):
             continue  # a link to this PNG (or the PNG itself, when --work holds --set)
-        # Anything else left under the name by an earlier run (a copy cut short, a link into
-        # another set) is made again.
+        # Anything else left under the name by an earlier run (a copy, perhaps cut short, or a link
+        # into another set) is made again.
         if os.path.lexists(link):
             os.remove(link)
         try:
             os.symlink(src, link)
         except OSError:
-            # Windows without administrator rights or Developer Mode: a copy, named only once whole.
-            shutil.copyfile(src, link + ".part")
-            os.replace(link + ".part", link)
+            shutil.copyfile(src, link)  # Windows without administrator rights or Developer Mode
 
     # Binary pipes: the helper's answers are UTF-8 whatever the PC's code page, and "\n" stays "\n".
     p = subprocess.Popen([a.helper], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
