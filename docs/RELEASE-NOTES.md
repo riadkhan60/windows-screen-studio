@@ -1,7 +1,17 @@
 # Release notes
 
-## Next release
+## 0.8.0
 
+- **Flown updates itself**: it looks for a new version a few times a day, downloads it in the
+  background and installs it when you close Flown. *Restart now* installs it at once (it waits while
+  you record, export or make captions). Settings › About shows what is new, *Check for updates* and
+  the switch *Update Flown automatically*. Updates come from Flown's page on GitHub. Install this
+  version by hand once; every later version arrives by itself.
+- **Suggested AI models stay current**: the models Flown suggests for each AI provider are refreshed
+  with the update check, and Settings › AI tells you when a provider uses a model that is being
+  retired (OpenAI retires `whisper-1` on 26 February 2027). Models you chose are never changed.
+- **Private by design**: an update check sends nothing that identifies your PC, and a release that is
+  pulled is never installed.
 - **Private information is covered for you** (F-07, LT-05): *Find private info…* in the Shapes tab
   (also in the palette and Polish) reads the screen on this PC and covers passwords, codes and QR
   codes, keys and tokens, email addresses, card, bank, phone and ID numbers, names you list and
@@ -172,19 +182,6 @@
   and no other language is offered yet.
 - **Fixed: a blank preview in the export dialog**: moving the *Frame* slider right after the dialog
   opened could leave the preview empty until the next move.
-
-## 0.7.1
-
-- **Flown updates itself**: it looks for a new version a few times a day, downloads it in the
-  background and installs it when you close Flown. *Restart now* installs it at once (it waits while
-  you record, export or make captions). Settings › About shows what is new, *Check for updates* and
-  the switch *Update Flown automatically*. Updates come from Flown's page on GitHub. Install this
-  version by hand once; every later version arrives by itself.
-- **Suggested AI models stay current**: the models Flown suggests for each AI provider are refreshed
-  with the update check, and Settings › AI tells you when a provider uses a model that is being
-  retired (OpenAI retires `whisper-1` on 26 February 2027). Models you chose are never changed.
-- **Private by design**: an update check sends nothing that identifies your PC, and a release that is
-  pulled is never installed.
 
 ## 0.7.0
 
