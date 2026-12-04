@@ -31,16 +31,17 @@
 - **Captions keep working after OpenAI retires whisper-1** (NW-09): OpenAI removes `whisper-1` on 26
   February 2027. Flown now works with its replacement, `gpt-transcribe`, which gives text without
   timings: Flown times each word from where the recording has sound and marks those times as
-  estimated (the Captions and Transcript tabs say so, and the Captions tab points to *Captions on
-  this PC* for exact times). New OpenAI providers use `whisper-1`, with exact word times, until the
-  suggested models move to `gpt-transcribe` near that day, and then move with them; type
+  estimated (the Captions and Transcript tabs say so, and the Captions tab suggests making captions
+  *On this PC* for exact times). New OpenAI providers use `whisper-1`, with exact word times, until
+  the suggested models move to `gpt-transcribe` near that day, and then move with them; type
   `gpt-transcribe` in Settings › AI providers to use it sooner. A request to a retired model now
   says plainly what to choose instead.
-- **Speaker labels**: Gemini tells speakers apart, and recordings with separate microphone and
-  computer-sound tracks get *You* and *Others* with no AI. Rename a speaker once for every caption;
-  names show in the Captions and Transcript tabs, in WebVTT voice tags, optionally in SRT and text
-  files, and optionally on the video (*Show speaker names*). Captions can also show each speaker in
-  a colour of their own (*A colour for each speaker*).
+- **Speaker labels**: Gemini tells speakers apart, and for recordings with separate microphone and
+  computer-sound tracks, *Label You and Others* (Captions tab › *Speakers*) marks each caption *You*
+  or *Others* with no AI. Rename a speaker once for every caption; names show in the Captions and
+  Transcript tabs, in WebVTT voice tags, optionally in SRT and text files, and optionally on the
+  video (*Show speaker names*). Captions can also show each speaker in a colour of their own (*A
+  colour for each speaker*).
 - **Review mode** (E-02): *Review* in the editor's title bar (or `Shift+R`) lists every change Flown
   made by itself (auto zooms, camera moves, silences and idle time cut or sped up, fillers removed)
   in time order. Play each one, then *Keep* it or *Remove* it to get back what was there; *Keep all*
@@ -68,16 +69,16 @@
   (square) when you are on camera. *Make a vertical version* and *Make a square version* choose the
   look again for the new shape and say which they chose; a look you edited or saved, your brand
   kit's, or a Classic look you picked is kept.
-- **Make my captions great**: one click picks a look for the video's shape, emphasises key words,
-  adds pop-ups in tall and square videos (emoji and keyword cards only when you are on camera), and
-  tidies the text, on your PC with no AI needed. One undo step, and Review mode (`Shift+R`) lists
-  what it did: the look, the emphasis and the text fixes as one row each (open a row to keep or
-  remove single words or captions), and every pop-up, lower third, chapter title and bleep on its
-  own row. With an AI provider under *Better picks with AI* and *Quote cards (needs AI)* ticked in
-  its options, it can also add quote cards, in the new *Quote* title card style (a short quote on a
-  panel). *Polish in one click* has a new *Caption look* step that runs Make my captions great with
-  no AI (on for new Polish options); in wide videos it only picks the look, emphasises key words and
-  tidies the text.
+- **Make my captions great**: one click picks your brand kit's caption look or one for the video's
+  shape (unless you chose or changed a look yourself), emphasises key words, adds pop-ups in tall
+  and square videos (emoji and keyword cards only when you are on camera), and tidies the text, on
+  your PC with no AI needed. One undo step, and Review mode (`Shift+R`) lists what it did: the look,
+  the emphasis and the text fixes as one row each (open a row to keep or remove single words or
+  captions), and every pop-up, lower third, chapter title and bleep on its own row. With an AI
+  provider under *Better picks with AI* and *Quote cards (needs AI)* ticked in its options, it can
+  also add quote cards, in the new *Quote* title card style (a short quote on a panel). *Polish in
+  one click* has a new *Caption look* step that runs Make my captions great with no AI (on for new
+  Polish options); in wide videos it only picks the look, emphasises key words and tidies the text.
 - **Emphasis**: mark words in the Transcript tab with `Ctrl+B` (a second colour with
   `Ctrl+Shift+B`), or let *Find important words* pick them.
 - **Pop-ups from captions**: keyword cards, emoji, counters that count up to a spoken number and
@@ -178,8 +179,8 @@
 - **Short clips** (LT-02): *Copies › Find short clips…* lists the best 15–90 second moments with why
   they were picked; each one you tick becomes a copy, vertical and with captions by default. *Make a
   shorter version…* keeps the most useful sentences in a 30, 60 or 90 second copy. The original
-  never changes. When an export of one video is done, and in the *Publish* dialog, *Make short clips
-  for Shorts and Reels…* opens the same list.
+  never changes. When an export of one video is done, and in the *Publish* dialog once it has an AI
+  and captions to write from, *Make short clips for Shorts and Reels…* opens the same list.
 - **AI on this PC** (F-04): Settings › AI on this PC downloads a small model (Gemma 4 E2B, 3.1 GB,
   or Qwen3.5 2B, 1.3 GB). Titles, chapter names, summaries, clean-ups, translations and posts are
   then written on your PC with no key, and nothing is sent anywhere. Good for drafts; it needs a
@@ -205,11 +206,11 @@
   pick the right files for editing software.
 - **Your own presets**: *Save as preset* keeps the current export settings under a name, above the
   destinations; update, rename, delete, save to a `.flownpreset` file or import from one.
-- **Sound stems and WAV**: *Also save → Sound stems* writes one WAV file per sound next to the
+- **Sound stems and WAV**: *Also save → Sound stems (WAV)* writes one WAV file per sound next to the
   video: voice, system sound, music and effects (or one *Recording* file in place of voice and
   system sound when they were not recorded apart, as in an imported video). Each is exactly as long
-  as the video, and together they make the video's sound, except in clips whose speed you changed
-  (with *Even out loudness* on, their level can differ a little). The new *WAV* format saves the
+  as the video, and together they make the video's sound, except in clips whose speed you changed.
+  With *Even out loudness* on, their level can differ a little. The new *WAV* format saves the
   soundtrack alone, uncompressed.
 - **Timelines for DaVinci Resolve, Premiere Pro and Final Cut Pro**: *Also save → Timeline* writes
   a timeline of the finished export, or of the original recordings with their cuts and speed
@@ -227,10 +228,11 @@
 
 - In four multi-step cases a word deleted in the *Transcript* tab shows again in the captions file
   that *Also save* writes (SRT, VTT), although the video stays cut: its caption trimmed and then
-  moved on the caption track; trimmed, grown back over the word and the project reopened; or
-  merged with a caption whose words were retyped.
+  moved on the caption track; trimmed, grown back over the word and the project reopened (two
+  variants); or merged with a caption whose words were retyped.
 - *Make captions* in the *Transcript* tab after every caption was deleted leaves the keyboard focus
-  on the page when only an AI key (or no provider) is set; press `Tab` to reach the form.
+  on the page when the Captions tab's *Provider* is an AI key, or no provider is set; press `Tab` to
+  reach the form.
 
 ## 0.7.0
 
