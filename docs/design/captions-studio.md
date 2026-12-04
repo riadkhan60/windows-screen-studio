@@ -1292,8 +1292,8 @@ const transcriptRead = readTranscript(transcript, duration)
   nearest legacy look. Saving there loses the Studio look; reopening in the newer build shows the
   legacy look. This is acceptable: only forward loading is required.
 - `readTitleCard` of an older build reads `'quote'` as `'centered'` and drops a `cat:` font.
-- A 0.9.x build reading graphics from a later build keeps emoji its list lacks (§4.2 rule 5) and
-  does not draw them.
+- A build from 0.8.0 on (the first with Captions Studio) reading graphics from a later build keeps
+  emoji its list lacks (§4.2 rule 5) and does not draw them.
 
 ### 4.6 Prefs and the brand kit
 
@@ -3923,9 +3923,9 @@ and cached like the other render fixtures; transcripts with word times:
 - c3 7.0–9.8 "Three steps: first open settings, second click export, finally save"
 - in a second project, a Bangla caption "আমরা আজ Flown শিখব" and an Arabic caption
 
-Projects: **Old** (16:9, `captions` boxed and karaoke as saved by 0.8.0), **Tall** (9:16, no
-`captions` key, no camera), **Wide** (16:9, no `captions` key), **Langs** (16:9 with a seeded
-Bengali track), **Quote** (16:9, Subtitle, a saved automatic quote card over c1), **Keys**
+Projects: **Old** (16:9, `captions` boxed and karaoke as saved before Captions Studio), **Tall**
+(9:16, no `captions` key, no camera), **Wide** (16:9, no `captions` key), **Langs** (16:9 with a
+seeded Bengali track), **Quote** (16:9, Subtitle, a saved automatic quote card over c1), **Keys**
 (16:9, Editorial at Lower, key presses on with a press at 1.0 s). Colours are classified by the
 nearest fixture colour; shares are compared within the caption band.
 
