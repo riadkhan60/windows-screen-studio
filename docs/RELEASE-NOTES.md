@@ -37,8 +37,9 @@
   `gpt-transcribe` in Settings › AI providers to use it sooner. A request to a retired model now
   says plainly what to choose instead.
 - **Speaker labels**: Gemini tells speakers apart, and for recordings with separate microphone and
-  computer-sound tracks, *Label You and Others* (Captions tab › *Speakers*) marks each caption *You*
-  or *Others* with no AI. Rename a speaker once for every caption; names show in the Captions and
+  computer-sound tracks, *Label You and Others* (Captions tab › *Speakers*) marks captions *You* or
+  *Others* by which track their sound is on, with no AI (a caption with too little sound on either
+  track gets no name). Rename a speaker once for every caption; names show in the Captions and
   Transcript tabs, in WebVTT voice tags, optionally in SRT and text files, and optionally on the
   video (*Show speaker names*). Captions can also show each speaker in a colour of their own (*A
   colour for each speaker*).
