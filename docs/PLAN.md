@@ -5,9 +5,9 @@ information last**. Each wave is designed first, built by builder sessions on th
 finding checked twice), fixed, merged one branch at a time and released. Recording features belong to the other
 account's area (`src/main/recording/*`, the recording bar, the recorder) and need their agreement first.
 
-Order of releases: **0.7.1** (auto-update) → **0.8.0** (wave 8: captions that survive the OpenAI shutdown, publishing
-pack, review mode, versions and filmstrip, sound finder, share, search) → **0.9.0** (wave 9, Captions Studio) → later
-waves.
+Order of releases as planned on 31 October (replaced on 4 December, below): **0.7.1** (auto-update) → **0.8.0**
+(wave 8: captions that survive the OpenAI shutdown, publishing pack, review mode, versions and filmstrip, sound
+finder, share, search) → **0.9.0** (wave 9, Captions Studio) → later waves.
 
 **4 December 2026:** the owner chose to release 0.7.1's work and waves 8 to 13 together as **0.8.0**; 0.7.1 was never
 published.
