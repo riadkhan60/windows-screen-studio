@@ -9,25 +9,37 @@ scripts/privacy/score_reader.py's rules, for the helper's tests R4, R10, R17 and
 careful-long (docs/design/auto-blur.md §5.6, question 16): a line is read again with the small
 recogniser when its tiny read has a stand-in rule hit or a confidence under 0.9
 (rules.py may_hold_secret_narrow), or a run of 16 or more token characters after cleaning.
+The Windows reader (--reader windows, §5.13) has no careful pass.
 
 --areas planned reads each frame through areas cut the way a settle read's are (§5.4): every
 planted text's row from its start to 64 px past the text, 64 px above and below, merged where
 they overlap, so the bucket padding, packing, tiling and seam joins are what is measured (R17).
 
+Speed and memory are measured in the same run. Each command is timed from its sending to its
+answer: open (loadMs), each frame's readImage (readMs: the helper's whole read, its PNG decoding,
+detection and recognition) and its careful re-reads (carefulMs, 0 without). The helper's own memory
+is read by its process id (scripts/privacy/procmem.py): after its first answer (rssStartMb), after
+open (rssLoadedMb) and after the last frame (peakRssMb, its peak; on Windows the peak working set).
+
 Prints one JSON line: the scorer's numbers for the configuration (patternRecall, padded99,
-inReaderLines99, ...). Runs no network and writes only under --work.
+inReaderLines99, ..., msPerFrame), loadMs and the three memory figures. Runs no network and writes
+only under --work. Runs on Linux and Windows: the pipes and files are UTF-8, and each PNG is
+copied where a symbolic link to it needs administrator rights.
 """
 import argparse
 import gzip
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "scripts", "privacy"))
 
+import procmem  # noqa: E402
 from rules import may_hold_secret_narrow  # noqa: E402
 
 CLEAN = str.maketrans({"θ": "0", "Θ": "0", "ø": "0", "Ø": "0", "⊘": "0"})
@@ -44,8 +56,10 @@ PINS = [
 def load_truth(d):
     p = os.path.join(d, "truth.json")
     if os.path.exists(p):
-        return json.load(open(p))
-    return json.load(gzip.open(p + ".gz"))
+        with open(p, encoding="utf-8") as fp:
+            return json.load(fp)
+    with gzip.open(p + ".gz", "rt", encoding="utf-8") as fp:
+        return json.load(fp)
 
 
 def planned_areas(f, pad=64):
@@ -88,19 +102,27 @@ def main():
     # The scorer reads truth.json and the PNGs from one folder.
     score_set = os.path.join(a.work, "set")
     os.makedirs(score_set, exist_ok=True)
-    json.dump(truth, open(os.path.join(score_set, "truth.json"), "w"))
+    with open(os.path.join(score_set, "truth.json"), "w", encoding="utf-8") as fp:
+        json.dump(truth, fp)
     for f in truth["frames"]:
         link = os.path.join(score_set, f["file"])
         if not os.path.exists(link):
-            os.symlink(os.path.abspath(os.path.join(a.set, f["file"])), link)
+            src = os.path.abspath(os.path.join(a.set, f["file"]))
+            try:
+                os.symlink(src, link)
+            except OSError:
+                if os.path.lexists(link):
+                    raise
+                shutil.copyfile(src, link)  # Windows without administrator rights or Developer Mode
 
-    p = subprocess.Popen([a.helper], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+    # Binary pipes: the helper's answers are UTF-8 whatever the PC's code page, and "\n" stays "\n".
+    p = subprocess.Popen([a.helper], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     nid = [0]
 
     def send(o):
         nid[0] += 1
         o["id"] = nid[0]
-        p.stdin.write(json.dumps(o) + "\n")
+        p.stdin.write(json.dumps(o).encode("utf-8") + b"\n")
         p.stdin.flush()
         return nid[0]
 
@@ -109,43 +131,71 @@ def main():
             line = p.stdout.readline()
             if not line:
                 raise SystemExit("the helper ended")
-            e = json.loads(line)
+            e = json.loads(line.decode("utf-8"))
             if e.get("id") == i:
                 return e
 
-    models = [{"file": f, "path": os.path.join(a.models, f), "bytes": b, "sha256": s} for f, b, s in PINS]
-    e = wait(send({"op": "open", "protocol": 1, "reader": a.reader, "models": models, "ffmpeg": "ffmpeg"}))
+    def timed(o):
+        """The helper's answer to `o` and the time from sending it to the answer, in ms."""
+        t0 = time.perf_counter()
+        e = wait(send(o))
+        return e, (time.perf_counter() - t0) * 1e3
+
+    def memory():
+        """The helper's current and peak resident memory, in MB."""
+        try:
+            return procmem.memory_mb(p.pid)
+        except OSError as err:
+            raise SystemExit(f"cannot read the helper's memory (process {p.pid}): {err}")
+
+    # `stats` is answered at once, before open: the helper's memory before any model.
+    e = wait(send({"op": "stats"}))
+    if "stats" not in e:
+        raise SystemExit(f"stats failed: {e}")
+    rss_start = memory()[0]
+    models = [{"file": f, "path": os.path.join(a.models, *f.split("/")), "bytes": b, "sha256": s} for f, b, s in PINS]
+    e, load_ms = timed({"op": "open", "protocol": 1, "reader": a.reader, "models": models, "ffmpeg": "ffmpeg"})
     if "opened" not in e:
         raise SystemExit(f"open failed: {e}")
+    rss_loaded = memory()[0]
     frames = []
     for f in truth["frames"]:
         areas = planned_areas(f) if a.areas == "planned" else []
-        rid = send({"op": "readImage", "png": os.path.abspath(os.path.join(a.set, f["file"])), "areas": areas})
-        e = wait(rid)
+        ask = {"op": "readImage", "png": os.path.abspath(os.path.join(a.set, f["file"])), "areas": areas}
+        e, read_ms = timed(ask)
         if "error" in e:
             raise SystemExit(f"{f['file']}: {e['error']}")
         lines = e["read"]["lines"]
         pick = [i for i, L in enumerate(lines) if may_hold_secret_narrow(L["variants"][0]["text"], L["variants"][0]["conf"]) or LONG.search(L["variants"][0]["text"].translate(CLEAN))]
-        if pick and a.reader == "paddle":
-            c = wait(send({"op": "careful", "read": rid, "lines": pick}))
-            for i, vs in zip(pick, c["careful"]):
+        again = pick if a.reader == "paddle" else []
+        careful_ms = 0.0
+        if again:
+            c, careful_ms = timed({"op": "careful", "read": ask["id"], "lines": again})
+            for i, vs in zip(again, c["careful"]):
                 lines[i]["variants"].extend(vs)
         else:
-            send({"op": "release", "read": rid})
+            send({"op": "release", "read": ask["id"]})
         out = []
         for L in lines:
             x, y, w, h = L["box"]
             out.append({"quad": L["quad"], "bbox": [x, y, x + w, y + h], "variants": L["variants"]})
-        frames.append({"file": f["file"], "detMs": 0, "recMs": 0, "carefulMs": 0, "lines": out, "carefulLines": len(pick)})
+        frames.append({"file": f["file"], "readMs": round(read_ms, 1), "carefulMs": round(careful_ms, 1), "lines": out, "carefulLines": len(again)})
+    peak = memory()[1]
     p.stdin.close()
     p.wait()
     config = f"ssw-ocr-{a.reader}-{a.areas}"
+    det, rec, careful = ("windows", "windows", None) if a.reader == "windows" else ("tiny", "tiny", "small")
     reads = os.path.join(a.work, f"{config}.json")
-    json.dump({"config": config, "det": "tiny", "rec": "tiny", "careful": "small", "loadMs": 0, "rssStartMb": 0, "rssLoadedMb": 0, "peakRssMb": 0, "frames": frames}, open(reads, "w"))
+    with open(reads, "w", encoding="utf-8") as fp:
+        json.dump({"config": config, "det": det, "rec": rec, "careful": careful, "loadMs": round(load_ms, 1), "rssStartMb": round(rss_start, 1),
+                   "rssLoadedMb": round(rss_loaded, 1), "peakRssMb": round(peak, 1), "frames": frames}, fp)
     scores = os.path.join(a.work, f"{config}-score.json")
     subprocess.run([sys.executable, "-I", "-B", os.path.join(REPO, "scripts", "privacy", "score_reader.py"), "score", "--set", score_set, "--json", scores, reads], check=True, stdout=sys.stderr)
-    r = json.load(open(scores))[config]
-    print(json.dumps({k: r[k] for k in ["items", "patternRecall", "padded99", "inReaderLines99", "exactFolded", "falseHits"]}))
+    with open(scores, encoding="utf-8") as fp:
+        r = json.load(fp)[config]
+    line = {k: r[k] for k in ["items", "patternRecall", "padded99", "inReaderLines99", "exactFolded", "falseHits", "msPerFrame"]}
+    line.update(loadMs=round(load_ms, 1), rssStartMb=round(rss_start, 1), rssLoadedMb=round(rss_loaded, 1), peakRssMb=round(peak, 1))
+    print(json.dumps(line))
 
 
 if __name__ == "__main__":

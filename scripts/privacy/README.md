@@ -70,12 +70,25 @@ commits pinned in `reader-models.json`.
         --models MODELS --config tiny --out reads/tiny.json
     python3 -I scripts/privacy/score_reader.py score --set tests/fixtures/privacy-eval reads/*.json
 
+`score` also takes the reads that `native/ocr/tests/eval_reads.py` writes for the helper's scored
+tests (R4, R10, R17, R18). Those time the helper's whole read of a frame (`readMs`, the PNG's
+decoding included) instead of `detMs` and `recMs`. Their `msPerFrame` then shows `readMean` in
+place of `detMean` and `recMean`. The scores are worked out the same way for both.
+
+`score_reader.py` and `eval_reads.py` run on Windows as on Linux (Python 3.13 from python.org).
+They read and write every file as UTF-8, and read the frames through numpy, so a folder name
+outside the PC's code page opens. On Windows, `read`'s memory figures are the process's peak
+working set (`procmem.py`), and its `loadAvg` is null.
+
 - `ppocr.py`: PaddleOCR-equivalent pre- and post-processing (DB boxes with unclip, rotated crops of
   height 48, CTC decoding, each character's x-range from its CTC steps).
 - `rules.py`: stand-in detection rules used by the scorer. They are not the product's rules
   (those are `detect/rules.mjs`, the prototype of `src/shared/privacy/detect`).
 - `tract_parity.py`: compares tract (through `tract-skeleton`'s `parity` tool) with ONNX Runtime
   on the detector maps and the recognisers' CTC steps.
+- `procmem.py`: a process's current and peak memory, read by its process id: VmRSS and VmHWM on
+  Linux, the working set and its peak on Windows. `eval_reads.py` measures the helper with it, and
+  `read` itself on Windows. It fails when it cannot read them, rather than report zero.
 - `careful_long.py`: builds the reads of the careful pass this design ships (careful-narrow's
   trigger plus any line holding 16 or more token characters) from a careful-narrow and a careful run.
   Its frames keep careful-narrow's timings; the added re-reads cost the small recogniser's mean per

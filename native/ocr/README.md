@@ -130,11 +130,30 @@ the test build's `readImage` (`scripts/lib/packaging.cjs`, checked again by `ver
       cargo test --profile test-fast --features fixture --test cli -- --test-threads 2
 
 The `fixture` feature (test builds only) adds `readImage { png, areas }`, `stats` (the counters of
-`src/stats.rs`) and `panicOn { text }`. The scored tests (R4, R17, R18) read the evaluation set
-with `tests/eval_reads.py` and score it with `scripts/privacy/score_reader.py`'s rules; R18 renders
-the set at 150% and 200% with `scripts/privacy/make-eval-set.mjs --scale` (Playwright and
+`src/stats.rs`) and `panicOn { text }`. The scored tests (R4, R10, R17, R18) read the evaluation
+set with `tests/eval_reads.py` and score it with `scripts/privacy/score_reader.py`'s rules; R18
+renders the set at 150% and 200% with `scripts/privacy/make-eval-set.mjs --scale` (Playwright and
 Chromium). They fail, never skip, without their prerequisites. R8 and R10 need Windows: they are
 ignored elsewhere and run on the reference PC (decision 8).
+
+Each scored run also measures speed and memory. It prints one line: the scores, then these.
+
+- `msPerFrame`: the time a frame takes, in ms (mean, median and max). It runs from sending
+  `readImage` to its answer, so it holds the PNG's decoding, detection and recognition
+  (`readMean`), plus the careful re-reads (`carefulMean`).
+- `loadMs`: the time from sending `open` to its answer.
+- `rssStartMb`, `rssLoadedMb`, `peakRssMb`: the helper's own memory in MB, read by its process id
+  with `scripts/privacy/procmem.py`. The first is taken after its first answer, before any model;
+  the second after `open`; the third is the peak at the end of the run. On Linux they are VmRSS and
+  VmHWM. On Windows they are the working set and the peak working set.
+
+A run fails when its time or memory was not measured. R10 prints two lines for the same frames on
+the same PC: `r10-paddle:` for this crate's reader and `windows reader:` for `Windows.Media.Ocr`.
+
+`eval_reads.py` and `score_reader.py` run on Windows, with Python 3.13 from python.org in a venv
+(`SSW_OCR_PYTHON` is then the venv's `Scripts\python.exe`). Their files and pipes are UTF-8
+whatever the PC's code page. Where a symbolic link needs administrator rights or Developer Mode,
+`eval_reads.py` copies each PNG.
 
 `npm run test:native` also runs `tests/native/ocr.spec.ts`: main's `OcrHelper` against the host
 build (`SSW_OCR_HELPER_TEST`, or native/bin/ssw-ocr) with the models in `SSW_OCR_MODELS`.

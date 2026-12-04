@@ -15,6 +15,9 @@ truth.json:
   false hits      ordinary or off-by-default items 30% or more covered, and covers that touch no
                   on-by-default item.
 QR codes are found with OpenCV's QRCodeDetector (a stand-in for the helper's QR reader), not OCR.
+A frame's time is detMs + recMs + carefulMs; the reads native/ocr/tests/eval_reads.py writes time
+the helper's whole read of a frame instead (readMs + carefulMs), and msPerFrame then shows readMean.
+Runs on Linux and Windows.
 
 Configurations: tiny (tiny det + tiny rec), careful (tiny + a second read with the small
 recogniser of lines that may hold a secret), tinydet-smallrec, small (small det + small rec),
@@ -23,7 +26,6 @@ medium (medium det + medium rec).
 import argparse
 import json
 import os
-import resource
 import statistics
 import sys
 import time
@@ -46,7 +48,20 @@ CONFIGS = {
 
 
 def rss_mb():
+    """This process's peak resident memory so far, in MB (on Windows its peak working set)."""
+    if sys.platform == "win32":
+        import procmem
+
+        return procmem.memory_mb(os.getpid())[1]
+    import resource
+
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
+def imread(path):
+    """A frame's BGR pixels, as cv2.imread reads them; read through numpy, so a path outside the
+    ANSI code page (a user folder's name on Windows) opens too."""
+    return cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
 
 
 def cmd_read(a):
@@ -65,12 +80,13 @@ def cmd_read(a):
     careful = ppocr.Recogniser(md(careful_name, "rec")) if careful_name else None
     load_ms = (time.perf_counter() - t0) * 1e3
     rss_loaded = rss_mb()
-    truth = json.load(open(os.path.join(a.set, "truth.json")))
+    with open(os.path.join(a.set, "truth.json"), encoding="utf-8") as fp:
+        truth = json.load(fp)
     frames = []
     for f in truth["frames"]:
         if a.only and a.only not in f["file"]:
             continue
-        img = cv2.imread(os.path.join(a.set, f["file"]), cv2.IMREAD_COLOR)
+        img = imread(os.path.join(a.set, f["file"]))
         c0 = time.process_time()
         boxes, det_ms, _ = det(img)
         det_cpu = (time.process_time() - c0) * 1e3
@@ -93,12 +109,13 @@ def cmd_read(a):
                 variants.append({"model": careful_name, "text": r2["text"], "conf": r2["conf"], "spans": to_abs(r2["spans"])})
             lines.append({"quad": q.round(1).tolist(), "bbox": [x0, y0, x1, y1], "variants": variants})
         all_cpu = (time.process_time() - c1) * 1e3
-        frames.append({"file": f["file"], "detCpuMs": round(det_cpu, 1), "recAndCarefulCpuMs": round(all_cpu, 1), "loadAvg": round(os.getloadavg()[0], 2), "detMs": round(det_ms, 1), "recMs": round(rec_ms, 1), "carefulMs": round(careful_ms, 1), "lines": lines, "carefulLines": careful_n})
+        frames.append({"file": f["file"], "detCpuMs": round(det_cpu, 1), "recAndCarefulCpuMs": round(all_cpu, 1), "loadAvg": round(os.getloadavg()[0], 2) if hasattr(os, "getloadavg") else None, "detMs": round(det_ms, 1), "recMs": round(rec_ms, 1), "carefulMs": round(careful_ms, 1), "lines": lines, "carefulLines": careful_n})
         print(f"{a.config} {f['file']}: {len(lines)} lines det {det_ms:.0f} ms rec {rec_ms:.0f} ms careful {careful_ms:.0f} ms ({careful_n})", file=sys.stderr)
     out = {"config": a.config, "det": det_name, "rec": rec_name, "careful": careful_name, "fit": a.fit, "threads": 1, "loadMs": round(load_ms, 1),
            "rssStartMb": round(rss0, 1), "rssLoadedMb": round(rss_loaded, 1), "peakRssMb": round(rss_mb(), 1), "frames": frames}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    json.dump(out, open(a.out, "w"))
+    with open(a.out, "w", encoding="utf-8") as fp:
+        json.dump(out, fp)
 
 
 PAD_CHARS = float(os.environ.get("PRIVACY_PAD_CHARS", "1.0"))  # horizontal pad, in characters of the cover's line
@@ -171,19 +188,23 @@ def find_qr(img):
 def cmd_score(a):
     from rules import find
 
-    truth = json.load(open(os.path.join(a.set, "truth.json")))
+    with open(os.path.join(a.set, "truth.json"), encoding="utf-8") as fp:
+        truth = json.load(fp)
     names = truth["listedNames"]
     tf = {f["file"]: f for f in truth["frames"]}
     qr_cache = {}
     results = {}
     for path in a.reads:
-        rd = json.load(open(path))
+        with open(path, encoding="utf-8") as fp:
+            rd = json.load(fp)
         per_kind, rows = {}, []
         found = covered = exact = folded = total = in_lines = covered_layout = 0
         line_misses = []
         fh_ord = fh_off = stray = 0
         n_ord = n_off = 0
         cov_fracs, misses, exact_misses = [], [], []
+        # eval_reads.py's reads time the helper's whole read of a frame (readMs), with no detMs or recMs.
+        whole = all("readMs" in fr for fr in rd["frames"])
         times = []
         for fr in rd["frames"]:
             f = tf[fr["file"]]
@@ -191,7 +212,7 @@ def cmd_score(a):
             lines = fr["lines"]
             covers = find(lines, names)
             if fr["file"] not in qr_cache:
-                qr_cache[fr["file"]] = find_qr(cv2.imread(os.path.join(a.set, fr["file"])))
+                qr_cache[fr["file"]] = find_qr(imread(os.path.join(a.set, fr["file"])))
             qr_boxes = [{"kind": "qr", "rule": "qr", "box": b, "line": -1} for b in qr_cache[fr["file"]]]
             allc = covers + qr_boxes
             line_h = lambda c: (lines[c["line"]]["bbox"][3] - lines[c["line"]]["bbox"][1]) if c["line"] >= 0 else 0
@@ -217,7 +238,7 @@ def cmd_score(a):
             # The reader alone: every item under the (padded) boxes of the lines it found.
             line_mask = rect_mask(shape, [padded({"box": L["bbox"], "line": i}) for i, L in enumerate(lines)] + [padded(c) for c in qr_boxes])
             on_items = [it for it in f["items"] if it["on"]]
-            img = cv2.imread(os.path.join(a.set, fr["file"]))
+            img = imread(os.path.join(a.set, fr["file"]))
             for it in on_items:
                 it["ink"] = ink_rects(img, it)
             for it in f["items"]:
@@ -274,12 +295,21 @@ def cmd_score(a):
                 if x1 <= x0 or y1 <= y0 or not on_mask[max(0, y0) : y1, max(0, x0) : x1].any():
                     stray += 1
                     rows.append({"stray": fr["file"], "kind": c["kind"], "rule": c["rule"], "box": [x0, y0, x1, y1], "text": lines[c["line"]]["variants"][-1]["text"][:80] if c["line"] >= 0 else "qr"})
-            times.append(fr["detMs"] + fr["recMs"] + fr["carefulMs"])
+            times.append(fr["readMs"] + fr["carefulMs"] if whole else fr["detMs"] + fr["recMs"] + fr["carefulMs"])
         qr_n = per_kind.get("qr", {"n": 0})["n"]
         text_n = total - qr_n
         text_found = found - per_kind.get("qr", {}).get("found", 0)
         text_cov = covered - per_kind.get("qr", {}).get("covered", 0)
         lines_n = [len(fr["lines"]) for fr in rd["frames"]]
+        ms = {"mean": round(statistics.mean(times)), "median": round(statistics.median(times)), "max": round(max(times))}
+        if whole:
+            ms["readMean"] = round(statistics.mean(fr["readMs"] for fr in rd["frames"]))
+        else:
+            ms["detMean"] = round(statistics.mean(fr["detMs"] for fr in rd["frames"]))
+            ms["recMean"] = round(statistics.mean(fr["recMs"] for fr in rd["frames"]))
+        ms["carefulMean"] = round(statistics.mean(fr["carefulMs"] for fr in rd["frames"]))
+        ms["linesMean"] = round(statistics.mean(lines_n), 1)
+        ms["carefulLineShare"] = round(sum(fr["carefulLines"] for fr in rd["frames"]) / max(1, sum(lines_n)), 3)
         results[rd["config"]] = {
             "models": {"det": rd["det"], "rec": rd["rec"], "careful": rd["careful"]},
             "items": total,
@@ -295,21 +325,18 @@ def cmd_score(a):
                          "exactText": round(100 * (exact - qr_n) / text_n, 1)},
             "falseHits": {"ordinary": f"{fh_ord}/{n_ord}", "offByDefault": f"{fh_off}/{n_off}", "strayCovers": stray},
             "perKind": {k: {**v, "recall": round(100 * v["found"] / v["n"], 1)} for k, v in sorted(per_kind.items())},
-            "msPerFrame": {"mean": round(statistics.mean(times)), "median": round(statistics.median(times)), "max": round(max(times)),
-                           "detMean": round(statistics.mean(fr["detMs"] for fr in rd["frames"])),
-                           "recMean": round(statistics.mean(fr["recMs"] for fr in rd["frames"])),
-                           "carefulMean": round(statistics.mean(fr["carefulMs"] for fr in rd["frames"])),
-                           "linesMean": round(statistics.mean(lines_n), 1),
-                           "carefulLineShare": round(sum(fr["carefulLines"] for fr in rd["frames"]) / max(1, sum(lines_n)), 3)},
+            "msPerFrame": ms,
             "loadMs": rd["loadMs"], "peakRssMb": rd["peakRssMb"], "rssLoadedMb": rd["rssLoadedMb"], "fit": rd.get("fit"),
             "misses": misses, "exactMisses": exact_misses, "falseHitRows": rows,
         }
         r = results[rd["config"]]
+        parts = f"read {ms['readMean']}" if whole else f"det {ms['detMean']}, rec {ms['recMean']}"
         print(f"{rd['config']:18s} lines {r['inReaderLines99']:5.1f}  recall {r['patternRecall']:5.1f}  padded99 {r['padded99']:5.1f}  exact {r['exactText']:5.1f}/{r['exactFolded']:5.1f}  "
               f"text-only {r['textOnly']['patternRecall']:5.1f}/{r['textOnly']['padded99']:5.1f}  ord {r['falseHits']['ordinary']} off {r['falseHits']['offByDefault']} stray {stray}  "
-              f"ms/frame {r['msPerFrame']['mean']} (det {r['msPerFrame']['detMean']}, rec {r['msPerFrame']['recMean']}, careful {r['msPerFrame']['carefulMean']})  peak {rd['peakRssMb']} MB")
+              f"ms/frame {ms['mean']} ({parts}, careful {ms['carefulMean']})  peak {rd['peakRssMb']} MB")
     if a.json:
-        json.dump(results, open(a.json, "w"), indent=1, ensure_ascii=False)
+        with open(a.json, "w", encoding="utf-8") as fp:
+            json.dump(results, fp, indent=1, ensure_ascii=False)
 
 
 def main():

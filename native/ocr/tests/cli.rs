@@ -4,8 +4,10 @@
 //!   opencv-python-headless, pyyaml> cargo test --profile test-fast --features fixture
 //!
 //! They fail (never skip) without the models, ffmpeg (SSW_OCR_FFMPEG or `ffmpeg` on PATH) or, for
-//! the scored ones (R4, R17, R18), the Python the scorer needs. R8 and R10 need Windows and run on
-//! the reference PC (decision 8); elsewhere they are marked ignored with that reason.
+//! the scored ones (R4, R10, R17, R18), the Python the scorer needs. Each scored run prints its
+//! scores with its time a frame and the helper's memory, and fails when those were not measured.
+//! R8 and R10 need Windows and run on the reference PC (decision 8); elsewhere they are marked
+//! ignored with that reason.
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -24,7 +26,9 @@ const PINS: [(&str, u64, &str); 5] = [
 ];
 
 fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
+    // Not canonicalize(): on Windows it returns a \\?\ path, which other programs (Python, in R10)
+    // may not take on their command line.
+    Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap().to_path_buf()
 }
 
 fn eval_png(name: &str) -> PathBuf {
@@ -224,7 +228,12 @@ fn header_only_mp4(w: u32, h: u32) -> Vec<u8> {
     [bx(b"ftyp", b"isom\0\0\0\0isom"), bx(b"moov", &trak)].concat()
 }
 
-/// eval_reads.py's numbers for one set and mode.
+/// Whether an eval_reads.py line holds the run's time a frame and the helper's peak memory.
+fn measured(v: &Value) -> bool {
+    v["msPerFrame"]["mean"].as_f64().is_some_and(|ms| ms > 0.0) && v["peakRssMb"].as_f64().is_some_and(|mb| mb > 0.0)
+}
+
+/// eval_reads.py's numbers for one set and mode, with the run's speed and the helper's memory.
 fn scored(set: &Path, mode: &str, name: &str) -> Value {
     let w = work(name);
     let out = Command::new(python())
@@ -243,6 +252,7 @@ fn scored(set: &Path, mode: &str, name: &str) -> Value {
     let last = String::from_utf8_lossy(&out.stdout).lines().last().unwrap_or("").to_string();
     let v: Value = serde_json::from_str(&last).unwrap();
     eprintln!("{name}: {v}");
+    assert!(measured(&v), "{name}: eval_reads.py measured no speed or memory: {v}");
     let _ = std::fs::remove_dir_all(w);
     v
 }
@@ -499,7 +509,8 @@ fn r09_a_panicking_read_answers_panic_rebuilds_the_plans_and_the_next_read_is_th
 #[cfg_attr(not(windows), ignore = "Windows only: the Windows reader is measured on the reference PC (decision 8, §5.13)")]
 fn r10_the_windows_reader_on_the_evaluation_set() {
     // The Windows build reads the PNGs as the host build does (R4 run there), then the Windows
-    // reader is scored: decision 8 asks 95% pattern recall and 99% padded coverage.
+    // reader is scored: decision 8 asks 95% pattern recall and 99% padded coverage. Each reader's
+    // time a frame and the helper's memory are measured in the same run (§5.13) and printed.
     let v = scored(&repo().join("tests/fixtures/privacy-eval"), "whole", "r10-paddle");
     assert!(v["patternRecall"].as_f64().unwrap() >= 99.0 && v["padded99"].as_f64().unwrap() >= 99.0, "{v}");
     let w = work("r10");
@@ -518,8 +529,10 @@ fn r10_the_windows_reader_on_the_evaluation_set() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let v: Value = serde_json::from_str(String::from_utf8_lossy(&out.stdout).lines().last().unwrap()).unwrap();
     eprintln!("windows reader: {v}");
+    assert!(measured(&v), "windows reader: eval_reads.py measured no speed or memory: {v}");
     assert!(v["patternRecall"].as_f64().unwrap() >= 95.0, "{v}");
     assert!(v["padded99"].as_f64().unwrap() >= 99.0, "{v}");
+    let _ = std::fs::remove_dir_all(w);
 }
 
 /// A lossless 60 fps video of a tall page scrolled up by `speed` px a frame, and its page.
