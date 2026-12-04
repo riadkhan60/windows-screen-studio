@@ -182,6 +182,15 @@
 - **Fixed: a blank preview in the export dialog**: moving the *Frame* slider right after the dialog
   opened could leave the preview empty until the next move.
 
+### Known issues
+
+- In four multi-step cases a word deleted in the *Transcript* tab shows again in the captions file
+  that *Also save* writes (SRT, VTT), although the video stays cut: its caption trimmed and then
+  moved on the caption track; trimmed, grown back over the word and the project reopened; or
+  merged with a caption whose words were retyped.
+- *Make captions* in the *Transcript* tab after every caption was deleted leaves the keyboard focus
+  on the page when only an AI key (or no provider) is set; press `Tab` to reach the form.
+
 ## 0.7.0
 
 - **Import a video** (NW-07): bring in a video recorded with another app (OBS, Xbox Game Bar,
