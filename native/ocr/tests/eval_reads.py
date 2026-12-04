@@ -16,15 +16,19 @@ planted text's row from its start to 64 px past the text, 64 px above and below,
 they overlap, so the bucket padding, packing, tiling and seam joins are what is measured (R17).
 
 Speed and memory are measured in the same run. Each command is timed from its sending to its
-answer: open (loadMs), each frame's readImage (readMs: the helper's whole read, its PNG decoding,
-detection and recognition) and its careful re-reads (carefulMs, 0 without). The helper's own memory
-is read by its process id (scripts/privacy/procmem.py): after its first answer (rssStartMb), after
-open (rssLoadedMb) and after the last frame (peakRssMb, its peak; on Windows the peak working set).
+answer: open (loadMs), each frame's readImage (readMs: the PNG's decoding, the read with each
+area's QR scan, and the answer's transfer) and its careful re-reads (carefulMs, 0 without). The
+commands go one at a time, so a frame's careful re-reads end before the next frame's read starts;
+a Find runs them beside the next read (§5.5). The helper's own memory is read by its process id
+(scripts/privacy/procmem.py): after its first answer (rssStartMb), after open (rssLoadedMb) and
+after the last frame (peakRssMb, its peak; on Windows the peak working set). That peak leaves out a
+careful re-read running beside a read.
 
 Prints one JSON line: the scorer's numbers for the configuration (patternRecall, padded99,
 inReaderLines99, ..., msPerFrame), loadMs and the three memory figures. Runs no network and writes
 only under --work. Runs on Linux and Windows: the pipes and files are UTF-8, and each PNG is
-copied where a symbolic link to it needs administrator rights.
+copied where a symbolic link to it needs administrator rights. Each run makes again whatever in
+the scorer's folder is not a link to this --set's PNG, so a --work folder can be used again.
 """
 import argparse
 import gzip
@@ -105,15 +109,20 @@ def main():
     with open(os.path.join(score_set, "truth.json"), "w", encoding="utf-8") as fp:
         json.dump(truth, fp)
     for f in truth["frames"]:
+        src = os.path.abspath(os.path.join(a.set, f["file"]))
         link = os.path.join(score_set, f["file"])
-        if not os.path.exists(link):
-            src = os.path.abspath(os.path.join(a.set, f["file"]))
-            try:
-                os.symlink(src, link)
-            except OSError:
-                if os.path.lexists(link):
-                    raise
-                shutil.copyfile(src, link)  # Windows without administrator rights or Developer Mode
+        if os.path.exists(link) and os.path.samefile(link, src):
+            continue  # a link to this PNG (or the PNG itself, when --work holds --set)
+        # Anything else left under the name by an earlier run (a copy cut short, a link into
+        # another set) is made again.
+        if os.path.lexists(link):
+            os.remove(link)
+        try:
+            os.symlink(src, link)
+        except OSError:
+            # Windows without administrator rights or Developer Mode: a copy, named only once whole.
+            shutil.copyfile(src, link + ".part")
+            os.replace(link + ".part", link)
 
     # Binary pipes: the helper's answers are UTF-8 whatever the PC's code page, and "\n" stays "\n".
     p = subprocess.Popen([a.helper], stdin=subprocess.PIPE, stdout=subprocess.PIPE)

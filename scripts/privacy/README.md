@@ -88,7 +88,8 @@ working set (`procmem.py`), and its `loadAvg` is null.
   on the detector maps and the recognisers' CTC steps.
 - `procmem.py`: a process's current and peak memory, read by its process id: VmRSS and VmHWM on
   Linux, the working set and its peak on Windows. `eval_reads.py` measures the helper with it, and
-  `read` itself on Windows. It fails when it cannot read them, rather than report zero.
+  `read` itself on Windows. It fails when it cannot read them, as on macOS, rather than report
+  zero.
 - `careful_long.py`: builds the reads of the careful pass this design ships (careful-narrow's
   trigger plus any line holding 16 or more token characters) from a careful-narrow and a careful run.
   Its frames keep careful-narrow's timings; the added re-reads cost the small recogniser's mean per

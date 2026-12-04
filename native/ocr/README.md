@@ -136,19 +136,29 @@ renders the set at 150% and 200% with `scripts/privacy/make-eval-set.mjs --scale
 Chromium). They fail, never skip, without their prerequisites. R8 and R10 need Windows: they are
 ignored elsewhere and run on the reference PC (decision 8).
 
-Each scored run also measures speed and memory. It prints one line: the scores, then these.
+Each scored run also measures speed and memory. It prints one JSON line that holds the scores and
+these figures, its keys in alphabetical order.
 
-- `msPerFrame`: the time a frame takes, in ms (mean, median and max). It runs from sending
-  `readImage` to its answer, so it holds the PNG's decoding, detection and recognition
-  (`readMean`), plus the careful re-reads (`carefulMean`).
+- `msPerFrame`: the time a frame takes, in ms (mean, median and max): its read and its careful
+  re-reads. `readMean` is the read, from sending `readImage` to its answer: the PNG's decoding,
+  detection, recognition, each area's QR scan and the answer's transfer. `carefulMean` is the
+  careful re-reads (0 for the Windows reader, which has none).
 - `loadMs`: the time from sending `open` to its answer.
 - `rssStartMb`, `rssLoadedMb`, `peakRssMb`: the helper's own memory in MB, read by its process id
   with `scripts/privacy/procmem.py`. The first is taken after its first answer, before any model;
   the second after `open`; the third is the peak at the end of the run. On Linux they are VmRSS and
   VmHWM. On Windows they are the working set and the peak working set.
 
-A run fails when its time or memory was not measured. R10 prints two lines for the same frames on
-the same PC: `r10-paddle:` for this crate's reader and `windows reader:` for `Windows.Media.Ocr`.
+The run sends one command at a time, so a frame's careful re-reads end before the next frame's read
+starts. A Find runs them beside the next read, on a second thread (§5.5). So `mean` is a frame's
+read plus its careful re-reads, which a Find partly overlaps, and `peakRssMb` leaves out a careful
+re-read running beside a read. To set the two readers side by side, use this reader's `readMean`:
+the Windows reader has no careful pass.
+
+A run fails when its time or memory was not measured, so the scored tests need Linux or Windows:
+`procmem.py` cannot read a process's memory elsewhere (macOS). R10 prints two lines for the same
+frames on the same PC: `r10-paddle:` for this crate's reader and `windows reader:` for
+`Windows.Media.Ocr`.
 
 `eval_reads.py` and `score_reader.py` run on Windows, with Python 3.13 from python.org in a venv
 (`SSW_OCR_PYTHON` is then the venv's `Scripts\python.exe`). Their files and pipes are UTF-8

@@ -5,7 +5,8 @@
 //!
 //! They fail (never skip) without the models, ffmpeg (SSW_OCR_FFMPEG or `ffmpeg` on PATH) or, for
 //! the scored ones (R4, R10, R17, R18), the Python the scorer needs. Each scored run prints its
-//! scores with its time a frame and the helper's memory, and fails when those were not measured.
+//! scores with its time a frame and the helper's memory, and fails when those were not measured,
+//! so the scored ones need Linux or Windows (scripts/privacy/procmem.py reads the memory there).
 //! R8 and R10 need Windows and run on the reference PC (decision 8); elsewhere they are marked
 //! ignored with that reason.
 
