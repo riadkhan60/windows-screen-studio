@@ -12,8 +12,8 @@ Flown 0.7.0 and earlier reach users only as an installer file passed around by h
    on 26 February 2027, see ROADMAP.md) can be flagged and the suggestions changed without a new
    release.
 
-Users of 0.7.0 have no updater: they install 0.7.1 by hand once; every later version arrives by
-itself.
+Users of 0.7.0 have no updater: they install 0.8.0 by hand once; every later version arrives by
+itself. (This design was made for 0.7.1, which was never published: its work ships in 0.8.0.)
 
 ## 1. Decisions
 
@@ -287,7 +287,7 @@ without the percent) and `isNewer(a, b)` (semver, no pre-releases).
   *Download* and the progress; the Home notice and *Later*; *Restart now* refused during an export
   job and accepted after (the fake logs the install and the app quits); *Update Flown
   automatically* off survives a restart; the AI settings note for a retiring model.
-- On a Windows PC (cannot run here): install 0.7.1, publish 0.7.2, see Flown download it and
+- On a Windows PC (cannot run here): install 0.8.0, publish 0.8.1, see Flown download it and
   install on quit; the per-machine install's permission prompt.
 
 ## 7. Left for later
