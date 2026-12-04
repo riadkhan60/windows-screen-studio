@@ -15,7 +15,9 @@ Flown 0.8.0 and later update themselves from this repository's GitHub releases
    have no section for it.
 3. **Try the draft.** Under *Releases* there is now a **draft** "Flown 0.8.1" with
    `Flown-Setup-0.8.1.exe` and `latest.yml`. Drafts are invisible to Flown. Download the installer
-   and try it; the workflow's summary page shows its SHA-256.
+   and try it; the workflow's summary page shows its SHA-256. Publish only the draft of the version
+   you raised, and delete any draft that will never be published, so it cannot be published by
+   mistake.
 4. **Publish.** Open the draft, press *Edit*, then **Publish release**. From then on every copy of
    Flown with *Update Flown automatically* on finds it within four hours (or at once with *Check for
    updates*), downloads it in the background and installs it when the user closes Flown.

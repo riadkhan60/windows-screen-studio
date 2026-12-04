@@ -11,6 +11,8 @@ finder, share, search) → **0.9.0** (wave 9, Captions Studio) → later waves.
 
 **4 December 2026:** the owner chose to release 0.7.1's work and waves 8 to 13 together as **0.8.0**; 0.7.1 was never
 published.
+The draft "Flown 0.7.1" on GitHub (built from 72103c0 on 31 October 2026) is never to be published: a person deletes
+it on GitHub before 0.8.0 is published (it has no tag, so nothing else goes with it).
 
 ## Checkpoint (7 November 2026)
 
